@@ -944,7 +944,7 @@
   }
 
   /* ---------- auto mode: one card at a time, question spoken, waits for him ---------- */
-  var AU = { on: false, list: [], i: 0, card: null, busy: false, audio: null, url: null, stopped: false };
+  var AU = { on: false, list: [], i: 0, card: null, busy: false, audio: null, url: null, stopped: false, phase: '', asked: false };
 
   var AU_SYS = [
     'انت مدرس محاسبة في معهد فني مصري. الطالب لسه جاوب على السؤال السريع بتاع الكارت.',
@@ -974,6 +974,7 @@
       '.au-opt.bad{border-color:#8C3A2B;background:#F8EDEA;color:#8C3A2B}',
       '.au-row{display:flex;gap:8px;align-items:center;margin:2px 0 0}',
       '.au-idk{font:inherit;font-size:13px;border:1px solid #E6DCC8;background:#fff;color:#4B5F72;border-radius:99px;padding:6px 12px;cursor:pointer;flex:0 0 auto}',
+      '.au-skip{font:inherit;font-size:13px;font-weight:700;border:1px solid #E6DCC8;background:#FBF0DC;color:#8A6A12;border-radius:99px;padding:6px 12px;cursor:pointer;flex:0 0 auto}',
       '.au-st{font-size:12px;color:#8C8676;margin-right:auto}',
       '.auto-b{font:inherit;font-size:12.5px;font-weight:700;border:1px solid #E6DCC8;background:#FBF0DC;color:#8A6A12;border-radius:99px;padding:4px 11px;cursor:pointer;margin-right:auto}',
       '.au-guy{flex:0 0 auto;width:34px;height:44px;opacity:.95}',
@@ -985,7 +986,10 @@
       '@keyframes auMouth{0%{transform:scaleY(.25)}50%{transform:scaleY(1)}100%{transform:scaleY(.25)}}',
       '@keyframes auArmL{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}',
       '@keyframes auArmR{from{transform:rotate(7deg)}to{transform:rotate(-7deg)}}',
-      '.au-fb{font-size:13.5px;line-height:1.7;color:#16324F;background:#FBF6E9;border:1px solid #EADFC2;border-radius:12px;padding:8px 10px;margin:7px 0 0}'
+      '.au-fb{font-size:13.5px;line-height:1.7;color:#16324F;background:#FBF6E9;border:1px solid #EADFC2;border-radius:12px;padding:8px 10px;margin:7px 0 0}',
+      '.au-fb.ok{background:#EDF5F0;border-color:#CFE3D6;color:#2E6B4F}',
+      '.au-fb.bad{background:#F8EDEA;border-color:#EBD2CB;color:#8C3A2B}',
+      '.au-tutor{margin:7px 0 0;padding:7px 0 0;border-top:1px solid rgba(22,50,79,.12);font-size:13px;color:#16324F}'
     ].join('\n');
     document.head.appendChild(st);
     var d = document.createElement('div');
@@ -1004,12 +1008,14 @@
       '<button class="au-x" id="au-x" type="button">⏹ وقّف</button></div>' +
       '<div class="au-body" id="au-body">' +
       '<div class="au-q" id="au-q"></div><div id="au-opts"></div>' +
-      '<div class="au-row"><button class="au-idk" id="au-idk" type="button">مش عارف</button>' +
+      '<div class="au-row"><button class="au-skip" id="au-skip" type="button">السؤال</button>' +
+      '<button class="au-idk" id="au-idk" type="button">مش عارف</button>' +
       '<span class="au-st" id="au-st"></span></div>' +
       '<div class="au-fb" id="au-fb" style="display:none"></div></div>';
     document.body.appendChild(d);
     document.getElementById('au-x').onclick = auStop;
     document.getElementById('au-idk').onclick = function () { auAnswer(-1); };
+    document.getElementById('au-skip').onclick = function () { if (AU.card) auAsk(AU.card); };
   }
 
   function auStart() {
@@ -1082,12 +1088,88 @@
     }
     var c = AU.list[AU.i];
     AU.card = c;
+    AU.asked = false;
+    AU.phase = 'explain';
     document.getElementById('au-n').textContent = (AU.i + 1) + ' / ' + AU.list.length;
-    document.getElementById('au-q').textContent = auTxt(c.q.text);
-    document.getElementById('au-fb').style.display = 'none';
-    document.getElementById('au-fb').textContent = '';
-    var box = document.getElementById('au-opts');
+    auPad();
+    auScrollTo(c);
+    auExplain(c);
+  }
+
+  function auExplain(c) {
+    var q = document.getElementById('au-q'), box = document.getElementById('au-opts');
+    var fb = document.getElementById('au-fb'), idk = document.getElementById('au-idk');
+    var skip = document.getElementById('au-skip');
+    q.style.display = 'none';
+    box.style.display = 'none';
     box.innerHTML = '';
+    idk.style.display = 'none';
+    if (skip) skip.style.display = '';
+    fb.style.display = 'block';
+    fb.className = 'au-fb';
+    fb.textContent = 'بيجهّز الشرح…';
+    auStatus('بيشرح الكارت…');
+    auPad();
+    auScrollTo(c);
+
+    var go = function (g, a, s) {
+      if (!AU.on || AU.card !== c || AU.phase !== 'explain') return;
+      var script = (s && s.trim()) ? s : (a || '');
+      fb.textContent = auTxt(a || script || '');
+      auPad();
+      if (!script.trim()) { auAsk(c); return; }
+      auSpeak(auTxt(script), 'e|' + c.id + '|' + aiHashStr(script), function () { auAsk(c); });
+    };
+
+    var cached = aiCacheGet(c);
+    if (cached && (cached.a || cached.s)) { go(cached.g, cached.a, cached.s); return; }
+    if (!aiKey()) {
+      fb.textContent = 'مفيش مفتاح متسجل على الجهاز ده، فمفيش شرح بالذكاء الاصطناعي. هجيبلك السؤال، وشرح الكارت فوق في الصفحة.';
+      auStatus('مفيش مفتاح');
+      auPad();
+      setTimeout(function () { auAsk(c); }, 2800);
+      return;
+    }
+    aiCall(aiBody([{ role: 'user', text: aiFirstPrompt(c) }]), 0).then(function (res) {
+      if (!res.ok) {
+        fb.textContent = 'الشرح مش راضي يشتغل دلوقتي (' + res.status + '). هجيبلك السؤال، وشرح الكارت فوق في الصفحة.';
+        auStatus('الشرح مش شغال');
+        auPad();
+        setTimeout(function () { auAsk(c); }, 2800);
+        return;
+      }
+      var data = null;
+      try { data = JSON.parse(res.text); } catch (e) { data = null; }
+      var parts = (data && data.candidates && data.candidates[0] && data.candidates[0].content &&
+        data.candidates[0].content.parts) || [];
+      var raw = parts.map(function (p) { return p.text || ''; }).join('');
+      if (!raw.trim()) { auAsk(c); return; }
+      var ans = aiParse(raw);
+      aiCachePut(c, ans.g, ans.a, ans.s);
+      go(ans.g, ans.a, ans.s);
+    }).catch(function () {
+      fb.textContent = 'مفيش نت، فمفيش شرح دلوقتي. هجيبلك السؤال، وشرح الكارت فوق في الصفحة.';
+      auStatus('مفيش نت');
+      auPad();
+      setTimeout(function () { auAsk(c); }, 2800);
+    });
+  }
+
+  function auAsk(c) {
+    if (!AU.on || AU.asked || !c) return;
+    AU.asked = true;
+    AU.phase = 'ask';
+    stopTts();
+    if (AU.audio) { try { AU.audio.pause(); } catch (e) {} AU.audio = null; }
+    var q = document.getElementById('au-q'), box = document.getElementById('au-opts');
+    var idk = document.getElementById('au-idk'), skip = document.getElementById('au-skip');
+    q.textContent = auTxt(c.q.text);
+    q.style.display = '';
+    box.style.display = '';
+    box.innerHTML = '';
+    idk.style.display = '';
+    if (skip) skip.style.display = 'none';
+    document.getElementById('au-fb').style.display = 'none';
     c.q.options.forEach(function (o, k) {
       var b = document.createElement('button');
       b.className = 'au-opt';
@@ -1118,7 +1200,7 @@
       AU.audio.onerror = function () { auGuy(false); if (done) done(); };
       AU.audio.onpause = function () { auGuy(false); };
       var p = AU.audio.play();
-      if (p && p.catch) p.catch(function () { if (done) done(); });
+      if (p && p.catch) p.catch(function () { auStatus('الصوت مش شغال دلوقتي'); if (done) done(); });
     };
     idbGet('a', key).then(function (hit) {
       if (hit) { run(hit); return null; }
@@ -1131,7 +1213,7 @@
           return blob;
         });
       }).then(run);
-    }).catch(function () { if (done) done(); });
+    }).catch(function () { auStatus('الصوت مش شغال دلوقتي'); if (done) done(); });
   }
 
   function auAnswer(k) {
@@ -1140,13 +1222,33 @@
     AU.busy = true;
     var opts = document.querySelectorAll('#au-opts .au-opt');
     opts.forEach(function (b) { b.disabled = true; });
-    if (k >= 0 && opts[k]) opts[k].classList.add(k === c.q.correct ? 'ok' : 'bad');
-    if ((k < 0 || k !== c.q.correct) && opts[c.q.correct]) opts[c.q.correct].classList.add('ok');
+    var right = (k >= 0 && k === c.q.correct);
+    if (k >= 0 && opts[k]) opts[k].classList.add(right ? 'ok' : 'bad');
+    if (!right && opts[c.q.correct]) opts[c.q.correct].classList.add('ok');
     state.answered[c.id] = k >= 0 ? k : -2;
     histNote(c.id, k, c.q.correct);
     save();
     paint();
-    auStatus('بيفكر…');
+
+    /* verdict + the card's own explanation are local: no key, no network, no quota */
+    var fb = document.getElementById('au-fb');
+    fb.style.display = 'block';
+    fb.className = 'au-fb show ' + (right ? 'ok' : 'bad');
+    fb.innerHTML = (right ? '<b>صح.</b> ' : '<b>مش صح.</b> ') + (c.q.why || '');
+    auStatus(right ? 'إجابة صح' : 'إجابة غلط');
+    auPad();
+    var bd = document.getElementById('au-body');
+    if (bd) bd.scrollTop = bd.scrollHeight;
+
+    var next = function (delay) {
+      AU.busy = false;
+      if (!AU.on) return;
+      AU.i++;
+      setTimeout(function () { auStep(); }, delay == null ? 350 : delay);
+    };
+
+    if (!aiKey()) { next(3800); return; }
+
     var chosen = k >= 0 ? ('رقم ' + (k + 1) + ': ' + auTxt(c.q.options[k])) : 'مش عارف';
     var body = JSON.stringify({
       systemInstruction: { parts: [{ text: AU_SYS }] },
@@ -1162,31 +1264,23 @@
         responseSchema: { type: 'OBJECT', properties: { v: { type: 'STRING', enum: ['right', 'wrong'] }, s: { type: 'STRING' } }, required: ['v', 's'] }
       }
     });
-    fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:generateContent', {
-      method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': aiKey() }, body: body
-    }).then(function (r) { return r.text(); }).then(function (t) {
-      var j = JSON.parse(t);
-      var raw = ((j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || []).map(function (p) { return p.text || ''; }).join('');
+    aiCall(body, 0).then(function (res) {
+      if (!res.ok) { auStatus('التفسير الصوتي مش شغال دلوقتي (' + res.status + ')'); next(3800); return; }
+      var j = null;
+      try { j = JSON.parse(res.text); } catch (e) { j = null; }
+      var raw = ((j && j.candidates && j.candidates[0] && j.candidates[0].content &&
+        j.candidates[0].content.parts) || []).map(function (p) { return p.text || ''; }).join('');
       var o = null;
       try { o = JSON.parse(raw); } catch (e) { o = null; }
-      var script = (o && o.s) ? o.s : (c.q.why || '');
-      var fb = document.getElementById('au-fb');
-      fb.style.display = 'block';
-      fb.textContent = auTxt(script);
-      auStatus('بيشرح…');
+      var script = (o && o.s) ? auTxt(o.s) : '';
+      if (!script) { next(3800); return; }
+      fb.innerHTML = fb.innerHTML + '<div class="au-tutor">' + script + '</div>';
       auPad();
-      var bd = document.getElementById('au-body');
       if (bd) bd.scrollTop = bd.scrollHeight;
-      auSpeak(auTxt(script), 'f|' + c.id + '|' + k + '|' + aiHashStr(script), function () {
-        AU.busy = false;
-        if (!AU.on) return;
-        AU.i++;
-        setTimeout(function () { auStep(); }, 400);
-      });
+      auSpeak(script, 'f|' + c.id + '|' + k + '|' + aiHashStr(script), function () { next(350); });
     }).catch(function () {
-      AU.busy = false;
-      auStatus('مفيش نت');
-      setTimeout(function () { if (AU.on) { AU.i++; auStep(); } }, 2000);
+      auStatus('مفيش نت — الشرح من الكارت');
+      next(3800);
     });
   }
 
