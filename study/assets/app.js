@@ -985,6 +985,14 @@
   /* ---------- auto mode: one card at a time, question spoken, waits for him ---------- */
   var AU = { on: false, list: [], i: 0, card: null, busy: false, audio: null, url: null, stopped: false, phase: '', asked: false };
 
+  var AU_FIX_SYS = [
+    'انت مدرس محاسبة في معهد فني مصري. الطالب اختار إجابة غلط في سؤال اختيار من متعدد.',
+    'اكتب حاجتين بس: ليه الاختيار اللي هو اختاره غلط، وإيه اللي كان المفروض يعمله.',
+    'اتكلم عن اختياره هو بالتحديد، مش عن الإجابة الصح بس. جمل قصيرة، عامية مصرية، من غير رموز ولا أقواس.',
+    'ممنوع تألّف أرقام: استخدم أرقام الكارت والسؤال بس. كل جزء 25 كلمة بالكتير.',
+    'ردّك JSON فيه مفتاحين: why (ليه اختياره غلط) و do (اللي كان المفروض يعمله).'
+  ].join('\n');
+
   var AU_SYS = [
     'انت مدرس محاسبة في معهد فني مصري. الطالب لسه جاوب على السؤال السريع بتاع الكارت.',
     'هتقول له الأول ليه إجابته صح أو ليه غلط، ولو غلط لازم تكون بتحكي عن اختياره هو بالتحديد مش عن الإجابة الصح بس.',
@@ -1031,6 +1039,7 @@
       '.au-tutor{margin:7px 0 0;padding:7px 0 0;border-top:1px solid rgba(22,50,79,.12);font-size:13px;color:#16324F}',
       '.au-cardtxt{font-size:13px;line-height:1.75;color:#16324F}',
       '.au-note{margin:7px 0 0;padding:6px 8px;background:#FBF0DC;border:1px solid #EADFC2;border-radius:9px;font-size:12.5px;color:#8A6A12}',
+      '.au-fix{margin:7px 0 0;font-size:13px;line-height:1.7}',
       '.au-hl{background:#FBF1D6;box-shadow:0 0 0 7px #FBF1D6;border-radius:5px;transition:background .18s ease}',
       '.au-idk-card{display:block;margin:9px 0 0;font:inherit;font-size:13.5px;border:1px solid #E6DCC8;background:#fff;color:#4B5F72;border-radius:99px;padding:7px 14px;cursor:pointer}'
     ].join('\n');
@@ -1215,6 +1224,69 @@
       c.example.lines.forEach(function (l) { var t = auTxt(l); if (t) out.push('• ' + t); });
     }
     return out.join('\n');
+  }
+
+  /* ---------- per-option correction: why HIS choice was wrong and what to do ---------- */
+  var AU_FIX = null;
+
+  function auFixLoad(cb) {
+    if (AU_FIX) { cb(AU_FIX); return; }
+    fetch('assets/fix-' + currentId + '.json', { cache: 'no-store' }).then(function (r) {
+      if (!r || !r.ok) throw new Error('nofix');
+      return r.json();
+    }).then(function (j) { AU_FIX = (j && j.cards) ? j : { cards: {} }; cb(AU_FIX); })
+      .catch(function () { AU_FIX = { cards: {} }; cb(AU_FIX); });
+  }
+
+  function auFixGet(cid, k) {
+    var one = null;
+    if (AU_FIX && AU_FIX.cards && AU_FIX.cards[cid]) one = AU_FIX.cards[cid][String(k)];
+    if (one && one.why) return one;
+    try {
+      var raw = localStorage.getItem('study-fix-cache-v1');
+      var j = raw ? JSON.parse(raw) : null;
+      if (j && j[cid + '|' + k] && j[cid + '|' + k].why) return j[cid + '|' + k];
+    } catch (e) {}
+    return null;
+  }
+
+  function auFixPut(cid, k, o) {
+    try {
+      var raw = localStorage.getItem('study-fix-cache-v1');
+      var j = raw ? JSON.parse(raw) : {};
+      j[cid + '|' + k] = o;
+      localStorage.setItem('study-fix-cache-v1', JSON.stringify(j));
+    } catch (e) {}
+  }
+
+  function auFixAsk(c, k, done) {
+    var chosen = 'رقم ' + (k + 1) + ': ' + auTxt(c.q.options[k]);
+    var right = 'رقم ' + (c.q.correct + 1) + ': ' + auTxt(c.q.options[c.q.correct]);
+    var body = JSON.stringify({
+      systemInstruction: { parts: [{ text: AU_FIX_SYS }] },
+      contents: [{ parts: [{ text: 'الكارت:\n' + aiCardCtx(c) + '\n\nالسؤال: ' + auTxt(c.q.text) +
+        '\nالاختيارات: ' + c.q.options.map(function (o, i) { return (i + 1) + ') ' + auTxt(o); }).join(' | ') +
+        '\nهو اختار: ' + chosen + '\nالصح: ' + right +
+        '\nالشرح من الكارت: ' + (c.q.why || '') }] }],
+      generationConfig: {
+        temperature: 0.4, maxOutputTokens: 400,
+        responseMimeType: 'application/json',
+        responseSchema: { type: 'OBJECT', properties: { why: { type: 'STRING' }, do: { type: 'STRING' } }, required: ['why', 'do'] }
+      }
+    });
+    aiCall(body, 0).then(function (res) {
+      if (!res.ok) { done(null); return; }
+      var j = null;
+      try { j = JSON.parse(res.text); } catch (e) { j = null; }
+      var raw = ((j && j.candidates && j.candidates[0] && j.candidates[0].content &&
+        j.candidates[0].content.parts) || []).map(function (p) { return p.text || ''; }).join('');
+      var o = null;
+      try { o = JSON.parse(raw); } catch (e) { o = null; }
+      if (!o || !o.why) { done(null); return; }
+      var fix = { why: auTxt(o.why), do: auTxt(o.do || '') };
+      auFixPut(c.id, k, fix);
+      done(fix);
+    }).catch(function () { done(null); });
   }
 
   /* ---------- follow-along: tint the paragraph that is being spoken ---------- */
@@ -1415,8 +1487,9 @@
   function auStaticUrl(key) {
     var p = String(key || '').split('|');
     if (p.length < 2 || !currentId) return '';
-    if (p[0] !== 'q' && p[0] !== 'e' && p[0] !== 'p') return '';
+    if (p[0] !== 'q' && p[0] !== 'e' && p[0] !== 'p' && p[0] !== 'w') return '';
     if (p[0] === 'p') return 'assets/audio/' + currentId + '/' + p[1] + '-p' + p[2] + '.mp3';
+    if (p[0] === 'w') return 'assets/audio/' + currentId + '/' + p[1] + '-w' + p[2] + '.mp3';
     return 'assets/audio/' + currentId + '/' + p[1] + (p[0] === 'q' ? '-q' : '') + '.mp3';
   }
 
@@ -1513,6 +1586,41 @@
       AU.i++;
       setTimeout(function () { auStep(); }, delay == null ? 350 : delay);
     };
+
+    var showFix = function (fix) {
+      if (!fix || !fb) { next(3800); return; }
+      var d1 = document.createElement('div');
+      d1.className = 'au-fix';
+      d1.innerHTML = '<b>ليه اختيارك غلط:</b> ' + fix.why;
+      fb.appendChild(d1);
+      if (fix.do) {
+        var d2 = document.createElement('div');
+        d2.className = 'au-fix';
+        d2.innerHTML = '<b>اللي كان المفروض تعمله:</b> ' + fix.do;
+        fb.appendChild(d2);
+      }
+      auPad();
+      auScrollTo(c);
+      var said = 'ليه اختيارك غلط. ' + fix.why + (fix.do ? ' اللي كان المفروض تعمله. ' + fix.do : '');
+      AU.voiceOk = false;
+      auSpeak(said, 'w|' + c.id + '|' + k + '|' + aiHashStr(said), function () {
+        if (AU.voiceOk) { next(350); return; }
+        next(3800);
+      });
+    };
+
+    if (k >= 0 && !right) {
+      auFixLoad(function () {
+        var fix = auFixGet(c.id, k);
+        if (fix) { showFix(fix); return; }
+        if (!aiKey()) { next(3800); return; }
+        auFixAsk(c, k, function (got) {
+          if (got) { showFix(got); return; }
+          next(3800);
+        });
+      });
+      return;
+    }
 
     if (!aiKey()) { next(3800); return; }
 
