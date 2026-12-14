@@ -1,14 +1,24 @@
 /* Study feed: one page, subjects from data/subjects.json, cards from each subject's data file.
-   Adding cards or a whole subject is a data change only. */
+   Adding cards or a whole subject is a data change only.
+   Live updates: data/version.json is polled cheaply while the tab is visible; a changed file is
+   fetched once, new cards are appended at the end, and nothing the reader is doing is disturbed.
+   Laws view: generated from the cards' `law` field, so it cannot drift from the feed.
+   Audio: on-device speech synthesis, reading the card's own text. */
 (function () {
   'use strict';
 
   var KEY = 'study-v1';          // stable storage key: do not change
   var OLD_KEY = 'cost-feed-v1';  // previous single-subject build, index based
+  var POLL_MS = window.STUDY_POLL_MS || 300000;  // 5 minutes
+  var MIN_GAP_MS = window.STUDY_MIN_GAP_MS || 20000;
 
   var state = { answered: {}, last: {} };
   var subjects = [];
   var cache = {};                // id -> subject data
+  var versions = { build: null, files: {} };
+  var currentId = null;
+  var view = 'feed';             // 'feed' | 'laws'
+  var lastCheck = 0;
   var app = document.getElementById('app');
 
   function load() {
@@ -32,8 +42,8 @@
     save();
   }
 
-  function fetchJSON(url) {
-    return fetch(url, { cache: 'no-cache' }).then(function (r) {
+  function fetchJSON(url, opts) {
+    return fetch(url, opts || { cache: 'no-cache' }).then(function (r) {
       if (!r.ok) throw new Error(url + ' ' + r.status);
       return r.json();
     });
@@ -43,25 +53,105 @@
     if (cache[id]) return Promise.resolve(cache[id]);
     var s = subjects.filter(function (x) { return x.id === id; })[0];
     if (!s || !s.data) return Promise.reject(new Error('unknown subject'));
-    return fetchJSON(s.data).then(function (d) { cache[id] = d; return d; });
+    var v = versions.files[id];
+    return fetchJSON(s.data + (v ? '?v=' + v : '')).then(function (d) { cache[id] = d; return d; });
   }
 
   function answeredCount(subject) {
     return subject.cards.filter(function (c) { return state.answered[c.id] !== undefined; }).length;
   }
 
-  function esc(s) { return String(s); }
+  /* ---------- toast ---------- */
+  function toast(text, onClick) {
+    var t = document.getElementById('toast');
+    if (!t) {
+      t = document.createElement('div');
+      t.id = 'toast';
+      t.className = 'toast';
+      document.body.appendChild(t);
+    }
+    t.textContent = text;
+    t.classList.add('show');
+    t.onclick = function () { if (onClick) onClick(); t.classList.remove('show'); };
+    clearTimeout(t._h);
+    t._h = setTimeout(function () { t.classList.remove('show'); }, 12000);
+  }
+
+  /* ---------- audio (on-device speech) ---------- */
+  var arabicVoice = null, voicesReady = false;
+
+  function pickVoice() {
+    if (!('speechSynthesis' in window)) return;
+    var vs = window.speechSynthesis.getVoices() || [];
+    for (var i = 0; i < vs.length; i++) {
+      if ((vs[i].lang || '').toLowerCase().indexOf('ar') === 0) { arabicVoice = vs[i]; break; }
+    }
+    voicesReady = vs.length > 0;
+  }
+  if ('speechSynthesis' in window) {
+    pickVoice();
+    window.speechSynthesis.onvoiceschanged = pickVoice;
+  }
+
+  function speakable(card) {
+    var strip = function (s) {
+      return String(s)
+        .replace(/<[^>]+>/g, ' ')
+        .replace(/÷/g, ' على ')
+        .replace(/×/g, ' في ')
+        .replace(/[−–—-]/g, ' ناقص ')
+        .replace(/=/g, ' يساوي ')
+        .replace(/←/g, ' يعني ')
+        .replace(/%/g, ' في المية ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    };
+    var parts = [card.title].concat(card.body, [card.example.title], card.example.lines,
+      ['سؤال', card.q.text], card.q.options);
+    if (card.law) parts.push('القانون', card.law.name || '', card.law.formula || '');
+    return parts.map(strip).filter(function (s) { return s; }).join('. ');
+  }
+
+  function speakCard(card, btn) {
+    if (!('speechSynthesis' in window)) {
+      toast('المتصفح ده مش بيدعم القراءة الصوتية');
+      return;
+    }
+    var synth = window.speechSynthesis;
+    if (btn.dataset.playing === '1') {
+      synth.cancel();
+      btn.dataset.playing = '0';
+      btn.classList.remove('on');
+      return;
+    }
+    synth.cancel();
+    document.querySelectorAll('.say.on').forEach(function (b) { b.classList.remove('on'); b.dataset.playing = '0'; });
+    pickVoice();
+    if (!arabicVoice) {
+      toast('مفيش صوت عربي متسطّب على الجهاز. من إعدادات أندرويد: اللغة والإدخال ← تحويل النص لكلام ← نزّل العربية.');
+      return;
+    }
+    var u = new SpeechSynthesisUtterance(speakable(card));
+    u.voice = arabicVoice;
+    u.lang = arabicVoice.lang;
+    u.rate = 0.95;
+    u.onend = function () { btn.dataset.playing = '0'; btn.classList.remove('on'); };
+    u.onerror = function () { btn.dataset.playing = '0'; btn.classList.remove('on'); };
+    btn.dataset.playing = '1';
+    btn.classList.add('on');
+    synth.speak(u);
+  }
 
   /* ---------- home ---------- */
   function renderHome() {
     var rows = subjects.map(function (s) {
       if (!s.ready) {
-        return '<div class="srow soon"><p class="t">' + esc(s.title) + '</p>' +
-               '<p class="m">' + esc(s.exam) + ' · لسه</p></div>';
+        return '<div class="srow soon"><p class="t">' + s.title + '</p>' +
+               '<p class="m">' + s.exam + ' · لسه</p></div>';
       }
       return '<a class="srow" href="#/' + s.id + '" data-id="' + s.id + '">' +
-             '<p class="t">' + esc(s.title) + '</p>' +
-             '<p class="m">' + esc(s.exam) + '</p>' +
+             '<p class="t">' + s.title + '</p>' +
+             '<p class="m">' + s.exam + '</p>' +
              '<div class="p"><i style="width:0%"></i></div>' +
              '<p class="n">0 / 0</p></a>';
     }).join('');
@@ -79,64 +169,39 @@
     });
   }
 
-  /* ---------- subject feed ---------- */
-  function renderSubject(id) {
-    getSubject(id).then(function (d) {
-      var s = subjects.filter(function (x) { return x.id === id; })[0];
-      app.innerHTML =
-        '<div class="bar"><div class="bar-top">' +
-        '<a class="bar-title" href="#/">' + esc(d.title) + '</a>' +
-        '<span class="bar-count" id="cnt">0 / ' + d.cards.length + '</span>' +
-        '</div><div class="track"><div class="fill" id="fill"></div></div></div>' +
-        '<div class="wrap" id="feed"></div>' +
-        '<div class="wrap" style="padding-top:0"><p class="foot">' +
-        esc(d.foot || 'مبني على ملازم المادة وشرح المحاضرات.') + '</p></div>';
-
-      var feed = document.getElementById('feed');
-      d.cards.forEach(function (c) {
-        var el = document.createElement('section');
-        el.className = 'card';
-        el.id = c.id;
-        el.innerHTML = '<span class="chip">' + c.sec + '</span><h2>' + c.title + '</h2>' +
-          c.body.map(function (p) { return '<p>' + p + '</p>'; }).join('') +
-          '<div class="ex"><div class="ex-h">' + c.example.title + '</div><ul>' +
-          c.example.lines.map(function (l) { return '<li>' + l + '</li>'; }).join('') + '</ul></div>' +
-          '<div class="q"><div class="q-h">سؤال سريع</div><div class="q-t">' + c.q.text + '</div>' +
-          c.q.options.map(function (o, k) {
-            return '<button class="opt" data-id="' + c.id + '" data-k="' + k + '">' + o + '</button>';
-          }).join('') +
-          '<p class="fb" id="fb-' + c.id + '"></p></div>';
-        feed.appendChild(el);
-        if (state.answered[c.id] !== undefined) paintAnswer(c, state.answered[c.id]);
-      });
-
-      paint();
-      feed.addEventListener('click', function (e) {
-        var b = e.target.closest('.opt');
-        if (b && !b.disabled) answer(b.dataset.id, +b.dataset.k, b);
-      });
-      window.addEventListener('scroll', function () {
-        var cards = feed.querySelectorAll('.card');
-        for (var i = 0; i < cards.length; i++) {
-          var r = cards[i].getBoundingClientRect();
-          if (r.top >= -40) { state.last[id] = cards[i].id; break; }
-        }
-        save();
-      }, { passive: true });
-
-      var lastId = state.last[id];
-      if (lastId) {
-        var t = document.getElementById(lastId);
-        if (t) window.scrollTo(0, t.offsetTop - 8);
-      }
-    }).catch(function () {
-      app.innerHTML = '<div class="home"><p class="sub">المادة دي مش موجودة.</p>' +
-        '<a class="srow" href="#/">رجوع</a></div>';
-    });
+  /* ---------- card ---------- */
+  function lawBlock(law) {
+    if (!law) return '';
+    var rows = '';
+    if (law.when) rows += '<p class="lw"><b>بيتستخدم:</b> ' + law.when + '</p>';
+    if (law.not) rows += '<p class="lw"><b>ما بيتستخدمش:</b> ' + law.not + '</p>';
+    return '<div class="law"><div class="law-h">قانون · ' + (law.name || '') + '</div>' +
+      '<div class="law-f">' + (law.formula || '') + '</div>' + rows + '</div>';
   }
 
-  function paintAnswer(c, k) {
-    var card = document.getElementById(c.id);
+  function cardEl(c) {
+    var el = document.createElement('section');
+    el.className = 'card';
+    el.id = c.id;
+    el.innerHTML =
+      '<div class="card-top"><span class="chip">' + c.sec + '</span>' +
+      '<button class="say" data-id="' + c.id + '" aria-label="اسمع الكارت">🔊 اسمع</button></div>' +
+      '<h2>' + c.title + '</h2>' +
+      c.body.map(function (p) { return '<p>' + p + '</p>'; }).join('') +
+      '<div class="ex"><div class="ex-h">' + c.example.title + '</div><ul>' +
+      c.example.lines.map(function (l) { return '<li>' + l + '</li>'; }).join('') + '</ul></div>' +
+      lawBlock(c.law) +
+      '<div class="q"><div class="q-h">سؤال سريع</div><div class="q-t">' + c.q.text + '</div>' +
+      c.q.options.map(function (o, k) {
+        return '<button class="opt" data-id="' + c.id + '" data-k="' + k + '">' + o + '</button>';
+      }).join('') +
+      '<p class="fb" id="fb-' + c.id + '"></p></div>';
+    if (state.answered[c.id] !== undefined) paintAnswer(c, state.answered[c.id], el);
+    return el;
+  }
+
+  function paintAnswer(c, k, scope) {
+    var card = scope || document.getElementById(c.id);
     if (!card) return;
     var fb = document.getElementById('fb-' + c.id);
     var opts = card.querySelectorAll('.opt');
@@ -144,11 +209,13 @@
     var right = (k === c.q.correct);
     if (opts[k]) opts[k].classList.add(right ? 'ok' : 'bad');
     if (!right && opts[c.q.correct]) opts[c.q.correct].classList.add('ok');
-    fb.className = 'fb show ' + (right ? 'ok' : 'bad');
-    fb.innerHTML = (right ? '<b>صح.</b> ' : '<b>مش صح.</b> ') + c.q.why;
+    if (fb) {
+      fb.className = 'fb show ' + (right ? 'ok' : 'bad');
+      fb.innerHTML = (right ? '<b>صح.</b> ' : '<b>مش صح.</b> ') + c.q.why;
+    }
   }
 
-  function answer(cid, k, btn) {
+  function answer(cid, k) {
     var d = cache[currentId];
     if (!d) return;
     var c = d.cards.filter(function (x) { return x.id === cid; })[0];
@@ -168,24 +235,199 @@
     if (fill) fill.style.width = (n ? 100 * a / n : 0) + '%';
   }
 
+  /* ---------- feed view ---------- */
+  function renderSubject(id) {
+    getSubject(id).then(function (d) {
+      app.innerHTML =
+        '<div class="bar"><div class="bar-top">' +
+        '<a class="bar-title" href="#/">' + d.title + '</a>' +
+        '<a class="laws-link" href="#/' + id + '/laws">القوانين</a>' +
+        '<span class="bar-count" id="cnt">0 / ' + d.cards.length + '</span>' +
+        '</div><div class="track"><div class="fill" id="fill"></div></div></div>' +
+        '<div class="wrap" id="feed"></div>' +
+        '<div class="wrap" style="padding-top:0"><p class="foot">' +
+        (d.foot || 'مبني على ملازم المادة وشرح المحاضرات.') + '</p></div>';
+
+      var feed = document.getElementById('feed');
+      d.cards.forEach(function (c) { feed.appendChild(cardEl(c)); });
+      paint();
+
+      feed.addEventListener('click', function (e) {
+        var s = e.target.closest('.say');
+        if (s) {
+          var card = d.cards.filter(function (x) { return x.id === s.dataset.id; })[0];
+          if (card) speakCard(card, s);
+          return;
+        }
+        var b = e.target.closest('.opt');
+        if (b && !b.disabled) answer(b.dataset.id, +b.dataset.k);
+      });
+      window.onscroll = function () {
+        var cards = feed.querySelectorAll('.card');
+        for (var i = 0; i < cards.length; i++) {
+          var r = cards[i].getBoundingClientRect();
+          if (r.top >= -40) { state.last[id] = cards[i].id; break; }
+        }
+        save();
+      };
+
+      var lastId = state.last[id];
+      if (lastId) {
+        var t = document.getElementById(lastId);
+        if (t) window.scrollTo(0, t.offsetTop - 8);
+      }
+    }).catch(function () {
+      app.innerHTML = '<div class="home"><p class="sub">المادة دي مش موجودة.</p>' +
+        '<a class="srow" href="#/">رجوع</a></div>';
+    });
+  }
+
+  /* ---------- laws view ---------- */
+  function renderLaws(id) {
+    getSubject(id).then(function (d) {
+      var withLaw = d.cards.filter(function (c) { return c.law && (c.law.name || c.law.formula); });
+      var rows = withLaw.map(function (c) {
+        return '<a class="lrow" href="#/' + id + '" data-jump="' + c.id + '">' +
+          '<p class="ln">' + (c.law.name || '') + '</p>' +
+          '<p class="lf">' + (c.law.formula || '') + '</p>' +
+          (c.law.when ? '<p class="lw"><b>بيتستخدم:</b> ' + c.law.when + '</p>' : '') +
+          (c.law.not ? '<p class="lw"><b>ما بيتستخدمش:</b> ' + c.law.not + '</p>' : '') +
+          '<p class="lc">' + c.sec + ' · ' + c.title + '</p></a>';
+      }).join('');
+      app.innerHTML =
+        '<div class="bar"><div class="bar-top">' +
+        '<a class="bar-title" href="#/' + id + '">' + d.title + '</a>' +
+        '<a class="laws-link" href="#/' + id + '">الكروت</a>' +
+        '<span class="bar-count">' + withLaw.length + ' قانون</span>' +
+        '</div></div>' +
+        '<div class="wrap">' + (rows || '<p class="sub">لسه مفيش قوانين في المادة دي.</p>') + '</div>';
+      document.querySelectorAll('.lrow').forEach(function (a) {
+        a.addEventListener('click', function (ev) {
+          ev.preventDefault();
+          state.last[id] = a.dataset.jump;
+          save();
+          location.hash = '#/' + id;
+          setTimeout(function () { location.reload(); }, 0);
+        });
+      });
+    });
+  }
+
+  /* ---------- live updates ---------- */
+  function sameVersions(a, b) {
+    if (!a || !b) return false;
+    if (a.build !== b.build) return false;
+    var ka = Object.keys(a.files || {}), kb = Object.keys(b.files || {});
+    if (ka.length !== kb.length) return false;
+    return ka.every(function (k) { return a.files[k] === b.files[k]; });
+  }
+
+  function appendNewCards(id, fresh) {
+    var old = cache[id];
+    if (!old) return 0;
+    var known = {};
+    old.cards.forEach(function (c) { known[c.id] = true; });
+    var added = fresh.cards.filter(function (c) { return !known[c.id]; });
+    if (!added.length) { old.cards = fresh.cards; return 0; }
+    var feed = document.getElementById('feed');
+    var firstNew = null;
+    added.forEach(function (c) {
+      var el = cardEl(c);
+      if (feed) { feed.appendChild(el); if (!firstNew) firstNew = el; }
+    });
+    old.cards = old.cards.concat(added);
+    paint();
+    if (firstNew) {
+      toast('في ' + added.length + ' كارت جديد تحت · دوس هنا', function () {
+        window.scrollTo(0, firstNew.offsetTop - 8);
+      });
+    }
+    return added.length;
+  }
+
+  function checkNow(force) {
+    if (document.visibilityState && document.visibilityState !== 'visible') return;
+    var now = Date.now();
+    if (!force && now - lastCheck < MIN_GAP_MS) return;
+    lastCheck = now;
+    fetchJSON('data/version.json').then(function (v) {
+      if (sameVersions(v, versions)) return null;            // nothing changed: no other request at all
+      var subjectsChanged = (v.files.subjects !== versions.files.subjects);
+      var id = currentId;
+      var subjectChanged = !!(id && v.files[id] && v.files[id] !== versions.files[id]);
+      versions = v;
+      var jobs = [];
+      if (subjectsChanged) jobs.push(reloadSubjects());
+      if (subjectChanged && view === 'feed') jobs.push(reloadSubject(id));
+      return Promise.all(jobs);
+    }).catch(function () {});
+  }
+
+  function reloadSubjects() {
+    return fetchJSON('data/subjects.json?v=' + versions.files.subjects).then(function (list) {
+      var had = {};
+      subjects.forEach(function (s) { had[s.id] = s.ready; });
+      subjects = list;
+      var newly = subjects.filter(function (s) { return s.ready && !had[s.id]; });
+      if (currentId) {
+        if (newly.length) {
+          toast(newly[0].title + ' بقت جاهزة · دوس هنا', function () { location.hash = '#/' + newly[0].id; });
+        }
+      } else {
+        renderHome();
+        if (newly.length) {
+          toast(newly[0].title + ' بقت جاهزة · دوس هنا', function () { location.hash = '#/' + newly[0].id; });
+        }
+      }
+    });
+  }
+
+  function reloadSubject(id) {
+    var s = subjects.filter(function (x) { return x.id === id; })[0];
+    if (!s || !s.data) return Promise.resolve();
+    return fetchJSON(s.data + '?v=' + versions.files[id]).then(function (fresh) {
+      appendNewCards(id, fresh);
+    });
+  }
+
   /* ---------- router ---------- */
-  var currentId = null;
   function route() {
-    var m = (location.hash || '').match(/^#\/([A-Za-z0-9_-]+)/);
-    window.removeEventListener('scroll', route);
-    if (m) { currentId = m[1]; renderSubject(m[1]); }
-    else { currentId = null; renderHome(); }
+    var m = (location.hash || '').match(/^#\/([A-Za-z0-9_-]+)(\/laws)?/);
+    window.onscroll = null;
+    if (window.speechSynthesis) window.speechSynthesis.cancel();
+    if (m) {
+      currentId = m[1];
+      view = m[2] ? 'laws' : 'feed';
+      if (view === 'laws') renderLaws(m[1]); else renderSubject(m[1]);
+    } else {
+      currentId = null; view = 'feed';
+      renderHome();
+    }
   }
 
   load();
-  fetchJSON('data/subjects.json').then(function (list) {
-    subjects = list;
-    return getSubject('cost').catch(function () { return null; });
-  }).then(function (cost) {
-    if (cost) migrate(cost);
-    window.addEventListener('hashchange', route);
-    route();
-  }).catch(function () {
-    app.innerHTML = '<div class="home"><p class="sub">مش قادر أحمّل المحتوى.</p></div>';
-  });
+  fetchJSON('data/version.json').catch(function () { return { build: null, files: {} }; })
+    .then(function (v) {
+      versions = v || { build: null, files: {} };
+      return fetchJSON('data/subjects.json' + (versions.files.subjects ? '?v=' + versions.files.subjects : ''));
+    })
+    .then(function (list) {
+      subjects = list;
+      return getSubject('cost').catch(function () { return null; });
+    })
+    .then(function (cost) {
+      if (cost) migrate(cost);
+      window.addEventListener('hashchange', route);
+      route();
+      lastCheck = Date.now();
+      setInterval(function () { checkNow(false); }, POLL_MS);
+      document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'visible') checkNow(false);
+      });
+      window.addEventListener('focus', function () { checkNow(false); });
+      window.studyCheck = function () { checkNow(true); };  // manual check, used by tests
+    })
+    .catch(function () {
+      app.innerHTML = '<div class="home"><p class="sub">مش قادر أحمّل المحتوى.</p></div>';
+    });
 })();
