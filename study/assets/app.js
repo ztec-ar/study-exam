@@ -989,7 +989,9 @@
       '.au-fb{font-size:13.5px;line-height:1.7;color:#16324F;background:#FBF6E9;border:1px solid #EADFC2;border-radius:12px;padding:8px 10px;margin:7px 0 0}',
       '.au-fb.ok{background:#EDF5F0;border-color:#CFE3D6;color:#2E6B4F}',
       '.au-fb.bad{background:#F8EDEA;border-color:#EBD2CB;color:#8C3A2B}',
-      '.au-tutor{margin:7px 0 0;padding:7px 0 0;border-top:1px solid rgba(22,50,79,.12);font-size:13px;color:#16324F}'
+      '.au-tutor{margin:7px 0 0;padding:7px 0 0;border-top:1px solid rgba(22,50,79,.12);font-size:13px;color:#16324F}',
+      '.au-cardtxt{font-size:13px;line-height:1.75;color:#16324F}',
+      '.au-note{margin:7px 0 0;padding:6px 8px;background:#FBF0DC;border:1px solid #EADFC2;border-radius:9px;font-size:12.5px;color:#8A6A12}'
     ].join('\n');
     document.head.appendChild(st);
     var d = document.createElement('div');
@@ -1089,11 +1091,21 @@
     var c = AU.list[AU.i];
     AU.card = c;
     AU.asked = false;
+    AU.explainFailed = false;
     AU.phase = 'explain';
     document.getElementById('au-n').textContent = (AU.i + 1) + ' / ' + AU.list.length;
     auPad();
     auScrollTo(c);
     auExplain(c);
+  }
+
+  function auCardText(c) {
+    var out = [];
+    (c.body || []).forEach(function (p) { var t = auTxt(p); if (t) out.push(t); });
+    if (c.example && c.example.lines) {
+      c.example.lines.forEach(function (l) { var t = auTxt(l); if (t) out.push('• ' + t); });
+    }
+    return out.join('\n');
   }
 
   function auExplain(c) {
@@ -1107,7 +1119,7 @@
     if (skip) skip.style.display = '';
     fb.style.display = 'block';
     fb.className = 'au-fb';
-    fb.textContent = 'بيجهّز الشرح…';
+    fb.innerHTML = '<div class="au-cardtxt">' + auCardText(c).replace(/\n/g, '<br>') + '</div>';
     auStatus('بيشرح الكارت…');
     auPad();
     auScrollTo(c);
@@ -1115,16 +1127,24 @@
     var go = function (g, a, s) {
       if (!AU.on || AU.card !== c || AU.phase !== 'explain') return;
       var script = (s && s.trim()) ? s : (a || '');
-      fb.textContent = auTxt(a || script || '');
+      var said = auTxt(a || script || '');
+      if (said) fb.innerHTML = fb.innerHTML + '<div class="au-tutor">' + said + '</div>';
       auPad();
-      if (!script.trim()) { auAsk(c); return; }
-      auSpeak(auTxt(script), 'e|' + c.id + '|' + aiHashStr(script), function () { auAsk(c); });
+      var toQuestion = function () {
+        if (AU.voiceOk) { auAsk(c); return; }
+        AU.explainFailed = true;
+        auStatus('الصوت مش شغال دلوقتي — الشرح مكتوب فوق');
+        setTimeout(function () { auAsk(c); }, 4500);
+      };
+      if (!script.trim()) { toQuestion(); return; }
+      auSpeak(auTxt(script), 'e|' + c.id + '|' + aiHashStr(script), toQuestion);
     };
 
     var cached = aiCacheGet(c);
     if (cached && (cached.a || cached.s)) { go(cached.g, cached.a, cached.s); return; }
     if (!aiKey()) {
-      fb.textContent = 'مفيش مفتاح متسجل على الجهاز ده، فمفيش شرح بالذكاء الاصطناعي. هجيبلك السؤال، وشرح الكارت فوق في الصفحة.';
+      AU.explainFailed = true;
+      fb.innerHTML = fb.innerHTML + '<div class="au-note">مفيش مفتاح متسجل على الجهاز ده، فمفيش شرح صوتي. الشرح مكتوب فوق. هجيبلك السؤال.</div>';
       auStatus('مفيش مفتاح');
       auPad();
       setTimeout(function () { auAsk(c); }, 2800);
@@ -1132,7 +1152,8 @@
     }
     aiCall(aiBody([{ role: 'user', text: aiFirstPrompt(c) }]), 0).then(function (res) {
       if (!res.ok) {
-        fb.textContent = 'الشرح مش راضي يشتغل دلوقتي (' + res.status + '). هجيبلك السؤال، وشرح الكارت فوق في الصفحة.';
+        AU.explainFailed = true;
+        fb.innerHTML = fb.innerHTML + '<div class="au-note">الشرح الصوتي مش راضي يشتغل دلوقتي (' + res.status + '). الشرح مكتوب فوق. هجيبلك السؤال.</div>';
         auStatus('الشرح مش شغال');
         auPad();
         setTimeout(function () { auAsk(c); }, 2800);
@@ -1148,7 +1169,8 @@
       aiCachePut(c, ans.g, ans.a, ans.s);
       go(ans.g, ans.a, ans.s);
     }).catch(function () {
-      fb.textContent = 'مفيش نت، فمفيش شرح دلوقتي. هجيبلك السؤال، وشرح الكارت فوق في الصفحة.';
+      AU.explainFailed = true;
+      fb.innerHTML = fb.innerHTML + '<div class="au-note">مفيش نت، فمفيش شرح صوتي دلوقتي. الشرح مكتوب فوق. هجيبلك السؤال.</div>';
       auStatus('مفيش نت');
       auPad();
       setTimeout(function () { auAsk(c); }, 2800);
@@ -1159,6 +1181,7 @@
     if (!AU.on || AU.asked || !c) return;
     AU.asked = true;
     AU.phase = 'ask';
+    AU.askAt = Date.now();
     stopTts();
     if (AU.audio) { try { AU.audio.pause(); } catch (e) {} AU.audio = null; }
     var q = document.getElementById('au-q'), box = document.getElementById('au-opts');
@@ -1169,7 +1192,7 @@
     box.innerHTML = '';
     idk.style.display = '';
     if (skip) skip.style.display = 'none';
-    document.getElementById('au-fb').style.display = 'none';
+    document.getElementById('au-fb').style.display = AU.explainFailed ? 'block' : 'none';
     c.q.options.forEach(function (o, k) {
       var b = document.createElement('button');
       b.className = 'au-opt';
@@ -1191,11 +1214,12 @@
     stopTts();
     if (AU.audio) { try { AU.audio.pause(); } catch (e) {} AU.audio = null; }
     if (AU.url) { try { URL.revokeObjectURL(AU.url); } catch (e) {} AU.url = null; }
+    AU.voiceOk = false;
     var run = function (blob) {
       if (!AU.on) return;
       AU.url = URL.createObjectURL(blob);
       AU.audio = new Audio(AU.url);
-      AU.audio.onplay = function () { auGuy(true); };
+      AU.audio.onplay = function () { AU.voiceOk = true; auGuy(true); };
       AU.audio.onended = function () { auGuy(false); if (done) done(); };
       AU.audio.onerror = function () { auGuy(false); if (done) done(); };
       AU.audio.onpause = function () { auGuy(false); };
@@ -1205,7 +1229,18 @@
     idbGet('a', key).then(function (hit) {
       if (hit) { run(hit); return null; }
       if (!aiKey()) { if (done) done(); return null; }
-      return ttsFetch(text).then(function (bytes) {
+      var attempt = function (n) {
+        return ttsFetch(text).catch(function (e) {
+          if (n > 0 && /5\d\d/.test(String(e && e.message))) {
+            auStatus('بحاول تاني…');
+            return new Promise(function (res) {
+              setTimeout(function () { res(attempt(n - 1)); }, 900);
+            });
+          }
+          throw e;
+        });
+      };
+      return attempt(1).then(function (bytes) {
         return loadEncoder().then(function (lame) {
           var w = wavToPcm(bytes);
           var blob = encodeMp3(lame, w.pcm, w.rate, TTS_KBPS);
@@ -1218,6 +1253,7 @@
 
   function auAnswer(k) {
     if (!AU.on || AU.busy || !AU.card) return;
+    if (AU.askAt && Date.now() - AU.askAt < 700) return;
     var c = AU.card;
     AU.busy = true;
     var opts = document.querySelectorAll('#au-opts .au-opt');
