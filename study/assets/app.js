@@ -142,6 +142,171 @@
     synth.speak(u);
   }
 
+  /* ---------- lens: explain a question before answering ---------- */
+  var lensEl = null, lensArmed = false, lensDrag = false, lensStart = null;
+
+  function cardById(cid) {
+    var found = null;
+    Object.keys(cache).forEach(function (k) {
+      if (found) return;
+      var d = cache[k];
+      if (!d || !d.cards) return;
+      found = d.cards.filter(function (x) { return x.id === cid; })[0] || null;
+    });
+    return found;
+  }
+
+  function revealWhy(cid) {
+    var c = cardById(cid);
+    if (!c) return;
+    var fb = document.getElementById('fb-' + cid);
+    if (!fb) return;
+    fb.className = 'fb show lens';
+    fb.innerHTML = '<b>الشرح:</b> ' + c.q.why;
+    var card = document.getElementById(cid);
+    if (card) {
+      card.classList.add('lit');
+      setTimeout(function () { card.classList.remove('lit'); }, 1400);
+    }
+  }
+  window.studyReveal = revealWhy;
+
+  function armLens(on) {
+    lensArmed = on;
+    if (!lensEl) return;
+    lensEl.classList.toggle('armed', on);
+    lensEl.querySelector('span').textContent = on ? 'دوس على السؤال' : 'عدسة الشرح';
+  }
+
+  function ensureLens() {
+    if (lensEl) return;
+    lensEl = document.createElement('button');
+    lensEl.type = 'button';
+    lensEl.className = 'lens';
+    lensEl.setAttribute('aria-label', 'عدسة الشرح');
+    lensEl.innerHTML = '🔍 <span>عدسة الشرح</span>';
+    document.body.appendChild(lensEl);
+
+    lensEl.addEventListener('click', function () {
+      if (lensDrag) { lensDrag = false; return; }
+      armLens(!lensArmed);
+      if (lensArmed) toast('دوس على أي سؤال والعدسة هتقولك الشرح قبل ما تجاوب');
+    });
+
+    lensEl.addEventListener('pointerdown', function (e) {
+      lensStart = { x: e.clientX, y: e.clientY, moved: false };
+      try { lensEl.setPointerCapture(e.pointerId); } catch (err) {}
+    });
+    lensEl.addEventListener('pointermove', function (e) {
+      if (!lensStart) return;
+      if (!lensStart.moved && Math.abs(e.clientX - lensStart.x) + Math.abs(e.clientY - lensStart.y) > 10) {
+        lensStart.moved = true;
+        lensEl.classList.add('dragging');
+      }
+      if (!lensStart.moved) return;
+      lensEl.style.left = (e.clientX - 26) + 'px';
+      lensEl.style.top = (e.clientY - 26) + 'px';
+      lensEl.style.bottom = 'auto';
+    });
+    lensEl.addEventListener('pointerup', function (e) {
+      var moved = lensStart && lensStart.moved;
+      lensStart = null;
+      lensEl.classList.remove('dragging');
+      if (!moved) return;
+      lensDrag = true;
+      setTimeout(function () { lensDrag = false; }, 300);
+      var t = document.elementFromPoint(e.clientX, e.clientY);
+      var q = t && t.closest ? t.closest('.q-t') : null;
+      if (q) {
+        var card = q.closest('.card');
+        if (card) { revealWhy(card.id); armLens(false); }
+      }
+    });
+    lensEl.addEventListener('pointercancel', function () { lensStart = null; lensEl.classList.remove('dragging'); });
+  }
+
+  document.addEventListener('click', function (e) {
+    if (!lensArmed) return;
+    var q = e.target.closest ? e.target.closest('.q-t') : null;
+    if (!q) return;
+    var card = q.closest('.card');
+    if (card) { revealWhy(card.id); armLens(false); }
+  });
+
+  /* ---------- backup and restore ---------- */
+  function two(n) { return (n < 10 ? '0' : '') + n; }
+
+  function exportProgress() {
+    var d = new Date();
+    var name = 'study-progress-' + d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate()) + '.json';
+    var out = { app: 'study-feed', v: 1, at: d.toISOString(), answered: state.answered, last: state.last };
+    var blob = new Blob([JSON.stringify(out, null, 1)], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 2000);
+    toast('نزل ملف ' + name + ' · احتفظ بيه، تقدر ترجع بيه تقدمك في أي وقت');
+  }
+  window.studyExport = exportProgress;
+
+  function progressCounts(ans) {
+    var n = 0;
+    Object.keys(ans || {}).forEach(function (k) { if (ans[k] !== undefined) n++; });
+    return n;
+  }
+
+  function applyImport(data, mode, box) {
+    var incoming = data.answered || {};
+    if (mode === 'replace') {
+      state.answered = incoming;
+      state.last = data.last || {};
+    } else {
+      Object.keys(incoming).forEach(function (k) { state.answered[k] = incoming[k]; });
+      Object.keys(data.last || {}).forEach(function (k) { if (!state.last[k]) state.last[k] = data.last[k]; });
+    }
+    save();
+    if (box) box.innerHTML = '<p class="bk-ok">تم. الإجابات اللي على الجهاز بقت ' + progressCounts(state.answered) + ' كارت.</p>';
+    toast('تم استرجاع التقدم');
+    setTimeout(renderHome, 900);
+  }
+
+  function wireBackup() {
+    var ex = document.getElementById('bk-export');
+    var im = document.getElementById('bk-import');
+    var file = document.getElementById('bk-file');
+    var box = document.getElementById('bk-box');
+    if (ex) ex.addEventListener('click', exportProgress);
+    if (im && file) im.addEventListener('click', function () { file.click(); });
+    if (!file) return;
+    file.addEventListener('change', function () {
+      var f = file.files && file.files[0];
+      if (!f) return;
+      var r = new FileReader();
+      r.onload = function () {
+        var data = null;
+        try { data = JSON.parse(r.result); } catch (e) { data = null; }
+        if (!data || !data.answered || typeof data.answered !== 'object') {
+          box.innerHTML = '<p class="bk-warn">الملف ده مش ملف تقدم بتاع الموقع.</p>';
+          return;
+        }
+        var inc = progressCounts(data.answered), cur = progressCounts(state.answered);
+        box.innerHTML = '<p class="bk-note">الملف فيه <b>' + inc + '</b> كارت متحل، والجهاز فيه <b>' + cur + '</b>.</p>' +
+          (inc < cur ? '<p class="bk-warn">الملف أقل من اللي على الجهاز. لو استبدلت هتخسر ' + (cur - inc) + ' كارت.</p>' : '') +
+          '<div class="bk-row"><button class="bk-b" id="bk-merge">دمج</button>' +
+          '<button class="bk-b ghost" id="bk-replace">استبدال</button>' +
+          '<button class="bk-b ghost" id="bk-cancel">إلغاء</button></div>';
+        document.getElementById('bk-merge').onclick = function () { applyImport(data, 'merge', box); };
+        document.getElementById('bk-replace').onclick = function () { applyImport(data, 'replace', box); };
+        document.getElementById('bk-cancel').onclick = function () { box.innerHTML = ''; };
+        file.value = '';
+      };
+      r.readAsText(f);
+    });
+  }
+
   /* ---------- home ---------- */
   function renderHome() {
     var rows = subjects.map(function (s) {
@@ -157,7 +322,14 @@
     }).join('');
     app.innerHTML = '<div class="home"><h1>منهج الترم</h1>' +
       '<p class="sub">اختار المادة واقرا كارت كارت. إجاباتك بتتسجل لوحدها.</p>' +
-      rows + '</div>';
+      rows +
+      '<div class="bk"><p class="bk-h">تقدمك محفوظ على الجهاز ده</p>' +
+      '<p class="bk-p">نزّل نسخة احتياطية لو هتغيّر الموبايل أو المتصفح، وارجعها في أي وقت.</p>' +
+      '<div class="bk-row"><button class="bk-b" id="bk-export">نزّل نسخة احتياطية</button>' +
+      '<button class="bk-b ghost" id="bk-import">استرجع من ملف</button></div>' +
+      '<input type="file" id="bk-file" accept=".json,application/json" hidden>' +
+      '<div id="bk-box"></div></div></div>';
+    wireBackup();
     subjects.filter(function (s) { return s.ready; }).forEach(function (s) {
       getSubject(s.id).then(function (d) {
         var a = answeredCount(d), n = d.cards.length;
@@ -185,7 +357,7 @@
     el.id = c.id;
     el.innerHTML =
       '<div class="card-top"><span class="chip">' + c.sec + '</span>' +
-      '<button class="say" data-id="' + c.id + '" aria-label="اسمع الكارت">🔊 اسمع</button></div>' +
+      '<button class="say" data-id="' + c.id + '" aria-label="اسمع الكارت">🔊 اسمع الشرح</button></div>' +
       '<h2>' + c.title + '</h2>' +
       c.body.map(function (p) { return '<p>' + p + '</p>'; }).join('') +
       '<div class="ex"><div class="ex-h">' + c.example.title + '</div><ul>' +
@@ -270,6 +442,14 @@
         }
         save();
       };
+
+      ensureLens();
+      if (!state.lensHint) {
+        state.lensHint = 1; save();
+        setTimeout(function () {
+          toast('فيه عدسة تحت على الشمال: دوس عليها وبعدين على أي سؤال يشرحهولك قبل ما تجاوب');
+        }, 1200);
+      }
 
       var lastId = state.last[id];
       if (lastId) {
