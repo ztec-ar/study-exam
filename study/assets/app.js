@@ -486,8 +486,13 @@
           ev.preventDefault();
           state.last[id] = a.dataset.jump;
           save();
-          location.hash = '#/' + id;
-          setTimeout(function () { location.reload(); }, 0);
+          var jumpTo = a.dataset.jump;
+          function goCard() {
+            var el = document.getElementById(jumpTo);
+            if (el) window.scrollTo(0, el.offsetTop - 8);
+          }
+          if (location.hash === '#/' + id) { goCard(); }
+          else { location.hash = '#/' + id; setTimeout(goCard, 300); }
         });
       });
     });
@@ -502,27 +507,38 @@
     return ka.every(function (k) { return a.files[k] === b.files[k]; });
   }
 
-  function appendNewCards(id, fresh) {
+  function applyFresh(id, fresh) {
     var old = cache[id];
     if (!old) return 0;
-    var known = {};
-    old.cards.forEach(function (c) { known[c.id] = true; });
-    var added = fresh.cards.filter(function (c) { return !known[c.id]; });
-    if (!added.length) { old.cards = fresh.cards; return 0; }
     var feed = document.getElementById('feed');
-    var firstNew = null;
-    added.forEach(function (c) {
-      var el = cardEl(c);
-      if (feed) { feed.appendChild(el); if (!firstNew) firstNew = el; }
+    var oldById = {}, freshIds = {};
+    old.cards.forEach(function (c) { oldById[c.id] = c; });
+    fresh.cards.forEach(function (c) { freshIds[c.id] = true; });
+    var touched = 0;
+    fresh.cards.forEach(function (c) {
+      var prev = oldById[c.id];
+      if (!prev) {
+        touched++;
+        if (feed) feed.appendChild(cardEl(c));
+        return;
+      }
+      if (JSON.stringify(prev) === JSON.stringify(c)) return;
+      touched++;
+      var el = document.getElementById(c.id);
+      if (el && el.parentNode) {
+        var freshEl = cardEl(c);
+        el.parentNode.replaceChild(freshEl, el);
+        if (state.answered[c.id] !== undefined) paintAnswer(c, state.answered[c.id], freshEl);
+      }
     });
-    old.cards = old.cards.concat(added);
+    old.cards.forEach(function (c) {
+      if (freshIds[c.id]) return;
+      var el = document.getElementById(c.id);
+      if (el && el.parentNode) el.parentNode.removeChild(el);
+    });
+    old.cards = fresh.cards;
     paint();
-    if (firstNew) {
-      toast('في ' + added.length + ' كارت جديد تحت · دوس هنا', function () {
-        window.scrollTo(0, firstNew.offsetTop - 8);
-      });
-    }
-    return added.length;
+    return touched;
   }
 
   function checkNow(force) {
@@ -545,20 +561,8 @@
 
   function reloadSubjects() {
     return fetchJSON('data/subjects.json?v=' + versions.files.subjects).then(function (list) {
-      var had = {};
-      subjects.forEach(function (s) { had[s.id] = s.ready; });
       subjects = list;
-      var newly = subjects.filter(function (s) { return s.ready && !had[s.id]; });
-      if (currentId) {
-        if (newly.length) {
-          toast(newly[0].title + ' بقت جاهزة · دوس هنا', function () { location.hash = '#/' + newly[0].id; });
-        }
-      } else {
-        renderHome();
-        if (newly.length) {
-          toast(newly[0].title + ' بقت جاهزة · دوس هنا', function () { location.hash = '#/' + newly[0].id; });
-        }
-      }
+      if (!currentId) renderHome();
     });
   }
 
@@ -566,7 +570,7 @@
     var s = subjects.filter(function (x) { return x.id === id; })[0];
     if (!s || !s.data) return Promise.resolve();
     return fetchJSON(s.data + '?v=' + versions.files[id]).then(function (fresh) {
-      appendNewCards(id, fresh);
+      applyFresh(id, fresh);
     });
   }
 
