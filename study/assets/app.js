@@ -112,34 +112,528 @@
     return parts.map(strip).filter(function (s) { return s; }).join('. ');
   }
 
-  function speakCard(card, btn) {
+  function speakText(text, btn) {
     if (!('speechSynthesis' in window)) {
       toast('المتصفح ده مش بيدعم القراءة الصوتية');
       return;
     }
     var synth = window.speechSynthesis;
-    if (btn.dataset.playing === '1') {
+    if (btn && btn.dataset.playing === '1') {
       synth.cancel();
       btn.dataset.playing = '0';
       btn.classList.remove('on');
       return;
     }
     synth.cancel();
-    document.querySelectorAll('.say.on').forEach(function (b) { b.classList.remove('on'); b.dataset.playing = '0'; });
+    document.querySelectorAll('.say.on,.ai-say.on').forEach(function (b) { b.classList.remove('on'); b.dataset.playing = '0'; });
     pickVoice();
     if (!arabicVoice) {
       toast('مفيش صوت عربي متسطّب على الجهاز. من إعدادات أندرويد: اللغة والإدخال ← تحويل النص لكلام ← نزّل العربية.');
       return;
     }
-    var u = new SpeechSynthesisUtterance(speakable(card));
+    var u = new SpeechSynthesisUtterance(text);
     u.voice = arabicVoice;
     u.lang = arabicVoice.lang;
     u.rate = 0.95;
-    u.onend = function () { btn.dataset.playing = '0'; btn.classList.remove('on'); };
-    u.onerror = function () { btn.dataset.playing = '0'; btn.classList.remove('on'); };
-    btn.dataset.playing = '1';
-    btn.classList.add('on');
+    if (btn) {
+      u.onend = function () { btn.dataset.playing = '0'; btn.classList.remove('on'); };
+      u.onerror = function () { btn.dataset.playing = '0'; btn.classList.remove('on'); };
+      btn.dataset.playing = '1';
+      btn.classList.add('on');
+    }
     synth.speak(u);
+  }
+
+  function speakCard(card, btn) { speakText(speakable(card), btn); }
+
+  /* ---------- AI tutor: explains the card he is on, grounded in that card ---------- */
+  var AI_MODELS = ['gemini-flash-lite-latest', 'gemini-3.5-flash-lite'];
+  var AI_KEY_STORE = 'study-ai-key-v1';
+  var AI_CACHE_STORE = 'study-ai-cache-v1';
+  var AI_CACHE_MAX = 60;
+  var AI_FOOT = 'بيجاوب من الكارت اللي انت واقف عليه بس · لو مش موجود في الكارت هيقولك';
+
+  var AI_SYS = [
+    'انت مدرّس محاسبة بسيط لطالب فرقة تالتة تجارة، امتحانه قريب وهو مش فاضي.',
+    'اتكلم بالعامية المصرية بس، زي صاحبك اللي فاهم المادة، مش زي الكتاب.',
+    'قواعد مش هتتكسر:',
+    '1) كل كلامك لازم يطلع من الكارت اللي جالك في أول رسالة. ممنوع تجيب معلومة من بره الكارت.',
+    '2) ممنوع تألّف أي رقم. أي رقم تكتبه لازم يكون مكتوب في الكارت بالحرف. لو محتاج رقم مش موجود، قول انه مش موجود في الكارت.',
+    '3) لو الكارت مش فيه إجابة السؤال على طول، بص الأول: هل الكارت فيه جزء من الإجابة أو قاعدة تنفع؟ لو أيوه، قول اللي الكارت بيقوله بالحرف وخلّي g = card، وبيّن اللي الكارت مش بيقوله. لو الكارت مالوش أي علاقة بالسؤال خالص، خلي g = outside، وقول بصراحة ان الكارت ده مش بيغطي النقطة دي، وفي سطر واحد بعدها قول الكارت بيغطي ايه عشان يعرف يدور فين.',
+    '4) لو الكارت فيه سؤال اختيارات وهو لسه مجاوبش، ساعده يفكر من غير ما تقوله أنهي اختيار الصح.',
+    '5) اشرح بخطوات قصيرة، كل خطوة في سطر لوحدها. 6 سطور كفاية للشرح، وسطرين أو تلاتة للرد على سؤال.',
+    '6) أي معادلة أرقام بس (زي 20 × 20 = 400) حطها بين علامتين ` `. ومتحطش كلمات عربي جوه العلامتين ` ` خالص — لو الصيغة فيها كلمتين عربي، سيبها كلها من غير علامات.',
+    '7) متبدأش بترحيب ولا كلام زيادة زي «بص يا سيدي» — ادخل في الموضوع على طول، ومتستخدمش أمثلة من بره الكارت.',
+    'ردّك JSON فيه مفتاحين بس: g (card أو outside) و a (نص الرد).'
+  ].join('\n');
+
+  var AI_SCHEMA = {
+    type: 'OBJECT',
+    properties: {
+      g: { type: 'STRING', enum: ['card', 'outside'] },
+      a: { type: 'STRING' }
+    },
+    required: ['g', 'a']
+  };
+
+  var AI_CSS = [
+'.ai-wrap{position:fixed;inset:0;z-index:80;display:none}',
+'.ai-wrap.show{display:block}',
+'.ai-wrap .ai-back{position:absolute;inset:0;background:rgba(22,50,79,.42)}',
+'.ai-sheet{position:absolute;left:0;right:0;bottom:0;height:88vh;background:#FFFCF3;border-radius:20px 20px 0 0;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 -8px 30px rgba(22,50,79,.25)}',
+'.ai-top{display:flex;align-items:center;gap:10px;padding:11px 13px;border-bottom:1px solid #E6DCC8;background:#FFFCF3}',
+'.ai-h{display:flex;flex-direction:column;min-width:0;flex:1}',
+'.ai-ttl{font-weight:700;font-size:15px;color:#16324F}',
+'.ai-sub{font-size:11.5px;color:#8C8676;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+'.ai-x,.ai-gear{font:inherit;font-size:15px;border:1px solid #E6DCC8;background:#fff;color:#4B5F72;border-radius:99px;width:32px;height:32px;cursor:pointer;line-height:1;padding:0;flex:0 0 auto}',
+'.ai-msgs{flex:1;overflow-y:auto;padding:14px 13px 6px;display:flex;flex-direction:column;gap:9px;-webkit-overflow-scrolling:touch}',
+'.ai-u{align-self:flex-start;background:#16324F;color:#fff;border-radius:14px 14px 4px 14px;padding:9px 12px;font-size:15px;max-width:86%;line-height:1.7}',
+'.ai-a{align-self:flex-end;background:#fff;border:1px solid #E6DCC8;border-radius:14px 14px 14px 4px;padding:9px 12px 7px;max-width:93%;font-size:15.5px;line-height:1.9;color:#16324F}',
+'.ai-a.out{border-right:3px solid #C7A032}',
+'.ai-badge{display:inline-block;font-size:11px;font-weight:700;border-radius:99px;padding:2px 8px;margin-bottom:6px;background:#EDF5F0;color:#2E6B4F;border:1px solid #CFE3D8}',
+'.ai-a.out .ai-badge{background:#FBF0DC;color:#8A6A12;border-color:#EADFC2}',
+'.ai-row{display:flex;align-items:center;gap:8px;margin-top:7px}',
+'.ai-say{font:inherit;font-size:12px;border:1px solid #E6DCC8;background:#fff;color:#4B5F72;border-radius:99px;padding:3px 10px;cursor:pointer}',
+'.ai-say.on{background:#16324F;color:#fff;border-color:#16324F}',
+'.ai-kb{font-size:11px;color:#8C8676;margin-right:auto;font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate}',
+'.ai-msgs .f{white-space:normal}',
+'.ai-think{align-self:flex-end;font-size:14px;color:#8C8676;padding:8px 12px;border:1px dashed #E6DCC8;border-radius:14px}',
+'.ai-err{align-self:flex-end;background:#F8EDEA;border:1px solid #E5C8C0;color:#8C3A2B;border-radius:14px;padding:10px 12px;font-size:14.5px;max-width:93%;line-height:1.8}',
+'.ai-in{display:flex;gap:8px;padding:9px 12px;border-top:1px solid #E6DCC8;background:#FFFCF3;align-items:flex-end}',
+'.ai-in textarea{flex:1;font:inherit;font-size:15px;padding:9px 12px;border:1px solid #E6DCC8;border-radius:14px;resize:none;max-height:110px;background:#fff;color:#16324F;line-height:1.6}',
+'.ai-send{font:inherit;font-weight:700;font-size:14px;border:none;background:#16324F;color:#fff;border-radius:14px;padding:11px 14px;cursor:pointer;flex:0 0 auto}',
+'.ai-send:disabled{opacity:.45}',
+'.ai-foot{font-size:11px;color:#8C8676;text-align:center;padding:0 12px 8px;background:#FFFCF3;line-height:1.6}',
+'.ai-setup{padding:4px 2px}',
+'.ai-sh{margin:0 0 10px;font-size:15px;line-height:1.8;color:#16324F;font-weight:700}',
+'.ai-steps{margin:0 0 12px;padding:0 18px 0 0;font-size:14.5px;line-height:1.9;color:#4B5F72}',
+'.ai-steps li{margin:0 0 6px}',
+'.ai-steps a{color:#16324F}',
+'.ai-key{width:100%;font:inherit;font-size:14px;padding:11px 12px;border:1px solid #E6DCC8;border-radius:12px;background:#fff;color:#16324F;direction:ltr;text-align:left;box-sizing:border-box}',
+'.ai-krow{display:flex;gap:8px;margin:9px 0 0}',
+'.ai-save{font:inherit;font-weight:700;font-size:14px;border:none;background:#16324F;color:#fff;border-radius:12px;padding:11px 15px;cursor:pointer}',
+'.ai-clear{font:inherit;font-size:14px;border:1px solid #E6DCC8;background:#fff;color:#4B5F72;border-radius:12px;padding:11px 15px;cursor:pointer}',
+'.ai-note{font-size:12.5px;color:#8C8676;line-height:1.8;margin:11px 0 0}',
+'.card-top .chip{max-width:40%;line-height:1.35}',
+'.card-top .say,.card-top .ai-b{white-space:nowrap;flex:0 0 auto;font-size:11.5px;padding:3px 9px}',
+'.card-top .ai-b{margin-right:0;background:#FBF0DC;border:1px solid #EADFC2;color:#8A6A12;border-radius:99px;font:inherit;font-size:12.5px;padding:4px 11px;cursor:pointer;font-weight:700}',
+'.card-top .ai-b:active{background:#F5E6C8}'
+  ].join('\n');
+
+  var aiEl = null, aiMsgs = null, aiQ = null, aiFoot = null, aiSub = null;
+  var aiCard = null, aiCardId = null, aiConv = [], aiBusy = false;
+
+  function aiKey() { try { return localStorage.getItem(AI_KEY_STORE) || ''; } catch (e) { return ''; } }
+  function aiSetKey(k) {
+    try { if (k) localStorage.setItem(AI_KEY_STORE, k); else localStorage.removeItem(AI_KEY_STORE); } catch (e) {}
+  }
+
+  function aiTxt(s) {
+    return String(s == null ? '' : s)
+      .replace(/<[^>]*>/g, ' ')
+      .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+      .replace(/\s+/g, ' ').trim();
+  }
+
+  function aiCardCtx(c) {
+    var L = ['العنوان: ' + aiTxt(c.title)];
+    if (c.sec) L.push('الفصل: ' + aiTxt(c.sec));
+    if (c.body && c.body.length) L.push('الشرح: ' + c.body.map(aiTxt).join(' '));
+    if (c.example) L.push('المثال: ' + aiTxt(c.example.title) + ' — ' + (c.example.lines || []).map(aiTxt).join(' '));
+    if (c.law) {
+      var s = 'القانون: ' + aiTxt(c.law.name || '') + ' — الصيغة: ' + aiTxt(c.law.formula || '');
+      if (c.law.when) s += ' — بيتستخدم: ' + aiTxt(c.law.when);
+      if (c.law.not) s += ' — ما بيتستخدمش: ' + aiTxt(c.law.not);
+      L.push(s);
+    }
+    if (c.q) {
+      var q = 'السؤال السريع: ' + aiTxt(c.q.text) + ' — الاختيارات: ' + (c.q.options || []).map(aiTxt).join(' / ');
+      if (state.answered[c.id] !== undefined && c.q.correct != null) {
+        q += ' — جاوب رقم ' + (state.answered[c.id] + 1) + ' والصح رقم ' + (c.q.correct + 1) + ': ' + aiTxt(c.q.why || '');
+      }
+      L.push(q);
+    }
+    return L.join('\n');
+  }
+
+  function aiFirstPrompt(c) {
+    return 'الكارت:\n' + aiCardCtx(c) + '\n\nاشرحلي الكارت ده خطوة خطوة بالعامية، وإيه اللي المفروض أفهمه منه للامتحان. ولو فيه مثال بالأرقام، امشي عليه بالحساب خطوة خطوة.';
+  }
+
+  function aiHash(card) {
+    var s = JSON.stringify(card), h = 0;
+    for (var i = 0; i < s.length; i++) { h = (h * 31 + s.charCodeAt(i)) | 0; }
+    return h;
+  }
+  function aiCacheRead() {
+    try { return JSON.parse(localStorage.getItem(AI_CACHE_STORE) || '{}') || {}; } catch (e) { return {}; }
+  }
+  function aiCacheGet(card) {
+    var m = aiCacheRead(), e = m[card.id];
+    if (!e || e.h !== aiHash(card) || typeof e.a !== 'string') return null;
+    return e;
+  }
+  function aiCachePut(card, g, a) {
+    var m = aiCacheRead();
+    m[card.id] = { h: aiHash(card), g: g, a: a, t: Date.now() };
+    var ks = Object.keys(m);
+    if (ks.length > AI_CACHE_MAX) {
+      ks.sort(function (x, y) { return (m[x].t || 0) - (m[y].t || 0); });
+      ks.slice(0, ks.length - AI_CACHE_MAX).forEach(function (k) { delete m[k]; });
+    }
+    try { localStorage.setItem(AI_CACHE_STORE, JSON.stringify(m)); } catch (e) {}
+  }
+
+  function aiByteLen(s) {
+    try { return new Blob([s]).size; } catch (e) { return String(s).length; }
+  }
+
+  /* rich text. The card data wraps every math run in .f (direction:ltr; unicode-bidi:isolate)
+     because numbers and operators otherwise reorder inside an RTL line. The model's answer gets
+     the same treatment here: consecutive math tokens become one .f span, Arabic stays outside. */
+  var AI_AR = /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/;
+  var AI_ARP = /[\u060c\u061b\u061f\u066a-\u066d\u06d4]/g;
+  var AI_OP = /^[()\[\]{}+\-\u2212\u2013\u2014\u00d7\u00f7=<>%~\/]+$/;
+
+  function aiF(box, str) {
+    var sp = document.createElement('span');
+    sp.className = 'f';
+    sp.textContent = str;
+    box.appendChild(sp);
+  }
+
+  function aiPlain(box, str) {
+    var parts = String(str).split(/(\s+)/);
+    var buf = '', digit = false;
+    function flush() {
+      if (!buf) return;
+      var tail = buf.match(/\s+$/);
+      var core = tail ? buf.slice(0, buf.length - tail[0].length) : buf;
+      if (digit && core) aiF(box, core);
+      else if (core) box.appendChild(document.createTextNode(core));
+      if (tail) box.appendChild(document.createTextNode(tail[0]));
+      buf = ''; digit = false;
+    }
+    parts.forEach(function (p) {
+      if (!p) return;
+      if (/^\s+$/.test(p)) {
+        if (buf) buf += p; else box.appendChild(document.createTextNode(p));
+        return;
+      }
+      var isMath = !AI_AR.test(p.replace(AI_ARP, '')) && (/[0-9]/.test(p) || AI_OP.test(p));
+      if (isMath) {
+        var tail2 = p.match(/[.:\u060c]+$/);
+        var core2 = tail2 ? p.slice(0, p.length - tail2[0].length) : p;
+        if (core2) {
+          if (digit || /[0-9]/.test(core2) || /^[(\[]+$/.test(core2)) {
+            buf += core2;
+            if (/[0-9]/.test(core2)) digit = true;
+          } else {
+            flush();
+            box.appendChild(document.createTextNode(core2));
+          }
+        }
+        if (tail2) {
+          flush();
+          box.appendChild(document.createTextNode(tail2[0]));
+        }
+      } else {
+        flush();
+        box.appendChild(document.createTextNode(p));
+      }
+    });
+    flush();
+  }
+
+  function aiRich(box, text) {
+    String(text || '').replace(/`/g, '').split('\n').forEach(function (line, i) {
+      if (i) box.appendChild(document.createElement('br'));
+      aiPlain(box, line);
+    });
+  }
+
+  function aiClearMsgs() { if (aiMsgs) aiMsgs.innerHTML = ''; }
+
+  function aiAnswerEl(g, text, bytes, cached) {
+    var wrap = document.createElement('div');
+    wrap.className = 'ai-a' + (g === 'outside' ? ' out' : '');
+    var badge = document.createElement('div');
+    badge.className = 'ai-badge';
+    badge.textContent = g === 'outside' ? 'مش في الكارت' : 'من الكارت';
+    var body = document.createElement('div');
+    aiRich(body, text);
+    var row = document.createElement('div');
+    row.className = 'ai-row';
+    var say = document.createElement('button');
+    say.className = 'ai-say';
+    say.type = 'button';
+    say.textContent = '🔊 اسمع';
+    say.onclick = function () { speakText(aiSpeakable(text), say); };
+    row.appendChild(say);
+    var kb = document.createElement('span');
+    kb.className = 'ai-kb';
+    kb.textContent = cached ? 'محفوظ · 0 كيلو' : (bytes ? (bytes / 1024).toFixed(1) + ' كيلو' : '');
+    row.appendChild(kb);
+    wrap.appendChild(badge);
+    wrap.appendChild(body);
+    wrap.appendChild(row);
+    aiMsgs.appendChild(wrap);
+    aiMsgs.scrollTop = aiMsgs.scrollHeight;
+    return wrap;
+  }
+
+  function aiSpeakable(t) {
+    return String(t || '')
+      .replace(/`/g, ' ')
+      .replace(/÷/g, ' على ').replace(/×/g, ' في ').replace(/[−–—]/g, ' ناقص ')
+      .replace(/=/g, ' يساوي ').replace(/%/g, ' في المية ')
+      .replace(/\s+/g, ' ').trim();
+  }
+
+  function aiUserEl(text) {
+    var el = document.createElement('div');
+    el.className = 'ai-u';
+    el.textContent = text;
+    aiMsgs.appendChild(el);
+    aiMsgs.scrollTop = aiMsgs.scrollHeight;
+  }
+
+  function aiNoteEl(cls, text) {
+    var el = document.createElement('div');
+    el.className = cls;
+    el.textContent = text;
+    aiMsgs.appendChild(el);
+    aiMsgs.scrollTop = aiMsgs.scrollHeight;
+    return el;
+  }
+
+  function aiSetup(msg) {
+    aiClearMsgs();
+    var box = document.createElement('div');
+    box.className = 'ai-setup';
+    box.innerHTML =
+      '<p class="ai-sh">عشان أشرحلك، محتاج مفتاح Gemini بتاعك — مرة واحدة بس وبعدين خلاص.</p>' +
+      '<ol class="ai-steps">' +
+      '<li>افتح <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> وسجّل دخول بحساب جوجل بتاعك.</li>' +
+      '<li>دوس <b>Create API key</b> وانسخ المفتاح اللي هيظهر.</li>' +
+      '<li>الصقه هنا. الحاجة دي مجانية ومش هتخصم منك فلوس.</li>' +
+      '</ol>' +
+      '<input class="ai-key" id="ai-key" type="text" placeholder="API key" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off">' +
+      '<div class="ai-krow"><button class="ai-save" id="ai-save">احفظ المفتاح</button>' +
+      '<button class="ai-clear" id="ai-clear">مسح</button></div>' +
+      '<p class="ai-note">المفتاح بيتخزن على الموبايل ده بس، ومش بيتبعت لحاجة غير جوجل. لو حد تاني بيستخدم الموبايل، دوس مسح.</p>';
+    aiMsgs.appendChild(box);
+    var input = document.getElementById('ai-key');
+    var save = document.getElementById('ai-save');
+    var clear = document.getElementById('ai-clear');
+    if (msg) aiNoteEl('ai-err', msg);
+    save.onclick = function () {
+      var v = (input.value || '').trim();
+      if (v.length < 20) { input.focus(); aiNoteEl('ai-err', 'المفتاح ده شكله ناقص. انسخه كله تاني.'); return; }
+      aiSetKey(v);
+      aiConv = [];
+      aiClearMsgs();
+      aiExplain();
+    };
+    clear.onclick = function () { aiSetKey(''); input.value = ''; };
+  }
+
+  function aiStyle() {
+    if (document.getElementById('ai-style')) return;
+    var st = document.createElement('style');
+    st.id = 'ai-style';
+    st.textContent = AI_CSS;
+    document.head.appendChild(st);
+  }
+
+  function ensureAI() {
+    aiStyle();
+    if (aiEl) return;
+    aiEl = document.createElement('div');
+    aiEl.className = 'ai-wrap';
+    aiEl.innerHTML =
+      '<div class="ai-back" id="ai-back"></div>' +
+      '<div class="ai-sheet" role="dialog" aria-modal="true" aria-label="المدرّس">' +
+      '<div class="ai-top"><button class="ai-x" id="ai-x" type="button" aria-label="قفل">✕</button>' +
+      '<div class="ai-h"><span class="ai-ttl">المدرّس</span><span class="ai-sub" id="ai-sub"></span></div>' +
+      '<button class="ai-gear" id="ai-gear" type="button" aria-label="المفتاح">⚙</button></div>' +
+      '<div class="ai-msgs" id="ai-msgs"></div>' +
+      '<div class="ai-in"><textarea id="ai-q" rows="1" placeholder="اسأل أي حاجة في الكارت ده…"></textarea>' +
+      '<button class="ai-send" id="ai-send" type="button">ابعث</button></div>' +
+      '<div class="ai-foot" id="ai-foot"></div></div>';
+    document.body.appendChild(aiEl);
+
+    aiMsgs = document.getElementById('ai-msgs');
+    aiQ = document.getElementById('ai-q');
+    aiFoot = document.getElementById('ai-foot');
+    aiSub = document.getElementById('ai-sub');
+    aiFoot.textContent = AI_FOOT;
+
+    document.getElementById('ai-x').onclick = aiClose;
+    document.getElementById('ai-back').onclick = aiClose;
+    document.getElementById('ai-gear').onclick = function () { aiSetup(''); };
+    document.getElementById('ai-send').onclick = aiSend;
+    aiQ.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); aiSend(); }
+    });
+    aiQ.addEventListener('input', function () {
+      aiQ.style.height = 'auto';
+      aiQ.style.height = Math.min(aiQ.scrollHeight, 110) + 'px';
+    });
+  }
+
+  function aiClose() {
+    if (!aiEl) return;
+    aiEl.classList.remove('show');
+    document.body.style.overflow = '';
+    if (window.speechSynthesis) window.speechSynthesis.cancel();
+  }
+
+  function aiOpen(card) {
+    ensureAI();
+    if (aiCardId !== card.id) {
+      aiCardId = card.id; aiConv = []; aiClearMsgs();
+    }
+    aiCard = card;
+    aiEl.classList.add('show');
+    document.body.style.overflow = 'hidden';
+    aiSub.textContent = card.title;
+    if (!aiKey()) { aiSetup(''); return; }
+    if (!aiConv.length) {
+      var hit = aiCacheGet(card);
+      if (hit) {
+        aiConv = [{ role: 'user', text: aiFirstPrompt(card) }, { role: 'model', text: hit.a }];
+        aiAnswerEl(hit.g, hit.a, 0, true);
+      } else {
+        aiExplain();
+      }
+    }
+  }
+  window.studyAI = function (id) {
+    var c = cardById(id);
+    if (c) aiOpen(c);
+  };
+
+  function aiExplain() {
+    if (!aiCard) return;
+    aiConv = [{ role: 'user', text: aiFirstPrompt(aiCard) }];
+    aiRun('بيفكر…');
+  }
+
+  function aiSend() {
+    var q = (aiQ && aiQ.value ? aiQ.value : '').trim();
+    if (!q || aiBusy) return;
+    if (!aiKey()) { aiSetup(''); return; }
+    if (!aiCard) return;
+    aiQ.value = '';
+    aiQ.style.height = 'auto';
+    aiUserEl(q);
+    aiConv.push({ role: 'user', text: q });
+    aiRun('بيفكر…');
+  }
+
+  function aiBody(msgs) {
+    return JSON.stringify({
+      systemInstruction: { parts: [{ text: AI_SYS }] },
+      contents: msgs.map(function (m) { return { role: m.role, parts: [{ text: m.text }] }; }),
+      generationConfig: {
+        temperature: 0.25,
+        maxOutputTokens: 512,
+        responseMimeType: 'application/json',
+        responseSchema: AI_SCHEMA
+      }
+    });
+  }
+
+  function aiErrText(status, detail) {
+    var d = String(detail || '');
+    if (status === 400 || status === 403) {
+      if (/API key|API_KEY|invalid/i.test(d)) return 'المفتاح مش مقبول. اعمل مفتاح جديد من الرابط اللي فوق والصقه تاني.';
+      return 'الطلب اترفض (' + status + '). جرب تاني، ولو كررت، اعمل مفتاح جديد.';
+    }
+    if (status === 404) return 'الموديل مش متاح على المفتاح ده. جرب تحدّث الصفحة.';
+    if (status === 429) return 'الحد المجاني خلص دلوقتي. استنى دقيقة وجرب تاني.';
+    if (status >= 500) return 'سيرفر جوجل مش راد دلوقتي. جرب تاني بعد شوية.';
+    return 'حصلت مشكلة (' + status + '). جرب تاني.';
+  }
+
+  function aiParse(raw) {
+    var t = String(raw || '').trim();
+    t = t.replace(/^```(?:json)?/i, '').replace(/```$/, '').trim();
+    var o = null;
+    try { o = JSON.parse(t); } catch (e) { o = null; }
+    if (o && typeof o.a === 'string' && o.a.trim()) {
+      return { g: o.g === 'outside' ? 'outside' : 'card', a: o.a.trim() };
+    }
+    return { g: 'card', a: t };
+  }
+
+  function aiCall(body, i, tries) {
+    i = i || 0;
+    tries = tries || 0;
+    var url = 'https://generativelanguage.googleapis.com/v1beta/models/' + AI_MODELS[i] + ':generateContent';
+    return fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': aiKey() },
+      body: body
+    }).then(function (r) {
+      return r.text().then(function (t) { return { ok: r.ok, status: r.status, text: t }; });
+    }).then(function (res) {
+      if (!res.ok && i + 1 < AI_MODELS.length &&
+          (res.status === 404 || (res.status === 400 && /no longer available|not found/i.test(res.text)))) {
+        return aiCall(body, i + 1, 0);
+      }
+      if (!res.ok && res.status === 503 && tries < 1) {
+        return new Promise(function (done) {
+          setTimeout(function () { done(aiCall(body, i, tries + 1)); }, 1500);
+        });
+      }
+      return res;
+    });
+  }
+
+  function aiRun(label) {
+    if (aiBusy) return;
+    aiBusy = true;
+    var send = document.getElementById('ai-send');
+    if (send) send.disabled = true;
+    var thinking = aiNoteEl('ai-think', label || 'بيفكر…');
+
+    var msgs = aiConv.length > 3 ? [aiConv[0]].concat(aiConv.slice(-2)) : aiConv.slice();
+    var body = aiBody(msgs);
+    var sentBytes = aiByteLen(body);
+
+    aiCall(body, 0).then(function (res) {
+      var recvBytes = aiByteLen(res.text);
+      if (!res.ok) {
+        if (thinking && thinking.parentNode) thinking.parentNode.removeChild(thinking);
+        aiNoteEl('ai-err', aiErrText(res.status, res.text));
+        if (aiConv.length && aiConv[aiConv.length - 1].role === 'user') aiConv.pop();
+        return;
+      }
+      var data = null;
+      try { data = JSON.parse(res.text); } catch (e) { data = null; }
+      var parts = (data && data.candidates && data.candidates[0] && data.candidates[0].content &&
+        data.candidates[0].content.parts) || [];
+      var raw = parts.map(function (p) { return p.text || ''; }).join('');
+      if (thinking && thinking.parentNode) thinking.parentNode.removeChild(thinking);
+      if (!raw.trim()) {
+        aiNoteEl('ai-err', 'مفيش رد. جرب تسأل بطريقة تانية.');
+        if (aiConv.length && aiConv[aiConv.length - 1].role === 'user') aiConv.pop();
+        return;
+      }
+      var ans = aiParse(raw);
+      aiConv.push({ role: 'model', text: ans.a });
+      aiAnswerEl(ans.g, ans.a, sentBytes + recvBytes, false);
+      if (aiConv.length === 2) aiCachePut(aiCard, ans.g, ans.a);
+    }).catch(function () {
+      if (thinking && thinking.parentNode) thinking.parentNode.removeChild(thinking);
+      aiNoteEl('ai-err', 'مفيش نت، أو السيرفر مش راد. اتأكد من الاتصال وجرب تاني.');
+      if (aiConv.length && aiConv[aiConv.length - 1].role === 'user') aiConv.pop();
+    }).then(function () {
+      aiBusy = false;
+      if (send) send.disabled = false;
+    });
   }
 
   /* ---------- lens: explain a question before answering ---------- */
@@ -357,6 +851,7 @@
     el.id = c.id;
     el.innerHTML =
       '<div class="card-top"><span class="chip">' + c.sec + '</span>' +
+      '<button class="ai-b" data-id="' + c.id + '" type="button" aria-label="اشرحلي بالذكاء الاصطناعي">✨ اشرحلي</button>' +
       '<button class="say" data-id="' + c.id + '" aria-label="اسمع الكارت">🔊 اسمع الشرح</button></div>' +
       '<h2>' + c.title + '</h2>' +
       c.body.map(function (p) { return '<p>' + p + '</p>'; }).join('') +
@@ -425,6 +920,12 @@
       paint();
 
       feed.addEventListener('click', function (e) {
+        var ab = e.target.closest('.ai-b');
+        if (ab) {
+          var ac = d.cards.filter(function (x) { return x.id === ab.dataset.id; })[0];
+          if (ac) aiOpen(ac);
+          return;
+        }
         var s = e.target.closest('.say');
         if (s) {
           var card = d.cards.filter(function (x) { return x.id === s.dataset.id; })[0];
@@ -590,6 +1091,7 @@
   }
 
   load();
+  aiStyle();
   fetchJSON('data/version.json').catch(function () { return { build: null, files: {} }; })
     .then(function (v) {
       versions = v || { build: null, files: {} };
