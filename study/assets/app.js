@@ -234,7 +234,7 @@
   var AI_FOOT = 'بيجاوب من الكارت اللي انت واقف عليه بس · لو مش موجود في الكارت هيقولك';
 
   var AI_SYS = [
-    'انت مدرّس محاسبة بسيط لطالب فرقة تالتة تجارة، امتحانه قريب وهو مش فاضي.',
+    'انت مدرّس محاسبة في معهد فني مصري، بتشرح لطالب فرقة تالتة تجارة امتحانه قريب. اتكلم زي مدرس دبلوم مصري: عامية بسيطة، جمل قصيرة، من غير فصحى ولا فلسفة ولا «وبالتالي فإن». قول الرقم، جاي منين، ورايح فين، وخلاص.',
     'اتكلم بالعامية المصرية بس، زي صاحبك اللي فاهم المادة، مش زي الكتاب.',
     'قواعد مش هتتكسر:',
     '1) كل كلامك لازم يطلع من الكارت اللي جالك في أول رسالة. ممنوع تجيب معلومة من بره الكارت.',
@@ -296,6 +296,11 @@
 '.ai-save{font:inherit;font-weight:700;font-size:14px;border:none;background:#16324F;color:#fff;border-radius:12px;padding:11px 15px;cursor:pointer}',
 '.ai-clear{font:inherit;font-size:14px;border:1px solid #E6DCC8;background:#fff;color:#4B5F72;border-radius:12px;padding:11px 15px;cursor:pointer}',
 '.ai-note{font-size:12.5px;color:#8C8676;line-height:1.8;margin:11px 0 0}',
+'.drill{margin:0 0 10px;background:#FBF6E9;border:1px solid #EADFC2;border-right:3px solid #C7A032;border-radius:12px;padding:9px 11px}',
+'.drill-h{font-size:11.5px;font-weight:700;color:#8C8676;margin:0 0 5px}',
+'.drill ul{margin:0;padding:0;list-style:none}',
+'.drill li{font-size:14.5px;line-height:1.75;color:#16324F;margin:0 0 4px}',
+'.drill li:last-child{margin:0}',
 '.ai-say-warn{align-self:flex-end;font-size:12.5px;color:#7A6A3A;background:#FBF6E9;border:1px solid #EADFC2;border-radius:12px;padding:8px 11px;line-height:1.7;max-width:93%}',
 '.card-top .chip{max-width:40%;line-height:1.35}',
 '.card-top .say,.card-top .ai-b{white-space:nowrap;flex:0 0 auto;font-size:11.5px;padding:3px 9px}',
@@ -492,8 +497,8 @@
   }
 
   /* ---------- generated voice: Gemini TTS -> MP3 in the browser -> IndexedDB ---------- */
-  var TTS_MODEL = 'gemini-3.8-flash-lite-tts';
-  var TTS_VOICE = 'Fenrir';
+  var TTS_MODELS = ['gemini-3.8-flash-lite-tts', 'gemini-3.8-flash-tts'];
+  var TTS_VOICE = 'Charon';
   var TTS_KBPS = 48;
   var TTS_CAP = 24;
   var ttsPromise = null, ttsAudio = null, ttsUrl = null, ttsBtn = null, ttsBusy = false;
@@ -608,18 +613,24 @@
     return new Blob(chunks, { type: 'audio/mpeg' });
   }
 
-  function ttsFetch(script) {
+  function ttsFetch(script, i) {
+    i = i || 0;
     var body = JSON.stringify({
       contents: [{ parts: [{ text: script }] }],
       generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: TTS_VOICE } } } }
     });
-    return fetch('https://generativelanguage.googleapis.com/v1beta/models/' + TTS_MODEL + ':generateContent', {
+    return fetch('https://generativelanguage.googleapis.com/v1beta/models/' + TTS_MODELS[i] + ':generateContent', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': aiKey() },
       body: body
     }).then(function (r) {
       return r.text().then(function (t) {
-        if (!r.ok) throw new Error('tts ' + r.status);
+        if (!r.ok) {
+          if (i + 1 < TTS_MODELS.length && (r.status === 429 || r.status === 404 || r.status >= 500)) {
+            return ttsFetch(script, i + 1);
+          }
+          throw new Error('tts ' + r.status);
+        }
         var j = JSON.parse(t);
         var part = ((j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || []).filter(function (p) { return p.inlineData; })[0];
         if (!part) throw new Error('tts empty');
@@ -1134,6 +1145,12 @@
       '<div class="law-f">' + (law.formula || '') + '</div>' + rows + '</div>';
   }
 
+  function drillBlock(c) {
+    if (!c.drill || !c.drill.lines || !c.drill.lines.length) return '';
+    return '<div class="drill"><div class="drill-h">' + (c.drill.title || 'بيانات السؤال') + '</div><ul>' +
+      c.drill.lines.map(function (l) { return '<li>' + l + '</li>'; }).join('') + '</ul></div>';
+  }
+
   function cardEl(c) {
     var el = document.createElement('section');
     el.className = 'card';
@@ -1147,7 +1164,7 @@
       '<div class="ex"><div class="ex-h">' + c.example.title + '</div><ul>' +
       c.example.lines.map(function (l) { return '<li>' + l + '</li>'; }).join('') + '</ul></div>' +
       lawBlock(c.law) +
-      '<div class="q"><div class="q-h">سؤال سريع</div><div class="q-t">' + c.q.text + '</div>' +
+      '<div class="q"><div class="q-h">سؤال سريع</div>' + drillBlock(c) + '<div class="q-t">' + c.q.text + '</div>' +
       c.q.options.map(function (o, k) {
         return '<button class="opt" data-id="' + c.id + '" data-k="' + k + '">' + o + '</button>';
       }).join('') +
