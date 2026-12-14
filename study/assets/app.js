@@ -995,7 +995,7 @@
     var st = document.createElement('style');
     st.id = 'au-style';
     st.textContent = [
-      '.au{position:fixed;left:0;right:0;bottom:0;z-index:70;background:#FFFCF3;border-top:1px solid #E6DCC8;box-shadow:0 -6px 24px rgba(22,50,79,.18);padding:0;display:none;flex-direction:column;max-height:calc(100dvh - 84px)}',
+      '.au{position:fixed;left:0;right:0;bottom:0;z-index:70;background:#FFFCF3;border-top:1px solid #E6DCC8;box-shadow:0 -6px 24px rgba(22,50,79,.18);padding:0;display:none;flex-direction:column;max-height:calc(100vh - 84px);max-height:calc(100dvh - 84px)}',
       '.au.show{display:flex}',
       '.au-top{display:flex;align-items:center;gap:8px;margin:0;padding:7px 13px 6px;flex:0 0 auto;border-bottom:1px solid #F0E7D3}',
       '.au-body{overflow-y:auto;-webkit-overflow-scrolling:touch;flex:1 1 auto;min-height:0;padding:8px 13px calc(10px + env(safe-area-inset-bottom))}',
@@ -1009,7 +1009,7 @@
       '.au-row{display:flex;gap:8px;align-items:center;margin:2px 0 0}',
       '.au-idk{font:inherit;font-size:13px;border:1px solid #E6DCC8;background:#fff;color:#4B5F72;border-radius:99px;padding:6px 12px;cursor:pointer;flex:0 0 auto}',
       '.au-skip{font:inherit;font-size:13px;font-weight:700;border:1px solid #E6DCC8;background:#FBF0DC;color:#8A6A12;border-radius:99px;padding:6px 12px;cursor:pointer;flex:0 0 auto}',
-      '.au-st{font-size:12px;color:#8C8676;margin-right:auto}',
+      '.au-st{font-size:12px;color:#8C8676;margin:0;flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
       '.auto-b{font:inherit;font-size:12.5px;font-weight:700;border:1px solid #E6DCC8;background:#FBF0DC;color:#8A6A12;border-radius:99px;padding:4px 11px;cursor:pointer;margin-right:auto}',
       '.au-guy{flex:0 0 auto;width:34px;height:44px;opacity:.95}',
       '.au-guy .mouth{transform-origin:30px 33px;transform:scaleY(.35)}',
@@ -1025,7 +1025,8 @@
       '.au-fb.bad{background:#F8EDEA;border-color:#EBD2CB;color:#8C3A2B}',
       '.au-tutor{margin:7px 0 0;padding:7px 0 0;border-top:1px solid rgba(22,50,79,.12);font-size:13px;color:#16324F}',
       '.au-cardtxt{font-size:13px;line-height:1.75;color:#16324F}',
-      '.au-note{margin:7px 0 0;padding:6px 8px;background:#FBF0DC;border:1px solid #EADFC2;border-radius:9px;font-size:12.5px;color:#8A6A12}'
+      '.au-note{margin:7px 0 0;padding:6px 8px;background:#FBF0DC;border:1px solid #EADFC2;border-radius:9px;font-size:12.5px;color:#8A6A12}',
+      '.au-idk-card{display:block;margin:9px 0 0;font:inherit;font-size:13.5px;border:1px solid #E6DCC8;background:#fff;color:#4B5F72;border-radius:99px;padding:7px 14px;cursor:pointer}'
     ].join('\n');
     document.head.appendChild(st);
     var d = document.createElement('div');
@@ -1040,13 +1041,13 @@
       '<rect x="21.5" y="55" width="3.6" height="17" rx="1.8"/>' +
       '<rect x="34.5" y="55" width="3.6" height="17" rx="1.8"/></g>' +
       '<ellipse class="mouth" cx="30" cy="34" rx="3" ry="2" fill="#FFFCF3"/></svg>';
-    d.innerHTML = '<div class="au-top">' + GUY + '<span class="au-n" id="au-n"></span>' +
+    d.innerHTML = '<div class="au-top">' + GUY + '<span class="au-st" id="au-st"></span>' +
+      '<button class="au-skip" id="au-skip" type="button">السؤال</button>' +
       '<button class="au-x" id="au-x" type="button">⏹ وقّف</button></div>' +
-      '<div class="au-body" id="au-body">' +
+      '<span class="au-n" id="au-n" style="display:none"></span>' +
+      '<div class="au-body" id="au-body" style="display:none">' +
       '<div class="au-q" id="au-q"></div><div id="au-opts"></div>' +
-      '<div class="au-row"><button class="au-skip" id="au-skip" type="button">السؤال</button>' +
-      '<button class="au-idk" id="au-idk" type="button">مش عارف</button>' +
-      '<span class="au-st" id="au-st"></span></div>' +
+      '<div class="au-row"><button class="au-idk" id="au-idk" type="button">مش عارف</button></div>' +
       '<div class="au-fb" id="au-fb" style="display:none"></div></div>';
     document.body.appendChild(d);
     document.getElementById('au-x').onclick = auStop;
@@ -1077,6 +1078,7 @@
     if (AU.audio) { try { AU.audio.pause(); } catch (e) {} AU.audio = null; }
     if (AU.url) { try { URL.revokeObjectURL(AU.url); } catch (e) {} AU.url = null; }
     auGuy(false);
+    if (AU.card) { auArm(AU.card, false); auIdkBtn(AU.card, false); }
     var d = auEl();
     if (d) { d.classList.remove('show'); d.style.height = ''; d.style.maxHeight = ''; }
     document.body.style.paddingBottom = '';
@@ -1100,15 +1102,18 @@
     var el = document.getElementById(c.id);
     if (!el) return;
     var ph = auEl() ? auEl().offsetHeight : 0;
-    var fig = el.querySelector('.drill-img') || el.querySelector('.drill');
+    var inset = auTopInset() + 6;
     var target;
-    if (fig) {
-      var imgTop = fig.classList.contains('drill-img') ? (auTopInset() + 6) : 8;
-      target = window.scrollY + fig.getBoundingClientRect().top - imgTop;
+    if (AU.phase === 'ask') {
+      var qb = el.querySelector('.q') || el;
+      var r = qb.getBoundingClientRect();
+      target = window.scrollY + r.bottom - (window.innerHeight - ph - 16);
+      var topMost = window.scrollY + el.getBoundingClientRect().top - inset;
+      if (target < topMost) target = topMost;
     } else {
-      var q = el.querySelector('.q-t') || el;
-      var r = q.getBoundingClientRect();
-      target = window.scrollY + r.bottom - (window.innerHeight - ph - 14);
+      var fig = el.querySelector('.drill-img') || el.querySelector('.drill');
+      var anchor = fig || el;
+      target = window.scrollY + anchor.getBoundingClientRect().top - inset;
     }
     if (target < 0) target = 0;
     try { window.scrollTo(0, target); } catch (e) {}
@@ -1131,37 +1136,50 @@
     return Math.round(best) || 8;
   }
 
-  /* image cards: shrink the panel so the printed exercise and the question are on screen together */
-  function auFit(c) {
-    var d = auEl();
-    if (!d) return;
-    d.style.height = '';
-    d.style.maxHeight = '';
-    if (!AU.on || !c) return;
-    var card = document.getElementById(c.id);
-    var fig = card ? card.querySelector('.drill-img') : null;
-    if (!fig) return;
-    var vh = window.innerHeight;
-    var inset = auTopInset() + 6;
-    var fh = Math.round(fig.getBoundingClientRect().height);
-    var free = vh - inset - 10;
-    var cap = Math.round(vh * 0.55);
-    var want = Math.min(cap, free - fh);
-    if (want > free - fh) want = free - fh;
-    if (want < 150) want = Math.max(120, Math.min(150, free - fh));
-    d.style.height = want + 'px';
-    d.style.maxHeight = want + 'px';
-    var img = (fig.tagName === 'IMG') ? fig : fig.querySelector('img');
-    if (img && !img.complete) {
-      if (!img.dataset.auHook) {
-        img.dataset.auHook = '1';
-        img.addEventListener('load', function () {
-          if (AU.on && AU.card === c) { auFit(AU.card); auPad(); auScrollTo(AU.card); }
-        });
-      }
-      setTimeout(function () {
-        if (AU.on && AU.card === c) { auFit(AU.card); auPad(); auScrollTo(AU.card); }
-      }, 400);
+  function auCardEl(c) { return c ? document.getElementById(c.id) : null; }
+
+  function auIdkBtn(c, on) {
+    var el = auCardEl(c);
+    if (!el) return;
+    var old = el.querySelector('.au-idk-card');
+    if (!on) { if (old && old.parentNode) old.parentNode.removeChild(old); return; }
+    if (old) return;
+    var qb = el.querySelector('.q');
+    if (!qb) return;
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'au-idk-card';
+    b.textContent = 'مش عارف';
+    qb.appendChild(b);
+  }
+
+  function auCardClick(e) {
+    if (!AU.on || AU.phase !== 'ask' || !AU.card) return;
+    var t = e.target;
+    if (!t || !t.closest) return;
+    var idk = t.closest('.au-idk-card');
+    if (idk) { e.preventDefault(); e.stopPropagation(); auAnswer(-1); return; }
+    var b = t.closest('.opt');
+    if (!b) return;
+    e.preventDefault();
+    e.stopPropagation();
+    var k = parseInt(b.getAttribute('data-k'), 10);
+    if (!isNaN(k)) auAnswer(k);
+  }
+
+  function auArm(c, on) {
+    var el = auCardEl(c);
+    if (!el) return;
+    var qb = el.querySelector('.q');
+    if (!qb) return;
+    if (on) {
+      if (qb.dataset.auArm === '1') return;
+      qb.dataset.auArm = '1';
+      qb.addEventListener('click', auCardClick, true);
+    } else {
+      if (qb.dataset.auArm !== '1') return;
+      qb.removeEventListener('click', auCardClick, true);
+      delete qb.dataset.auArm;
     }
   }
 
@@ -1178,7 +1196,6 @@
     AU.explainFailed = false;
     AU.phase = 'explain';
     document.getElementById('au-n').textContent = (AU.i + 1) + ' / ' + AU.list.length;
-    auFit(c);
     auPad();
     auScrollTo(c);
     auExplain(c);
@@ -1270,24 +1287,10 @@
     AU.askAt = Date.now();
     stopTts();
     if (AU.audio) { try { AU.audio.pause(); } catch (e) {} AU.audio = null; }
-    var q = document.getElementById('au-q'), box = document.getElementById('au-opts');
-    var idk = document.getElementById('au-idk'), skip = document.getElementById('au-skip');
-    q.textContent = auTxt(c.q.text);
-    q.style.display = '';
-    box.style.display = '';
-    box.innerHTML = '';
-    idk.style.display = '';
+    var skip = document.getElementById('au-skip');
     if (skip) skip.style.display = 'none';
-    document.getElementById('au-fb').style.display = AU.explainFailed ? 'block' : 'none';
-    c.q.options.forEach(function (o, k) {
-      var b = document.createElement('button');
-      b.className = 'au-opt';
-      b.type = 'button';
-      b.textContent = auTxt(o);
-      b.dataset.k = k;
-      b.onclick = function () { auAnswer(k); };
-      box.appendChild(b);
-    });
+    auIdkBtn(c, true);
+    auArm(c, true);
     auStatus('بيقرا السؤال…');
     auPad();
     auScrollTo(c);
@@ -1368,27 +1371,29 @@
     if (k >= 0 && AU.askAt && Date.now() - AU.askAt < 700) return;
     var c = AU.card;
     AU.busy = true;
-    var opts = document.querySelectorAll('#au-opts .au-opt');
-    opts.forEach(function (b) { b.disabled = true; });
+    var cel = auCardEl(c);
+    var opts = cel ? cel.querySelectorAll('.opt') : [];
+    for (var oi = 0; oi < opts.length; oi++) opts[oi].disabled = true;
     var right = (k >= 0 && k === c.q.correct);
     if (k >= 0 && opts[k]) opts[k].classList.add(right ? 'ok' : 'bad');
     if (!right && opts[c.q.correct]) opts[c.q.correct].classList.add('ok');
+    auIdkBtn(c, false);
     state.answered[c.id] = k >= 0 ? k : -2;
     histNote(c.id, k, c.q.correct);
     save();
     paint();
 
-    /* verdict + the card's own explanation are local: no key, no network, no quota */
-    var fb = document.getElementById('au-fb');
-    fb.style.display = 'block';
+    /* verdict on the card itself, right under the options: computed locally, no key, no network, no quota */
     var idk = (k < 0);
-    fb.className = 'au-fb show ' + (idk ? 'ok' : (right ? 'ok' : 'bad'));
-    fb.innerHTML = idk ? ('<b>مش عارف \u2014 دي الإجابة الصح.</b> ' + (c.q.why || ''))
-      : ((right ? '<b>صح.</b> ' : '<b>مش صح.</b> ') + (c.q.why || ''));
-    auStatus(idk ? 'مش عارف \u2014 دي الإجابة الصح' : (right ? 'إجابة صح' : 'إجابة غلط'));
+    var fb = document.getElementById('fb-' + c.id);
+    if (fb) {
+      fb.style.display = 'block';
+      fb.className = 'fb show ' + ((idk || right) ? 'ok' : 'bad');
+      fb.innerHTML = '<b>' + (idk ? 'مش عارف \u2014 دي الإجابة الصح.' : (right ? 'صح يا زياد.' : 'غلط يا زياد.')) + '</b> ' + (c.q.why || '');
+    }
+    auStatus(idk ? 'مش عارف \u2014 دي الإجابة الصح' : (right ? 'صح يا زياد' : 'غلط يا زياد'));
     auPad();
-    var bd = document.getElementById('au-body');
-    if (bd) bd.scrollTop = bd.scrollHeight;
+    auScrollTo(c);
 
     var next = function (delay) {
       AU.busy = false;
@@ -1424,9 +1429,14 @@
       try { o = JSON.parse(raw); } catch (e) { o = null; }
       var script = (o && o.s) ? auTxt(o.s) : '';
       if (!script) { next(3800); return; }
-      fb.innerHTML = fb.innerHTML + '<div class="au-tutor">' + script + '</div>';
+      if (fb) {
+        var td = document.createElement('div');
+        td.className = 'au-tutor';
+        td.textContent = script;
+        fb.appendChild(td);
+      }
       auPad();
-      if (bd) bd.scrollTop = bd.scrollHeight;
+      auScrollTo(c);
       auSpeak(script, 'f|' + c.id + '|' + k + '|' + aiHashStr(script), function () { next(350); });
     }).catch(function () {
       auStatus('مفيش نت — الشرح من الكارت');
