@@ -244,16 +244,18 @@
     '5) اشرح بخطوات قصيرة، كل خطوة في سطر لوحدها. 6 سطور كفاية للشرح، وسطرين أو تلاتة للرد على سؤال.',
     '6) أي معادلة فيها أكتر من رقم، اكتبها لوحدها في سطر منفصل، من أولها لآخرها، من غير أي كلمة عربي في نصها. استخدم = بين الخطوات ومتكتبش كلام زي «هيدونا» أو «بتساوي» جوه المعادلة. مثال: (10,000 − 500) ÷ (1,000 − 50) = 9,500 ÷ 950 = 10. وبعد السطر ده اشرح بالعربي.',
     '7) متبدأش بترحيب ولا كلام زيادة زي «بص يا سيدي» — ادخل في الموضوع على طول، ومتستخدمش أمثلة من بره الكارت.',
-    'ردّك JSON فيه مفتاحين بس: g (card أو outside) و a (نص الرد).'
+    '8) فيه كمان مفتاح s: نفس الرد بس مكتوب عشان يتقال بصوت عالي زي مدرس. جمل قصيرة، وقفات، كلام زي «تعالى نحسبها مع بعض» و«خد بالك» و«يعني إيه». من غير أقواس ولا رموز — قول «مقسوم على» و«في». لو فيه مثال بالأرقام امشي عليه: الأرقام اللي بدأنا بيها، الخطوة، النتيجة، والحاجة اللي يخد باله منها. لو الكارت مفهوم: هو إيه، وليه مهم، وبيتلخبط مع إيه. 45 ثانية بالكتير.',
+    'ردّك JSON فيه تلات مفاتيح: g (card أو outside) و a (الشرح المكتوب للشاشة) و s (السكريبت المسموع).'
   ].join('\n');
 
   var AI_SCHEMA = {
     type: 'OBJECT',
     properties: {
       g: { type: 'STRING', enum: ['card', 'outside'] },
-      a: { type: 'STRING' }
+      a: { type: 'STRING' },
+      s: { type: 'STRING' }
     },
-    required: ['g', 'a']
+    required: ['g', 'a', 's']
   };
 
   var AI_CSS = [
@@ -354,9 +356,9 @@
     if (!e || e.h !== aiHash(card) || typeof e.a !== 'string') return null;
     return e;
   }
-  function aiCachePut(card, g, a) {
+  function aiCachePut(card, g, a, s) {
     var m = aiCacheRead();
-    m[card.id] = { h: aiHash(card), g: g, a: a, t: Date.now() };
+    m[card.id] = { h: aiHash(card), g: g, a: a, s: s || '', t: Date.now() };
     var ks = Object.keys(m);
     if (ks.length > AI_CACHE_MAX) {
       ks.sort(function (x, y) { return (m[x].t || 0) - (m[y].t || 0); });
@@ -435,7 +437,7 @@
 
   function aiClearMsgs() { if (aiMsgs) aiMsgs.innerHTML = ''; }
 
-  function aiAnswerEl(g, text, bytes, cached, auto) {
+  function aiAnswerEl(g, text, bytes, cached, auto, script, card) {
     var wrap = document.createElement('div');
     wrap.className = 'ai-a' + (g === 'outside' ? ' out' : '');
     var badge = document.createElement('div');
@@ -460,7 +462,7 @@
     wrap.appendChild(row);
     aiMsgs.appendChild(wrap);
     aiMsgs.scrollTop = aiMsgs.scrollHeight;
-    if (auto) speakText(aiSpeakable(text), say, true);
+    if (auto) aiSpeakScript(card || aiCard, script || text, say);
     return wrap;
   }
 
@@ -487,6 +489,196 @@
     aiMsgs.appendChild(el);
     aiMsgs.scrollTop = aiMsgs.scrollHeight;
     return el;
+  }
+
+  /* ---------- generated voice: Gemini TTS -> MP3 in the browser -> IndexedDB ---------- */
+  var TTS_MODEL = 'gemini-3.8-flash-lite-tts';
+  var TTS_VOICE = 'Fenrir';
+  var TTS_KBPS = 48;
+  var TTS_CAP = 24;
+  var ttsPromise = null, ttsAudio = null, ttsUrl = null, ttsBtn = null, ttsBusy = false;
+
+  function aiHashStr(s) {
+    var h = 0, str = String(s);
+    for (var i = 0; i < str.length; i++) { h = (h * 31 + str.charCodeAt(i)) | 0; }
+    return h;
+  }
+
+  function idbOpen() {
+    return new Promise(function (res, rej) {
+      var r = indexedDB.open('study-tts', 1);
+      r.onupgradeneeded = function () {
+        var db = r.result;
+        if (!db.objectStoreNames.contains('a')) db.createObjectStore('a');
+        if (!db.objectStoreNames.contains('m')) db.createObjectStore('m');
+      };
+      r.onsuccess = function () { res(r.result); };
+      r.onerror = function () { rej(r.error); };
+    });
+  }
+  function idbGet(store, key) {
+    return idbOpen().then(function (db) {
+      return new Promise(function (res) {
+        var t = db.transaction(store, 'readonly');
+        var q = t.objectStore(store).get(key);
+        q.onsuccess = function () { res(q.result || null); };
+        q.onerror = function () { res(null); };
+      });
+    }).catch(function () { return null; });
+  }
+  function idbPut(store, key, val) {
+    return idbOpen().then(function (db) {
+      return new Promise(function (res) {
+        var t = db.transaction(store, 'readwrite');
+        t.objectStore(store).put(val, key);
+        t.oncomplete = function () { res(true); };
+        t.onerror = function () { res(false); };
+      });
+    }).catch(function () { return false; });
+  }
+  function idbDel(store, key) {
+    return idbOpen().then(function (db) {
+      return new Promise(function (res) {
+        var t = db.transaction(store, 'readwrite');
+        t.objectStore(store).delete(key);
+        t.oncomplete = function () { res(true); };
+        t.onerror = function () { res(false); };
+      });
+    }).catch(function () { return false; });
+  }
+
+  function ttsRemember(key) {
+    return idbGet('m', 'order').then(function (list) {
+      list = (list || []).filter(function (k) { return k !== key; });
+      list.push(key);
+      var drop = list.slice(0, Math.max(0, list.length - TTS_CAP));
+      list = list.slice(-TTS_CAP);
+      return Promise.all(drop.map(function (k) { return idbDel('a', k); })).then(function () {
+        return idbPut('m', 'order', list);
+      });
+    });
+  }
+
+  function loadEncoder() {
+    if (window.lamejs) return Promise.resolve(window.lamejs);
+    if (ttsPromise) return ttsPromise;
+    ttsPromise = new Promise(function (res, rej) {
+      var s = document.createElement('script');
+      s.src = 'assets/lame.min.js';
+      s.onload = function () { if (window.lamejs) res(window.lamejs); else rej(new Error('encoder')); };
+      s.onerror = function () { rej(new Error('encoder')); };
+      document.head.appendChild(s);
+    });
+    return ttsPromise;
+  }
+
+  function b64ToBytes(b64) {
+    var bin = atob(b64), n = bin.length, out = new Uint8Array(n);
+    for (var i = 0; i < n; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  function wavToPcm(bytes) {
+    if (bytes.length > 12 && bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46) {
+      var dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength), off = 12;
+      while (off + 8 <= bytes.length) {
+        var id = String.fromCharCode(bytes[off], bytes[off + 1], bytes[off + 2], bytes[off + 3]);
+        var size = dv.getUint32(off + 4, true);
+        if (id === 'data') {
+          var start = off + 8;
+          var len = Math.min(size, bytes.length - start);
+          return { pcm: new Int16Array(bytes.buffer, bytes.byteOffset + start, Math.floor(len / 2)), rate: 24000 };
+        }
+        off += 8 + size + (size % 2);
+      }
+    }
+    return { pcm: new Int16Array(bytes.buffer, bytes.byteOffset, Math.floor(bytes.length / 2)), rate: 24000 };
+  }
+
+  function encodeMp3(lame, pcm, rate, kbps) {
+    var enc = new lame.Mp3Encoder(1, rate, kbps);
+    var chunks = [], block = 1152;
+    for (var i = 0; i < pcm.length; i += block) {
+      var sub = pcm.subarray(i, Math.min(i + block, pcm.length));
+      var b = enc.encodeBuffer(sub);
+      if (b.length) chunks.push(new Uint8Array(b));
+    }
+    var f = enc.flush();
+    if (f.length) chunks.push(new Uint8Array(f));
+    return new Blob(chunks, { type: 'audio/mpeg' });
+  }
+
+  function ttsFetch(script) {
+    var body = JSON.stringify({
+      contents: [{ parts: [{ text: 'اقرا الكلام ده بصوت مدرس مصري، هادي وواضح، من غير استعجال: ' + script }] }],
+      generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: TTS_VOICE } } } }
+    });
+    return fetch('https://generativelanguage.googleapis.com/v1beta/models/' + TTS_MODEL + ':generateContent', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': aiKey() },
+      body: body
+    }).then(function (r) {
+      return r.text().then(function (t) {
+        if (!r.ok) throw new Error('tts ' + r.status);
+        var j = JSON.parse(t);
+        var part = ((j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || []).filter(function (p) { return p.inlineData; })[0];
+        if (!part) throw new Error('tts empty');
+        return b64ToBytes(part.inlineData.data);
+      });
+    });
+  }
+
+  function stopTts() {
+    if (ttsAudio) { try { ttsAudio.pause(); } catch (e) {} ttsAudio = null; }
+    if (ttsUrl) { try { URL.revokeObjectURL(ttsUrl); } catch (e) {} ttsUrl = null; }
+    if (ttsBtn) {
+      var b = ttsBtn; ttsBtn = null;
+      b.dataset.playing = '0';
+      b.classList.remove('on');
+      b.textContent = '🔊 اسمع';
+    }
+  }
+
+  function playMp3(blob, btn) {
+    stopTts();
+    stopSpeech();
+    ttsUrl = URL.createObjectURL(blob);
+    ttsAudio = new Audio(ttsUrl);
+    ttsBtn = btn || null;
+    if (btn) { btn.dataset.playing = '1'; btn.classList.add('on'); btn.textContent = '⏹ وقّف'; }
+    ttsAudio.onended = function () { stopTts(); };
+    ttsAudio.onerror = function () { stopTts(); };
+    var p = ttsAudio.play();
+    if (p && p.catch) p.catch(function () { stopTts(); });
+  }
+
+  function aiSpeakScript(card, script, btn) {
+    if (!script || !aiKey()) return false;
+    if (btn && btn.dataset.playing === '1') { stopTts(); return false; }
+    stopTts();
+    var key = card.id + '|' + aiHashStr(script);
+    if (btn) { btn.textContent = '⏳'; btn.classList.add('on'); }
+    ttsBusy = true;
+    idbGet('a', key).then(function (hit) {
+      if (hit) return hit;
+      return ttsFetch(script).then(function (bytes) {
+        return loadEncoder().then(function (lame) {
+          var w = wavToPcm(bytes);
+          var blob = encodeMp3(lame, w.pcm, w.rate, TTS_KBPS);
+          idbPut('a', key, blob).then(function () { ttsRemember(key); });
+          return blob;
+        });
+      });
+    }).then(function (blob) {
+      ttsBusy = false;
+      if (blob) playMp3(blob, btn);
+      else if (btn) { btn.textContent = '🔊 اسمع'; btn.classList.remove('on'); }
+    }).catch(function () {
+      ttsBusy = false;
+      if (btn) { btn.textContent = '🔊 اسمع'; btn.classList.remove('on'); }
+      if ('speechSynthesis' in window && pickVoice()) speakText(aiSpeakable(script), btn, true);
+    });
+    return true;
   }
 
   var aiVoiceWarned = false;
@@ -574,6 +766,7 @@
   function aiClose() {
     if (!aiEl) return;
     stopSpeech();
+    stopTts();
     aiEl.classList.remove('show');
     document.body.style.overflow = '';
     if (window.speechSynthesis) window.speechSynthesis.cancel();
@@ -593,7 +786,7 @@
       var hit = aiCacheGet(card);
       if (hit) {
         aiConv = [{ role: 'user', text: aiFirstPrompt(card) }, { role: 'model', text: hit.a }];
-        aiAnswerEl(hit.g, hit.a, 0, true, true);
+        aiAnswerEl(hit.g, hit.a, 0, true, true, hit.s || hit.a, card);
       } else {
         aiExplain();
       }
@@ -616,6 +809,7 @@
     if (!aiKey()) { aiSetup(''); return; }
     if (!aiCard) return;
     stopSpeech();
+    stopTts();
     aiQ.value = '';
     aiQ.style.height = 'auto';
     aiUserEl(q);
@@ -654,9 +848,13 @@
     var o = null;
     try { o = JSON.parse(t); } catch (e) { o = null; }
     if (o && typeof o.a === 'string' && o.a.trim()) {
-      return { g: o.g === 'outside' ? 'outside' : 'card', a: o.a.trim() };
+      return {
+        g: o.g === 'outside' ? 'outside' : 'card',
+        a: o.a.trim(),
+        s: typeof o.s === 'string' ? o.s.trim() : ''
+      };
     }
-    return { g: 'card', a: t };
+    return { g: 'card', a: t, s: '' };
   }
 
   function aiCall(body, i, tries) {
@@ -715,8 +913,8 @@
       }
       var ans = aiParse(raw);
       aiConv.push({ role: 'model', text: ans.a });
-      aiAnswerEl(ans.g, ans.a, sentBytes + recvBytes, false, true);
-      if (aiConv.length === 2) aiCachePut(aiCard, ans.g, ans.a);
+      aiAnswerEl(ans.g, ans.a, sentBytes + recvBytes, false, true, ans.s || ans.a, aiCard);
+      if (aiConv.length === 2) aiCachePut(aiCard, ans.g, ans.a, ans.s);
     }).catch(function () {
       if (thinking && thinking.parentNode) thinking.parentNode.removeChild(thinking);
       aiNoteEl('ai-err', 'مفيش نت، أو السيرفر مش راد. اتأكد من الاتصال وجرب تاني.');
