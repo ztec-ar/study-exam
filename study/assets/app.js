@@ -1054,6 +1054,23 @@
 
   function auTxt(s) { return String(s == null ? '' : s).replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim(); }
 
+  function auScrollTo(c) {
+    var el = document.getElementById(c.id);
+    if (!el) return;
+    var ph = auEl() ? auEl().offsetHeight : 0;
+    var fig = el.querySelector('.drill-img') || el.querySelector('.drill');
+    var target;
+    if (fig) {
+      target = window.scrollY + fig.getBoundingClientRect().top - 8;
+    } else {
+      var q = el.querySelector('.q-t') || el;
+      var r = q.getBoundingClientRect();
+      target = window.scrollY + r.bottom - (window.innerHeight - ph - 14);
+    }
+    if (target < 0) target = 0;
+    try { window.scrollTo(0, target); } catch (e) {}
+  }
+
   function auStatus(t) { var e = document.getElementById('au-st'); if (e) e.textContent = t || ''; }
 
   function auStep() {
@@ -1081,8 +1098,8 @@
       box.appendChild(b);
     });
     auStatus('بيقرا السؤال…');
-    var t = document.getElementById('au-scroll');
-    if (t) t.scrollIntoView({ block: 'center' });
+    auPad();
+    auScrollTo(c);
     auSpeak(auTxt(c.q.text), 'q|' + c.id + '|' + aiHashStr(c.q.text), function () {
       auStatus('مستنيك تجاوب');
     });
@@ -1124,8 +1141,9 @@
     var opts = document.querySelectorAll('#au-opts .au-opt');
     opts.forEach(function (b) { b.disabled = true; });
     if (k >= 0 && opts[k]) opts[k].classList.add(k === c.q.correct ? 'ok' : 'bad');
-    if (k >= 0 && k !== c.q.correct && opts[c.q.correct]) opts[c.q.correct].classList.add('ok');
+    if ((k < 0 || k !== c.q.correct) && opts[c.q.correct]) opts[c.q.correct].classList.add('ok');
     state.answered[c.id] = k >= 0 ? k : -2;
+    histNote(c.id, k, c.q.correct);
     save();
     paint();
     auStatus('بيفكر…');
@@ -1134,7 +1152,9 @@
       systemInstruction: { parts: [{ text: AU_SYS }] },
       contents: [{ parts: [{ text: 'الكارت:\n' + aiCardCtx(c) + '\n\nالسؤال: ' + auTxt(c.q.text) +
         '\nالاختيارات: ' + c.q.options.map(function (o, i) { return (i + 1) + ') ' + auTxt(o); }).join(' | ') +
-        '\nهو اختار: ' + chosen + '\nالصح: رقم ' + (c.q.correct + 1) + ': ' + auTxt(c.q.options[c.q.correct]) +
+        '\nهو اختار: ' + chosen +
+        (k < 0 ? '\nملاحظة مهمة: الطالب مقالش أي اختيار، هو بس قال «مش عارف». ممنوع تقول له «انت اخترت» أو تنسب له اختيار. اشرحله ليه الإجابة الصح هي دي في سطرين.' : '') +
+        '\nالصح: رقم ' + (c.q.correct + 1) + ': ' + auTxt(c.q.options[c.q.correct]) +
         '\nالشرح من الكارت: ' + (c.q.why || '') }] }],
       generationConfig: {
         temperature: 0.4, maxOutputTokens: 400,
@@ -1167,6 +1187,306 @@
       AU.busy = false;
       auStatus('مفيش نت');
       setTimeout(function () { if (AU.on) { AU.i++; auStep(); } }, 2000);
+    });
+  }
+
+  /* ---------- smart: weakness tracking + targeted drills ---------- */
+  var SMART_REPHRASE_MAX = 10;
+  var SMART_SEED = String(Date.now());
+
+  function histNote(cid, k, correct) {
+    if (!state.hist) state.hist = {};
+    var h = state.hist[cid] || (state.hist[cid] = { n: 0, w: 0, picks: {} });
+    h.n = (h.n || 0) + 1;
+    if (!(k >= 0 && k === correct)) h.w = (h.w || 0) + 1;
+    if (!h.picks) h.picks = {};
+    h.picks[k] = (h.picks[k] || 0) + 1;
+    h.t = Date.now();
+    save();
+  }
+
+  function smartShortSec(sec) {
+    return String(sec || '').replace(/^الفصل\s+\S+\s*·\s*/, '');
+  }
+
+  function weakTopics(d) {
+    var map = {}, order = [];
+    d.cards.forEach(function (c) {
+      if (state.answered[c.id] === undefined) return;
+      var s = map[c.sec];
+      if (!s) { s = map[c.sec] = { sec: c.sec, seen: 0, wrong: 0, ids: [] }; order.push(s); }
+      s.seen++;
+      if (state.answered[c.id] !== c.q.correct) { s.wrong++; s.ids.push(c.id); }
+    });
+    return order.filter(function (s) { return s.wrong > 0; }).sort(function (a, b) {
+      return (b.wrong - a.wrong) || (b.wrong / b.seen - a.wrong / a.seen);
+    });
+  }
+
+  function smartStyle() {
+    if (document.getElementById('sm-style')) return;
+    var st = document.createElement('style');
+    st.id = 'sm-style';
+    st.textContent = [
+      '.bar-top{display:flex;align-items:center;gap:8px;flex-wrap:nowrap}',
+      '.bar-title{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+      '.bar-count{flex:0 0 auto;white-space:nowrap}',
+      '.bar-chips{display:flex;align-items:center;gap:7px;margin:6px 0 0;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}',
+      '.bar-chips::-webkit-scrollbar{display:none}',
+      '.bar-chips > *{flex:0 0 auto;white-space:nowrap}',
+      '.auto-b,.laws-link{white-space:nowrap}',
+      '.sm-list{margin:6px 0 18px}',
+      '.sm-row{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #E6DCC8;border-radius:14px;padding:11px 12px;margin:0 0 9px}',
+      '.sm-txt{flex:1 1 auto;min-width:0}',
+      '.sm-sec{font-size:14.5px;font-weight:700;color:#16324F;margin:0 0 3px;line-height:1.45}',
+      '.sm-n{font-size:12.5px;color:#8C3A2B;margin:0}',
+      '.sm-go{flex:0 0 auto;font-size:13.5px;font-weight:700;color:#16324F;background:#FBF0DC;border:1px solid #E6DCC8;border-radius:99px;padding:7px 14px;text-decoration:none}',
+      '.sm-empty{background:#fff;border:1px dashed #E6DCC8;border-radius:14px;padding:16px;margin:8px 0}',
+      '.sm-e1{font-size:15px;font-weight:700;color:#16324F;margin:0 0 6px}',
+      '.sm-e2{font-size:13.5px;color:#6B7787;margin:0;line-height:1.7}',
+      '.sm-q{background:#fff;border:1px solid #E6DCC8;border-radius:14px;padding:12px;margin:0 0 11px}',
+      '.sm-qh{display:flex;align-items:center;gap:8px;margin:0 0 7px}',
+      '.sm-i{font-size:11.5px;color:#8C8676;background:#FBF6E9;border:1px solid #EADFC2;border-radius:99px;padding:2px 9px}',
+      '.sm-stem{font-size:14.5px;line-height:1.7;color:#16324F;margin:0 0 9px}',
+      '.sm-opt{display:block;width:100%;text-align:right;background:#fff;border:1px solid #E6DCC8;border-radius:12px;padding:9px 11px;margin:0 0 7px;min-height:42px;font:inherit;font-size:14px;line-height:1.5;color:#16324F;cursor:pointer}',
+      '.sm-opt:active{background:#F5EEDC}',
+      '.sm-opt.ok{border-color:#2E6B4F;background:#EDF5F0;color:#2E6B4F;font-weight:500}',
+      '.sm-opt.bad{border-color:#8C3A2B;background:#F8EDEA;color:#8C3A2B}',
+      '.sm-fb{display:none;font-size:13.5px;line-height:1.75;border-radius:12px;padding:9px 10px;margin:8px 0 0}',
+      '.sm-fb.show{display:block}',
+      '.sm-fb.ok{background:#EDF5F0;border:1px solid #CFE3D6;color:#2E6B4F}',
+      '.sm-fb.bad{background:#F8EDEA;border:1px solid #EBD2CB;color:#8C3A2B}',
+      '.sm-note{font-size:12.5px;color:#8C8676;margin:0 0 12px;line-height:1.7}'
+    ].join('\n');
+    document.head.appendChild(st);
+  }
+
+  function renderWeak(id) {
+    smartStyle();
+    getSubject(id).then(function (d) {
+      var rows = weakTopics(d);
+      var tot = rows.reduce(function (a, s) { return a + s.wrong; }, 0);
+      var head = '<div class="bar"><div class="bar-top">' +
+        '<a class="bar-title" href="#/' + id + '">نقاط ضعفي</a>' +
+        '<span class="bar-count">' + tot + ' غلط</span>' +
+        '</div><div class="bar-chips">' +
+        '<a class="laws-link" href="#/' + id + '">الكروت</a>' +
+        '</div><div class="track"><div class="fill" style="width:' +
+        (d.cards.length ? Math.min(100, 100 * tot / d.cards.length) : 0) + '%"></div></div></div>';
+      var body;
+      if (!rows.length) {
+        body = '<div class="sm-empty"><p class="sm-e1">لسه مفيش حاجة باينة.</p>' +
+          '<p class="sm-e2">جاوب كام سؤال في الكروت وأنا هجمعلك اللي بتغلط فيه وأدربك عليه لوحده.</p></div>';
+      } else {
+        body = '<p class="sm-note">دي الحاجات اللي غلطت فيها. دوس «درّبني» وأجيبلك أسئلة على نفس النقطة بصياغة تانية.</p>' +
+          '<div class="sm-list">' + rows.map(function (s) {
+            return '<div class="sm-row"><div class="sm-txt">' +
+              '<p class="sm-sec">' + smartShortSec(s.sec) + '</p>' +
+              '<p class="sm-n">' + s.wrong + ' غلط من ' + s.seen + '</p></div>' +
+              '<a class="sm-go" href="#/' + id + '/drill/' + encodeURIComponent(s.sec) + '">درّبني</a></div>';
+          }).join('') + '</div>';
+      }
+      app.innerHTML = head + '<div class="wrap">' + body + '</div>';
+    }).catch(function () {
+      app.innerHTML = '<div class="home"><p class="sub">المادة دي مش موجودة.</p></div>';
+    });
+  }
+
+  function smartShuffle(arr, seed) {
+    var a = arr.slice(), s = 0, str = String(seed), i, j, t, r;
+    for (i = 0; i < str.length; i++) s = (s * 31 + str.charCodeAt(i)) | 0;
+    s = Math.abs(s) || 7;
+    for (j = a.length - 1; j > 0; j--) {
+      s = (s * 1103515245 + 12345) & 0x7fffffff;
+      r = s % (j + 1);
+      t = a[j]; a[j] = a[r]; a[r] = t;
+    }
+    return a;
+  }
+
+  function smartPack(html) {
+    var nums = [], re = /<span class=['"]f['"]>([\s\S]*?)<\/span>/g, m, out = '', last = 0;
+    while ((m = re.exec(html))) {
+      out += html.slice(last, m.index) + '\u27E6' + nums.length + '\u27E7';
+      nums.push(m[1]);
+      last = m.index + m[0].length;
+    }
+    out += html.slice(last);
+    var plain = out.replace(/\u27E6\d+\u27E7/g, '');
+    return { text: out, nums: nums, digits: (plain.match(/\d/g) || []).join('') };
+  }
+
+  function smartUnpack(pk, raw) {
+    var t = String(raw || '').trim();
+    t = t.replace(/^```(?:json)?/i, '').replace(/```$/, '').trim();
+    var obj = null;
+    try { obj = JSON.parse(t); } catch (e) { obj = null; }
+    var stem = (obj && typeof obj.stem === 'string') ? obj.stem : '';
+    if (!stem) return '';
+    stem = stem.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+    var i, ph;
+    var found = (stem.match(/\u27E6\d+\u27E7/g) || []);
+    if (found.length !== pk.nums.length) return '';
+    for (i = 0; i < pk.nums.length; i++) {
+      ph = '\u27E6' + i + '\u27E7';
+      if (stem.split(ph).length - 1 !== 1) return '';
+    }
+    if (/[\u27E6\u27E7]/.test(stem.replace(/\u27E6\d+\u27E7/g, ''))) return '';
+    var digits = (stem.replace(/\u27E6\d+\u27E7/g, '').match(/\d/g) || []).join('');
+    if (digits !== pk.digits) return '';
+    if (stem.length < pk.text.length * 0.55 || stem.length > pk.text.length * 2.1) return '';
+    var out = stem;
+    for (i = 0; i < pk.nums.length; i++) {
+      out = out.replace('\u27E6' + i + '\u27E7', '<span class="f">' + pk.nums[i] + '</span>');
+    }
+    return out;
+  }
+
+  function smartFetch(body, i) {
+    i = i || 0;
+    var url = 'https://generativelanguage.googleapis.com/v1beta/models/' + AI_MODELS[i] + ':generateContent';
+    return fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': aiKey() },
+      body: body
+    }).then(function (r) {
+      return r.text().then(function (t) { return { ok: r.ok, status: r.status, text: t }; });
+    }).then(function (res) {
+      if (!res.ok && i + 1 < AI_MODELS.length &&
+          (res.status === 404 || res.status === 429 || res.status >= 500)) {
+        return smartFetch(body, i + 1);
+      }
+      return res;
+    });
+  }
+
+  function smartStem(c) {
+    if (!aiKey() || !c || !c.q || !c.q.text) return Promise.resolve('');
+    var key = 'r2|' + c.id + '|' + aiHashStr(c.q.text);
+    return idbGet('a', key).then(function (hit) {
+      if (typeof hit === 'string' && hit) return hit;
+      var pk = smartPack(c.q.text);
+      var body = JSON.stringify({
+        systemInstruction: { parts: [{ text: [
+          'انت مدرس محاسبة في معهد فني مصري.',
+          'هتاخد سؤال اختيار من متعدد من ملزمة الطالب، وترجع نفس السؤال بصياغة تانية خالص، بعامية مصرية بسيطة، بنفس المعنى بالظبط.',
+          (pk.nums.length
+            ? 'الأرقام في السؤال مكتوبة على شكل ⟦0⟧ ⟦1⟧. سيبها زي ما هي، في نفس مكانها، ومتغيّرش الرقم اللي جواها.'
+            : 'ممنوع تزوّد أي أرقام أو رموز مش موجودة في السؤال.'),
+          'ممنوع تزوّد معطيات جديدة، وممنوع تغيّر المطلوب، وممنوع تحل السؤال أو تقول الإجابة.',
+          'ردّك JSON فيه مفتاح واحد: stem.'
+        ].join('\n') }] },
+        contents: [{ parts: [{ text: pk.text }] }],
+        generationConfig: {
+          temperature: 0.75,
+          maxOutputTokens: 400,
+          responseMimeType: 'application/json',
+          responseSchema: { type: 'OBJECT', properties: { stem: { type: 'STRING' } }, required: ['stem'] }
+        }
+      });
+      var once = function () {
+        return smartFetch(body, 0).then(function (res) {
+          if (!res.ok) return '';
+          var data = null;
+          try { data = JSON.parse(res.text); } catch (e) { data = null; }
+          var parts = (data && data.candidates && data.candidates[0] && data.candidates[0].content &&
+            data.candidates[0].content.parts) || [];
+          var raw = parts.map(function (p) { return p.text || ''; }).join('');
+          var stem = smartUnpack(pk, raw);
+          if (!stem) {
+            try {
+              window.__smDbg = (window.__smDbg || []);
+              window.__smDbg.push(c.id + ' :: ' + raw.slice(0, 140));
+            } catch (e) {}
+            return '';
+          }
+          return stem;
+        });
+      };
+      return once().then(function (stem) {
+        if (stem) return stem;
+        return once();
+      }).then(function (stem) {
+        if (!stem) return '';
+        idbPut('a', key, stem);
+        return stem;
+      });
+    }).catch(function () { return ''; });
+  }
+
+  function renderDrill(id, sec) {
+    smartStyle();
+    getSubject(id).then(function (d) {
+      var wrong = [], rest = [];
+      d.cards.forEach(function (c) {
+        if (c.sec !== sec) return;
+        if (c.drillImg) return;
+        if (state.answered[c.id] !== undefined && state.answered[c.id] !== c.q.correct) wrong.push(c);
+        else rest.push(c);
+      });
+      var list = wrong.concat(rest).slice(0, 12);
+      var head = '<div class="bar"><div class="bar-top">' +
+        '<a class="bar-title" href="#/' + id + '/weak">تدريب</a>' +
+        '<span class="bar-count">' + list.length + ' سؤال</span>' +
+        '</div><div class="bar-chips">' +
+        '<a class="laws-link" href="#/' + id + '">رجوع للكروت</a>' +
+        '</div></div>';
+      if (!list.length) {
+        app.innerHTML = head + '<div class="wrap"><div class="sm-empty">' +
+          '<p class="sm-e1">مفيش أسئلة على النقطة دي.</p>' +
+          '<p class="sm-e2">النقطة دي أسئلتها كلها فيها صور بيانات، وسيبتها زي ما هي.</p></div></div>';
+        return;
+      }
+      var html = '<p class="sm-note">' + smartShortSec(sec) + ' · نفس النقطة، صياغة تانية. الإجابة الصح من الكارت نفسه.</p>' +
+        list.map(function (c, i) {
+          var order = smartShuffle([0, 1, 2], c.id + '|' + i + '|' + SMART_SEED);
+          return '<section class="sm-q" data-id="' + c.id + '" data-map="' + order.join(',') + '">' +
+            '<div class="sm-qh"><span class="sm-i">' + (i + 1) + '</span></div>' +
+            '<div class="sm-stem">' + c.q.text + '</div>' +
+            '<div class="sm-opts">' + order.map(function (oi, k) {
+              return '<button class="sm-opt" type="button" data-k="' + k + '">' + c.q.options[oi] + '</button>';
+            }).join('') + '</div>' +
+            '<p class="sm-fb"></p></section>';
+        }).join('');
+      app.innerHTML = head + '<div class="wrap" id="sm-drill">' + html + '</div>';
+      var box = document.getElementById('sm-drill');
+      var byId = {};
+      d.cards.forEach(function (c) { byId[c.id] = c; });
+
+      box.addEventListener('click', function (e) {
+        var b = e.target.closest('.sm-opt');
+        if (!b || b.disabled) return;
+        var q = b.closest('.sm-q');
+        var c = byId[q.dataset.id];
+        if (!c) return;
+        var map = q.dataset.map.split(',').map(Number);
+        var k = +b.dataset.k;
+        var orig = map[k];
+        var right = (orig === c.q.correct);
+        var opts = q.querySelectorAll('.sm-opt');
+        opts.forEach(function (x) { x.disabled = true; });
+        b.classList.add(right ? 'ok' : 'bad');
+        if (!right) {
+          var ri = map.indexOf(c.q.correct);
+          if (opts[ri]) opts[ri].classList.add('ok');
+        }
+        var fb = q.querySelector('.sm-fb');
+        fb.className = 'sm-fb show ' + (right ? 'ok' : 'bad');
+        fb.innerHTML = (right ? '<b>صح.</b> ' : '<b>مش صح.</b> ') + (c.q.why || '');
+        var stemEl = q.querySelector('.sm-stem');
+        if (stemEl) stemEl.dataset.done = '1';
+        histNote(c.id, orig, c.q.correct);
+      });
+
+      list.slice(0, SMART_REPHRASE_MAX).forEach(function (c) {
+        smartStem(c).then(function (txt) {
+          if (!txt) return;
+          var el = box.querySelector('.sm-q[data-id="' + c.id + '"] .sm-stem');
+          if (el && !el.dataset.done) el.innerHTML = txt;
+        }).catch(function () {});
+      });
+    }).catch(function () {
+      app.innerHTML = '<div class="home"><p class="sub">المادة دي مش موجودة.</p></div>';
     });
   }
 
@@ -1434,6 +1754,7 @@
     if (!c) return;
     paintAnswer(c, k);
     state.answered[cid] = k;
+    histNote(cid, k, c.q.correct);
     save();
     paint();
   }
@@ -1453,9 +1774,11 @@
       app.innerHTML =
         '<div class="bar"><div class="bar-top">' +
         '<a class="bar-title" href="#/">' + d.title + '</a>' +
-        '<button class="auto-b" id="auto-b" type="button">▶ أوتو</button>' +
-        '<a class="laws-link" href="#/' + id + '/laws">القوانين</a>' +
         '<span class="bar-count" id="cnt">0 / ' + d.cards.length + '</span>' +
+        '</div><div class="bar-chips">' +
+        '<button class="auto-b" id="auto-b" type="button">▶ أوتو</button>' +
+        '<a class="laws-link" href="#/' + id + '/weak">نقاط ضعفي</a>' +
+        '<a class="laws-link" href="#/' + id + '/laws">القوانين</a>' +
         '</div><div class="track"><div class="fill" id="fill"></div></div></div>' +
         '<div class="wrap" id="feed"></div>' +
         '<div class="wrap" style="padding-top:0"><p class="foot">' +
@@ -1526,8 +1849,9 @@
       app.innerHTML =
         '<div class="bar"><div class="bar-top">' +
         '<a class="bar-title" href="#/' + id + '">' + d.title + '</a>' +
-        '<a class="laws-link" href="#/' + id + '">الكروت</a>' +
         '<span class="bar-count">' + withLaw.length + ' قانون</span>' +
+        '</div><div class="bar-chips">' +
+        '<a class="laws-link" href="#/' + id + '">الكروت</a>' +
         '</div></div>' +
         '<div class="wrap">' + (rows || '<p class="sub">لسه مفيش قوانين في المادة دي.</p>') + '</div>';
       document.querySelectorAll('.lrow').forEach(function (a) {
@@ -1625,10 +1949,19 @@
 
   /* ---------- router ---------- */
   function route() {
-    var m = (location.hash || '').match(/^#\/([A-Za-z0-9_-]+)(\/laws)?/);
+    var h = location.hash || '';
+    var md = h.match(/^#\/([A-Za-z0-9_-]+)\/drill\/(.+)$/);
+    var mw = h.match(/^#\/([A-Za-z0-9_-]+)\/weak$/);
+    var m = h.match(/^#\/([A-Za-z0-9_-]+)(\/laws)?/);
     window.onscroll = null;
     if (window.speechSynthesis) window.speechSynthesis.cancel();
-    if (m) {
+    if (md) {
+      currentId = md[1]; view = 'drill';
+      renderDrill(md[1], decodeURIComponent(md[2]));
+    } else if (mw) {
+      currentId = mw[1]; view = 'weak';
+      renderWeak(mw[1]);
+    } else if (m) {
       currentId = m[1];
       view = m[2] ? 'laws' : 'feed';
       if (view === 'laws') renderLaws(m[1]); else renderSubject(m[1]);
@@ -1640,6 +1973,7 @@
 
   load();
   aiStyle();
+  smartStyle();
   fetchJSON('data/version.json').catch(function () { return { build: null, files: {} }; })
     .then(function (v) {
       versions = v || { build: null, files: {} };
