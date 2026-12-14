@@ -1040,6 +1040,14 @@
       '.au-cardtxt{font-size:13px;line-height:1.75;color:#16324F}',
       '.au-note{margin:7px 0 0;padding:6px 8px;background:#FBF0DC;border:1px solid #EADFC2;border-radius:9px;font-size:12.5px;color:#8A6A12}',
       '.au-fix{margin:7px 0 0;font-size:13px;line-height:1.7}',
+      '.au-teach{position:fixed;left:6px;bottom:70px;z-index:69;width:46px;height:64px;pointer-events:none;opacity:0;transition:opacity .2s ease,transform .25s ease}',
+      '.au-teach.on{opacity:1}',
+      '.au-teach svg{width:46px;height:64px;display:block}',
+      '.au-teach .cane{transform-origin:30px 34px;transition:transform .25s ease}',
+      '.au-teach .mouth{transform-origin:30px 27px;transform:scaleY(.35)}',
+      '.au-teach.talk .mouth{animation:auMouth .26s steps(2,end) infinite}',
+      '.au-joke{position:fixed;left:58px;bottom:78px;z-index:69;max-width:240px;background:#FFFCF3;border:1px solid #E6DCC8;border-radius:12px;padding:7px 10px;font-size:12.5px;line-height:1.6;color:#16324F;box-shadow:0 4px 14px rgba(22,50,79,.12);opacity:0;transition:opacity .2s ease;pointer-events:none}',
+      '.au-joke.on{opacity:1}',
       '.au-hl{background:#FBF1D6;box-shadow:0 0 0 7px #FBF1D6;border-radius:5px;transition:background .18s ease}',
       '.au-idk-card{display:block;margin:9px 0 0;font:inherit;font-size:13.5px;border:1px solid #E6DCC8;background:#fff;color:#4B5F72;border-radius:99px;padding:7px 14px;cursor:pointer}'
     ].join('\n');
@@ -1093,6 +1101,7 @@
     if (AU.audio) { try { AU.audio.pause(); } catch (e) {} AU.audio = null; }
     if (AU.url) { try { URL.revokeObjectURL(AU.url); } catch (e) {} AU.url = null; }
     auGuy(false);
+    auTeachHide();
     if (AU.card) { auArm(AU.card, false); auIdkBtn(AU.card, false); auTintClear(AU.card); }
     if (AU_CLIP.audio) { try { AU_CLIP.audio.pause(); } catch (e) {} }
     var d = auEl();
@@ -1150,6 +1159,74 @@
       }
     } catch (e) {}
     return Math.round(best) || 8;
+  }
+
+  function auTeachBuild() {
+    if (document.getElementById('au-teach')) return;
+    var d = document.createElement('div');
+    d.id = 'au-teach';
+    d.className = 'au-teach';
+    d.innerHTML = '<svg viewBox="0 0 60 84" aria-hidden="true"><g fill="#111">' +
+      '<path d="M30 4 L52 14 L30 24 L8 14 Z"/><rect x="20" y="18" width="20" height="4.5" rx="1.5"/>' +
+      '<circle cx="30" cy="30" r="8"/>' +
+      '<rect x="28" y="38" width="4" height="18" rx="2"/>' +
+      '<rect class="arm-l" x="15" y="40" width="13" height="3.4" rx="1.7"/>' +
+      '<rect x="21.5" y="55" width="3.6" height="18" rx="1.8"/>' +
+      '<rect x="34.5" y="55" width="3.6" height="18" rx="1.8"/>' +
+      '<rect class="cane" x="30" y="34" width="30" height="2.6" rx="1.3"/></g>' +
+      '<ellipse class="mouth" cx="30" cy="33" rx="3" ry="1.8" fill="#FFFCF3"/></svg>';
+    document.body.appendChild(d);
+    var j = document.createElement('div');
+    j.id = 'au-joke';
+    j.className = 'au-joke';
+    document.body.appendChild(j);
+  }
+
+  function auTeachHide() {
+    var d = document.getElementById('au-teach');
+    if (d) { d.classList.remove('on', 'talk'); }
+    var j = document.getElementById('au-joke');
+    if (j) j.classList.remove('on');
+  }
+
+  /* park him above the strip and aim the cane at the paragraph being spoken */
+  function auTeachPoint(el, talking) {
+    auTeachBuild();
+    var d = document.getElementById('au-teach');
+    if (!d || !el) return;
+    var ph = auEl() ? auEl().offsetHeight : 0;
+    d.style.bottom = (ph + 8) + 'px';
+    d.classList.add('on');
+    if (talking) d.classList.add('talk'); else d.classList.remove('talk');
+    var r = el.getBoundingClientRect();
+    var cane = d.querySelector('.cane');
+    if (!cane) return;
+    /* shoulder sits at 30,34 inside a 46x64 box at left 6, bottom ph+8 */
+    var sx = 6 + (30 / 60) * 46;
+    var sy = window.innerHeight - (ph + 8) - (64 - (34 / 84) * 64);
+    var tx = r.left + Math.min(r.width - 12, 60);
+    var ty = r.top + Math.min(r.height - 6, 18);
+    var ang = Math.atan2(ty - sy, Math.abs(tx - sx)) * 180 / Math.PI;
+    if (ang > 26) ang = 26;
+    if (ang < -55) ang = -55;
+    cane.style.transform = 'rotate(' + (-ang) + 'deg)';
+  }
+
+  var AU_JOKES = [
+    'ركّز معايا، الحتة دي بتيجي في الامتحان كل سنة.',
+    'خد بالك، الغلطة الشهيرة هنا إنك تنسى الثابت.',
+    'سهلة صح؟ عشان كده الناس بتنسى تقرا آخر سطر.',
+    'لو حفظتها كده، السؤال اللي جاي هتبقى لعبة.',
+    'متستعجلش، الرقم اللي قدامك ده هو اللي بيفرق.'
+  ];
+
+  function auJoke(seed) {
+    var j = document.getElementById('au-joke');
+    if (!j) return;
+    var i = Math.abs(seed) % AU_JOKES.length;
+    j.textContent = AU_JOKES[i];
+    j.classList.add('on');
+    setTimeout(function () { if (j) j.classList.remove('on'); }, 4200);
   }
 
   function auCardEl(c) { return c ? document.getElementById(c.id) : null; }
@@ -1408,6 +1485,8 @@
           var el = paras[i], t = texts[i];
           auTint(el, true);
           auReveal(el);
+          auTeachPoint(el, true);
+          if (i > 0 && i % 3 === 0) auJoke(aiHashStr(c.id) + i);
           var after = function () {
             if (!AU.on || AU.card !== c || AU.phase !== 'explain') { auTintClear(c); return; }
             auTint(el, false);
@@ -1470,6 +1549,7 @@
     AU.askAt = Date.now();
     stopTts();
     if (AU.audio) { try { AU.audio.pause(); } catch (e) {} AU.audio = null; }
+    auTeachHide();
     var skip = document.getElementById('au-skip');
     if (skip) skip.style.display = 'none';
     auIdkBtn(c, true);
