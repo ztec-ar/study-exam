@@ -1078,7 +1078,7 @@
     if (AU.url) { try { URL.revokeObjectURL(AU.url); } catch (e) {} AU.url = null; }
     auGuy(false);
     var d = auEl();
-    if (d) d.classList.remove('show');
+    if (d) { d.classList.remove('show'); d.style.height = ''; d.style.maxHeight = ''; }
     document.body.style.paddingBottom = '';
   }
 
@@ -1103,7 +1103,8 @@
     var fig = el.querySelector('.drill-img') || el.querySelector('.drill');
     var target;
     if (fig) {
-      target = window.scrollY + fig.getBoundingClientRect().top - 8;
+      var imgTop = fig.classList.contains('drill-img') ? (auTopInset() + 6) : 8;
+      target = window.scrollY + fig.getBoundingClientRect().top - imgTop;
     } else {
       var q = el.querySelector('.q-t') || el;
       var r = q.getBoundingClientRect();
@@ -1114,6 +1115,55 @@
   }
 
   function auStatus(t) { var e = document.getElementById('au-st'); if (e) e.textContent = t || ''; }
+
+  function auTopInset() {
+    var best = 0;
+    try {
+      var el = document.elementFromPoint(Math.round(window.innerWidth / 2), 2);
+      while (el && el !== document.body && el !== document.documentElement) {
+        var cs = getComputedStyle(el), r = el.getBoundingClientRect();
+        if ((cs.position === 'fixed' || cs.position === 'sticky') && r.top <= 2 && r.height < window.innerHeight * 0.5) {
+          if (r.bottom > best) best = r.bottom;
+        }
+        el = el.parentElement;
+      }
+    } catch (e) {}
+    return Math.round(best) || 8;
+  }
+
+  /* image cards: shrink the panel so the printed exercise and the question are on screen together */
+  function auFit(c) {
+    var d = auEl();
+    if (!d) return;
+    d.style.height = '';
+    d.style.maxHeight = '';
+    if (!AU.on || !c) return;
+    var card = document.getElementById(c.id);
+    var fig = card ? card.querySelector('.drill-img') : null;
+    if (!fig) return;
+    var vh = window.innerHeight;
+    var inset = auTopInset() + 6;
+    var fh = Math.round(fig.getBoundingClientRect().height);
+    var free = vh - inset - 10;
+    var cap = Math.round(vh * 0.55);
+    var want = Math.min(cap, free - fh);
+    if (want > free - fh) want = free - fh;
+    if (want < 150) want = Math.max(120, Math.min(150, free - fh));
+    d.style.height = want + 'px';
+    d.style.maxHeight = want + 'px';
+    var img = (fig.tagName === 'IMG') ? fig : fig.querySelector('img');
+    if (img && !img.complete) {
+      if (!img.dataset.auHook) {
+        img.dataset.auHook = '1';
+        img.addEventListener('load', function () {
+          if (AU.on && AU.card === c) { auFit(AU.card); auPad(); auScrollTo(AU.card); }
+        });
+      }
+      setTimeout(function () {
+        if (AU.on && AU.card === c) { auFit(AU.card); auPad(); auScrollTo(AU.card); }
+      }, 400);
+    }
+  }
 
   function auStep() {
     if (!AU.on) return;
@@ -1128,6 +1178,7 @@
     AU.explainFailed = false;
     AU.phase = 'explain';
     document.getElementById('au-n').textContent = (AU.i + 1) + ' / ' + AU.list.length;
+    auFit(c);
     auPad();
     auScrollTo(c);
     auExplain(c);
