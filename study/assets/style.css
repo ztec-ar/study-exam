@@ -60,3 +60,35 @@ html,body{margin:0;padding:0;background:var(--cream);color:var(--ink);
 .srow.soon{opacity:.55}
 .back{font-size:13px;color:var(--ink2);text-decoration:none;margin-right:auto}
 .bar-title{text-decoration:none;color:inherit}
+
+/* ---- live-update notice ---- */
+.toast{position:fixed;right:14px;left:14px;bottom:16px;max-width:692px;margin:0 auto;background:var(--ink);
+  color:#fff;font-size:14px;line-height:1.6;padding:11px 14px;border-radius:12px;text-align:center;
+  cursor:pointer;opacity:0;transform:translateY(8px);transition:opacity .2s,transform .2s;
+  pointer-events:none;z-index:20;box-shadow:0 4px 18px rgba(22,50,79,.18)}
+.toast.show{opacity:1;transform:none;pointer-events:auto}
+
+/* ---- card header: chapter chip + speak control ---- */
+.card-top{display:flex;align-items:center;gap:8px;margin:0 0 8px}
+.card-top .chip{margin:0}
+.say{margin-right:auto;background:#fff;border:1px solid var(--line);color:var(--ink2);border-radius:99px;
+  font:inherit;font-size:12.5px;padding:4px 11px;cursor:pointer}
+.say:active{background:#F5EEDC}
+.say.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+
+/* ---- law strip ---- */
+.law{margin:12px 0 0;background:#F3F1E4;border:1px solid #DFD9BF;border-radius:14px;padding:11px 13px}
+.law-h{font-size:12px;font-weight:700;color:#6E5A15;margin:0 0 5px}
+.law-f{font-size:15px;color:var(--ink);line-height:1.9;margin:0}
+.lw{font-size:13px;color:var(--ink2);margin:5px 0 0;line-height:1.7}
+.lw b{color:var(--ink)}
+
+/* ---- laws view ---- */
+.laws-link{margin-right:auto;font-size:13px;color:var(--ink2);text-decoration:none;border:1px solid var(--line);
+  border-radius:99px;padding:3px 11px;background:#fff}
+.lrow{display:block;text-decoration:none;color:inherit;background:var(--card);border:1px solid var(--line);
+  border-radius:16px;padding:13px 14px;margin:0 0 11px}
+.lrow:active{background:#F5EEDC}
+.ln{font-weight:700;font-size:15.5px;margin:0 0 4px}
+.lf{font-size:15px;margin:0 0 2px;line-height:1.9}
+.lc{font-size:11.5px;color:var(--muted);margin:8px 0 0}
