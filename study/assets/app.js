@@ -1081,7 +1081,23 @@
     document.getElementById('au-skip').onclick = function () { if (AU.card) auAsk(AU.card); };
   }
 
+  /* iOS refuses a programmatic play that is not inside a tap. The clip is played after two
+     network hops, so unlock the element on the tap itself. */
+  function auUnlockAudio() {
+    try {
+      if (!AU_CLIP.audio) AU_CLIP.audio = new Audio();
+      var a = AU_CLIP.audio;
+      if (a.__unlocked) return;
+      a.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEA6AQAABAnAAACABAAZGF0YQAAAAA=';
+      a.muted = true;
+      var p = a.play();
+      if (p && p.catch) p.catch(function () {});
+      setTimeout(function () { try { a.pause(); a.muted = false; a.__unlocked = true; } catch (e) {} }, 60);
+    } catch (e) {}
+  }
+
   function auStart() {
+    auUnlockAudio();
     auBuild();
     if (!cache[currentId] || !cache[currentId].cards) return;
     AU.list = cache[currentId].cards.slice();
@@ -1105,6 +1121,7 @@
     if (AU.url) { try { URL.revokeObjectURL(AU.url); } catch (e) {} AU.url = null; }
     auGuy(false);
     auTeachHide();
+    auChipShow(false);
     if (AU.card) { auArm(AU.card, false); auIdkBtn(AU.card, false); auTintClear(AU.card); }
     if (AU_CLIP.audio) { try { AU_CLIP.audio.pause(); } catch (e) {} }
     var d = auEl();
@@ -1232,6 +1249,58 @@
     setTimeout(function () { if (j) j.classList.remove('on'); }, 4200);
   }
 
+  var AU_CHIP_BACK = false;
+
+  function auChipBuild() {
+    if (!document.getElementById('au-exchip-style')) {
+      var st = document.createElement('style');
+      st.id = 'au-exchip-style';
+      st.textContent = '.au-exchip{position:fixed;right:10px;bottom:80px;z-index:69;display:none;font:inherit;font-size:12px;font-weight:700;border:1px solid #E6DCC8;background:#FFFCF3;color:#8A6A12;border-radius:99px;padding:7px 12px;box-shadow:0 3px 10px rgba(22,50,79,.12);cursor:pointer}' +
+        '.au-exchip.on{display:block}';
+      document.head.appendChild(st);
+    }
+    if (document.getElementById('au-exchip')) return;
+    var b = document.createElement('button');
+    b.id = 'au-exchip';
+    b.className = 'au-exchip';
+    b.type = 'button';
+    b.textContent = 'التمرين';
+    b.onclick = function () {
+      var c = AU.card;
+      var card = c ? auCardEl(c) : null;
+      var img = card ? card.querySelector('.drill-img') : null;
+      if (!img) return;
+      if (!AU_CHIP_BACK) {
+        AU_CHIP_BACK = true;
+        b.textContent = 'ارجع للشرح';
+        var top = window.scrollY + img.getBoundingClientRect().top - (auTopInset() + 6);
+        if (top < 0) top = 0;
+        try { window.scrollTo({ top: top, behavior: 'smooth' }); } catch (e) { window.scrollTo(0, top); }
+      } else {
+        AU_CHIP_BACK = false;
+        b.textContent = 'التمرين';
+        var hl = card.querySelector('.au-hl');
+        auReveal(hl || card);
+      }
+    };
+    document.body.appendChild(b);
+  }
+
+  function auChipShow(on) {
+    auChipBuild();
+    var b = document.getElementById('au-exchip');
+    if (!b) return;
+    if (on) {
+      var ph = auEl() ? auEl().offsetHeight : 0;
+      b.style.bottom = (ph + 10) + 'px';
+      b.classList.add('on');
+    } else {
+      b.classList.remove('on');
+      AU_CHIP_BACK = false;
+      b.textContent = 'التمرين';
+    }
+  }
+
   function auNextBuild() {
     if (!document.getElementById('au-next-style')) {
       var stn = document.createElement('style');
@@ -1251,6 +1320,7 @@
     b.innerHTML = '<span class="ar">\u25b6</span><span>السؤال</span>';
     b.setAttribute('aria-label', 'روح للسؤال اللي بعده');
     b.onclick = function () {
+      auUnlockAudio();
       if (!AU.on) { auStart(); return; }
       auTintClear(AU.card);
       auTeachHide();
@@ -1449,8 +1519,27 @@
   var AU_CLIP = { audio: null, src: '' };
   var AU_CARDCLIP = {};
 
+  function auMapSrc(cid) {
+    var m = AU_MAP;
+    if (!m) return '';
+    var pick = function (o) {
+      if (o == null) return '';
+      if (typeof o === 'string') return o;
+      if (typeof o === 'object') return o.src || o.file || o.url || o.path || '';
+      return '';
+    };
+    var subj = (m.subjects && m.subjects[currentId]) ? m.subjects[currentId] : (m[currentId] || null);
+    var cards = (subj && subj.cards) ? subj.cards : (m.cards || m.files || null);
+    var s = '';
+    if (cards && cards[cid] != null) s = pick(cards[cid]);
+    if (!s) s = pick(subj && subj.clips ? subj.clips[cid] : '');
+    if (!s) return '';
+    if (s.indexOf('/') < 0) s = 'assets/audio/' + currentId + '/' + s;
+    return s;
+  }
+
   function auCardClipFollow(c, paras, texts, done) {
-    var src = 'assets/audio/' + currentId + '/' + c.id + '.mp3';
+    var src = auMapSrc(c.id) || ('assets/audio/' + currentId + '/' + c.id + '.mp3');
     var begin = function () {
       if (!AU_CLIP.audio) AU_CLIP.audio = new Audio();
       var a = AU_CLIP.audio;
@@ -1572,9 +1661,11 @@
           if (!AU.on || AU.card !== c || AU.phase !== 'explain') { auTintClear(c); return; }
           if (i >= paras.length) { auTintClear(c); auAsk(c); return; }
           var el = paras[i], t = texts[i];
+          var drill = auCardEl(c) ? auCardEl(c).querySelector('.drill-img') : null;
           auTint(el, true);
           auReveal(el);
           auTeachPoint(el, true);
+          auChipShow(!!drill);
           if (i > 0 && i % 3 === 0) auJoke(aiHashStr(c.id) + i);
           var after = function () {
             if (!AU.on || AU.card !== c || AU.phase !== 'explain') { auTintClear(c); return; }
@@ -1648,6 +1739,7 @@
     stopTts();
     if (AU.audio) { try { AU.audio.pause(); } catch (e) {} AU.audio = null; }
     auTeachHide();
+    auChipShow(false);
     var skip = document.getElementById('au-skip');
     if (skip) skip.style.display = 'none';
     auIdkBtn(c, true);
