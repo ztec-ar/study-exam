@@ -1687,7 +1687,8 @@
           if (!triedCardClip) {
             triedCardClip = true;
             auCardClipFollow(c, paras, texts, function (used) {
-              if (used) return;
+              /* the card clip carried the whole explanation: go on to the question */
+              if (used) { if (AU.on && AU.card === c && AU.phase === 'explain') auAsk(c); return; }
               if (!AU.on || AU.card !== c || AU.phase !== 'explain') { auTintClear(c); return; }
               step();
             });
