@@ -961,19 +961,20 @@
     var st = document.createElement('style');
     st.id = 'au-style';
     st.textContent = [
-      '.au{position:fixed;left:0;right:0;bottom:0;z-index:70;background:#FFFCF3;border-top:1px solid #E6DCC8;box-shadow:0 -6px 24px rgba(22,50,79,.18);padding:10px 13px 12px;display:none}',
-      '.au.show{display:block}',
-      '.au-top{display:flex;align-items:center;gap:8px;margin:0 0 8px}',
+      '.au{position:fixed;left:0;right:0;bottom:0;z-index:70;background:#FFFCF3;border-top:1px solid #E6DCC8;box-shadow:0 -6px 24px rgba(22,50,79,.18);padding:0;display:none;flex-direction:column;max-height:calc(100dvh - 84px)}',
+      '.au.show{display:flex}',
+      '.au-top{display:flex;align-items:center;gap:8px;margin:0;padding:7px 13px 6px;flex:0 0 auto;border-bottom:1px solid #F0E7D3}',
+      '.au-body{overflow-y:auto;-webkit-overflow-scrolling:touch;flex:1 1 auto;min-height:0;padding:8px 13px calc(10px + env(safe-area-inset-bottom))}',
       '.au-n{font-size:11.5px;color:#8C8676;font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate}',
       '.au-x{margin-right:auto;font:inherit;font-size:12px;font-weight:700;border:1px solid #E6DCC8;background:#fff;color:#8C3A2B;border-radius:99px;padding:4px 11px;cursor:pointer}',
-      '.au-q{font-size:15.5px;line-height:1.75;color:#16324F;margin:0 0 9px}',
-      '.au-opt{display:block;width:100%;text-align:right;background:#fff;border:1px solid #E6DCC8;border-radius:12px;padding:10px 12px;margin:0 0 7px;font:inherit;font-size:15px;color:#16324F;cursor:pointer}',
+      '.au-q{font-size:14.5px;line-height:1.65;color:#16324F;margin:0 0 8px}',
+      '.au-opt{display:block;width:100%;text-align:right;background:#fff;border:1px solid #E6DCC8;border-radius:12px;padding:8px 11px;margin:0 0 6px;min-height:40px;font:inherit;font-size:14px;line-height:1.5;color:#16324F;cursor:pointer}',
       '.au-opt:active{background:#F5EEDC}',
       '.au-opt.ok{border-color:#2E6B4F;background:#EDF5F0;color:#2E6B4F;font-weight:500}',
       '.au-opt.bad{border-color:#8C3A2B;background:#F8EDEA;color:#8C3A2B}',
       '.au-row{display:flex;gap:8px;align-items:center;margin:2px 0 0}',
-      '.au-idk{font:inherit;font-size:13px;border:1px solid #E6DCC8;background:#fff;color:#4B5F72;border-radius:99px;padding:7px 13px;cursor:pointer}',
-      '.au-st{font-size:12.5px;color:#8C8676;margin-right:auto}',
+      '.au-idk{font:inherit;font-size:13px;border:1px solid #E6DCC8;background:#fff;color:#4B5F72;border-radius:99px;padding:6px 12px;cursor:pointer;flex:0 0 auto}',
+      '.au-st{font-size:12px;color:#8C8676;margin-right:auto}',
       '.auto-b{font:inherit;font-size:12.5px;font-weight:700;border:1px solid #E6DCC8;background:#FBF0DC;color:#8A6A12;border-radius:99px;padding:4px 11px;cursor:pointer;margin-right:auto}',
       '.au-guy{flex:0 0 auto;width:34px;height:44px;opacity:.95}',
       '.au-guy .mouth{transform-origin:30px 33px;transform:scaleY(.35)}',
@@ -984,7 +985,7 @@
       '@keyframes auMouth{0%{transform:scaleY(.25)}50%{transform:scaleY(1)}100%{transform:scaleY(.25)}}',
       '@keyframes auArmL{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}',
       '@keyframes auArmR{from{transform:rotate(7deg)}to{transform:rotate(-7deg)}}',
-      '.au-fb{font-size:14.5px;line-height:1.8;color:#16324F;background:#FBF6E9;border:1px solid #EADFC2;border-radius:12px;padding:9px 11px;margin:8px 0 0}'
+      '.au-fb{font-size:13.5px;line-height:1.7;color:#16324F;background:#FBF6E9;border:1px solid #EADFC2;border-radius:12px;padding:8px 10px;margin:7px 0 0}'
     ].join('\n');
     document.head.appendChild(st);
     var d = document.createElement('div');
@@ -1001,10 +1002,11 @@
       '<ellipse class="mouth" cx="30" cy="34" rx="3" ry="2" fill="#FFFCF3"/></svg>';
     d.innerHTML = '<div class="au-top">' + GUY + '<span class="au-n" id="au-n"></span>' +
       '<button class="au-x" id="au-x" type="button">⏹ وقّف</button></div>' +
+      '<div class="au-body" id="au-body">' +
       '<div class="au-q" id="au-q"></div><div id="au-opts"></div>' +
       '<div class="au-row"><button class="au-idk" id="au-idk" type="button">مش عارف</button>' +
       '<span class="au-st" id="au-st"></span></div>' +
-      '<div class="au-fb" id="au-fb" style="display:none"></div>';
+      '<div class="au-fb" id="au-fb" style="display:none"></div></div>';
     document.body.appendChild(d);
     document.getElementById('au-x').onclick = auStop;
     document.getElementById('au-idk').onclick = function () { auAnswer(-1); };
@@ -1022,8 +1024,8 @@
     }
     AU.i = first;
     auEl().classList.add('show');
-    document.body.style.paddingBottom = '270px';
     auStep();
+    setTimeout(auPad, 60);
   }
 
   function auStop() {
@@ -1036,6 +1038,12 @@
     var d = auEl();
     if (d) d.classList.remove('show');
     document.body.style.paddingBottom = '';
+  }
+
+  function auPad() {
+    var d = auEl();
+    if (!d || !AU.on) { document.body.style.paddingBottom = ''; return; }
+    document.body.style.paddingBottom = (d.offsetHeight + 10) + 'px';
   }
 
   function auGuy(on) {
@@ -1146,6 +1154,9 @@
       fb.style.display = 'block';
       fb.textContent = auTxt(script);
       auStatus('بيشرح…');
+      auPad();
+      var bd = document.getElementById('au-body');
+      if (bd) bd.scrollTop = bd.scrollHeight;
       auSpeak(auTxt(script), 'f|' + c.id + '|' + k + '|' + aiHashStr(script), function () {
         AU.busy = false;
         if (!AU.on) return;
@@ -1654,4 +1665,3 @@
       app.innerHTML = '<div class="home"><p class="sub">مش قادر أحمّل المحتوى.</p></div>';
     });
 })();
-
