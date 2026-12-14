@@ -742,7 +742,12 @@
     if (document.getElementById('ai-style')) return;
     var st = document.createElement('style');
     st.id = 'ai-style';
-    st.textContent = AI_CSS;
+    /* equations are nowrap inline-blocks in style.css; on a narrow phone a long one overflows
+       and the page scrolls sideways. Let them wrap inside the column instead. */
+    st.textContent = AI_CSS + '\n' +
+      '.card .f{white-space:normal;max-width:100%}\n' +
+      '.card p,.card li,.card .q-t{overflow-wrap:break-word;min-width:0}\n' +
+      'html,body{overflow-x:hidden}';
     document.head.appendChild(st);
   }
 
