@@ -62,7 +62,7 @@ html,body{margin:0;padding:0;background:var(--cream);color:var(--ink);
 .bar-title{text-decoration:none;color:inherit}
 
 /* ---- live-update notice ---- */
-.toast{position:fixed;right:14px;left:14px;bottom:16px;max-width:692px;margin:0 auto;background:var(--ink);
+.toast{position:fixed;right:14px;left:14px;bottom:78px;max-width:692px;margin:0 auto;background:var(--ink);
   color:#fff;font-size:14px;line-height:1.6;padding:11px 14px;border-radius:12px;text-align:center;
   cursor:pointer;opacity:0;transform:translateY(8px);transition:opacity .2s,transform .2s;
   pointer-events:none;z-index:20;box-shadow:0 4px 18px rgba(22,50,79,.18)}
@@ -92,3 +92,27 @@ html,body{margin:0;padding:0;background:var(--cream);color:var(--ink);
 .ln{font-weight:700;font-size:15.5px;margin:0 0 4px}
 .lf{font-size:15px;margin:0 0 2px;line-height:1.9;unicode-bidi:plaintext;text-align:right}
 .lc{font-size:11.5px;color:var(--muted);margin:8px 0 0}
+
+/* speak control: louder, still inside the card header */
+.card-top .say{font-size:12.5px;padding:5px 12px;border:1px solid #D9C48A;background:#FBF3DE;color:#7A5E14;border-radius:99px;font-weight:700}
+.card-top .say.on{background:#C7A032;color:#fff;border-color:#C7A032}
+/* floating lens */
+.lens{position:fixed;left:14px;bottom:18px;z-index:20;display:flex;align-items:center;gap:6px;
+  font:inherit;font-size:13px;font-weight:700;color:#fff;background:#16324F;border:none;
+  border-radius:99px;padding:9px 14px;box-shadow:0 4px 14px rgba(22,50,79,.28);
+  touch-action:none;cursor:grab;user-select:none}
+.lens.armed{background:#C7A032;color:#231a05;box-shadow:0 0 0 3px rgba(199,160,50,.35)}
+.lens.dragging{cursor:grabbing;opacity:.9}
+.card.lit{box-shadow:0 0 0 2px #C7A032}
+.fb.lens{display:block;background:#F3EEDF;color:#3A4A5A;border-right:3px solid #C7A032;border-radius:12px;padding:11px 13px}
+/* backup */
+.bk{margin:26px 0 0;padding:16px 15px;border:1px solid var(--line);border-radius:16px;background:#FFFCF3}
+.bk-h{margin:0 0 4px;font-weight:700;font-size:15px}
+.bk-p{margin:0 0 12px;color:var(--ink2);font-size:14px;line-height:1.7}
+.bk-row{display:flex;gap:8px;flex-wrap:wrap}
+.bk-b{font:inherit;font-size:14px;font-weight:700;padding:10px 14px;border-radius:12px;
+  border:1px solid var(--ink);background:var(--ink);color:#fff;cursor:pointer}
+.bk-b.ghost{background:#fff;color:var(--ink)}
+.bk-note,.bk-warn,.bk-ok{font-size:14px;margin:10px 0 8px;line-height:1.7}
+.bk-warn{color:var(--bad)}
+.bk-ok{color:var(--ok)}
