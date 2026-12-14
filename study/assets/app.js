@@ -77,20 +77,68 @@
     t._h = setTimeout(function () { t.classList.remove('show'); }, 12000);
   }
 
-  /* ---------- audio (on-device speech) ---------- */
-  var arabicVoice = null, voicesReady = false;
+  /* ---------- audio (on-device speech, nothing downloaded) ---------- */
+  var arabicVoice = null, voiceRetry = 0, speakingBtn = null;
 
   function pickVoice() {
-    if (!('speechSynthesis' in window)) return;
+    if (!('speechSynthesis' in window)) return null;
     var vs = window.speechSynthesis.getVoices() || [];
+    if (!vs.length) return null;
+    var eg = null, any = null;
     for (var i = 0; i < vs.length; i++) {
-      if ((vs[i].lang || '').toLowerCase().indexOf('ar') === 0) { arabicVoice = vs[i]; break; }
+      var l = (vs[i].lang || '').toLowerCase();
+      if (l.indexOf('ar') === 0) {
+        if (!any) any = vs[i];
+        if (l.indexOf('ar-eg') === 0 || l.indexOf('ar_eg') === 0) { eg = vs[i]; break; }
+      }
     }
-    voicesReady = vs.length > 0;
+    arabicVoice = eg || any || null;
+    return arabicVoice;
   }
   if ('speechSynthesis' in window) {
     pickVoice();
     window.speechSynthesis.onvoiceschanged = pickVoice;
+  }
+
+  /* numbers and operators the way a teacher says them out loud */
+  var AR_ONES = ['صفر','واحد','اتنين','تلاتة','أربعة','خمسة','ستة','سبعة','تمانية','تسعة','عشرة',
+    'حداشر','اتناشر','تلتاشر','أربعتاشر','خمستاشر','ستاشر','سبعتاشر','تمنتاشر','تسعتاشر'];
+  var AR_TENS = ['', '', 'عشرين','تلاتين','أربعين','خمسين','ستين','سبعين','تمانين','تسعين'];
+  var AR_HUND = ['','مية','ميتين','تلتمية','أربعمية','خمسمية','ستمية','سبعمية','تمنمية','تسعمية'];
+
+  function arUnder1000(n) {
+    var out = [], h = Math.floor(n / 100), r = n % 100;
+    if (h) out.push(AR_HUND[h]);
+    if (r) {
+      if (r < 20) out.push(AR_ONES[r]);
+      else {
+        var t = Math.floor(r / 10), o = r % 10;
+        out.push(o ? (AR_ONES[o] + ' و' + AR_TENS[t]) : AR_TENS[t]);
+      }
+    }
+    return out.join(' و');
+  }
+  function arScale(n, one, two, few, many) {
+    if (n === 1) return one;
+    if (n === 2) return two;
+    return arUnder1000(n) + ' ' + (n >= 3 && n <= 10 ? few : many);
+  }
+  function arInt(n) {
+    if (!n) return 'صفر';
+    var parts = [];
+    var mi = Math.floor(n / 1000000), th = Math.floor((n % 1000000) / 1000), rest = n % 1000;
+    if (mi) parts.push(arScale(mi, 'مليون', 'مليونين', 'ملايين', 'مليون'));
+    if (th) parts.push(arScale(th, 'ألف', 'ألفين', 'آلاف', 'ألف'));
+    if (rest) parts.push(arUnder1000(rest));
+    return parts.join(' و');
+  }
+  function arNum(str) {
+    var s = String(str).replace(/,/g, '');
+    if (!/^[0-9]+(\.[0-9]+)?$/.test(s)) return str;
+    var p = s.split('.');
+    var out = arInt(parseInt(p[0], 10));
+    if (p[1]) out += ' فاصلة ' + p[1].split('').map(function (d) { return AR_ONES[+d]; }).join(' ');
+    return out;
   }
 
   function speakable(card) {
@@ -112,39 +160,71 @@
     return parts.map(strip).filter(function (s) { return s; }).join('. ');
   }
 
-  function speakText(text, btn) {
-    if (!('speechSynthesis' in window)) {
-      toast('المتصفح ده مش بيدعم القراءة الصوتية');
-      return;
-    }
-    var synth = window.speechSynthesis;
-    if (btn && btn.dataset.playing === '1') {
-      synth.cancel();
-      btn.dataset.playing = '0';
-      btn.classList.remove('on');
-      return;
-    }
-    synth.cancel();
-    document.querySelectorAll('.say.on,.ai-say.on').forEach(function (b) { b.classList.remove('on'); b.dataset.playing = '0'; });
-    pickVoice();
-    if (!arabicVoice) {
-      toast('مفيش صوت عربي متسطّب على الجهاز. من إعدادات أندرويد: اللغة والإدخال ← تحويل النص لكلام ← نزّل العربية.');
-      return;
-    }
-    var u = new SpeechSynthesisUtterance(text);
-    u.voice = arabicVoice;
-    u.lang = arabicVoice.lang;
-    u.rate = 0.95;
-    if (btn) {
-      u.onend = function () { btn.dataset.playing = '0'; btn.classList.remove('on'); };
-      u.onerror = function () { btn.dataset.playing = '0'; btn.classList.remove('on'); };
-      btn.dataset.playing = '1';
-      btn.classList.add('on');
-    }
-    synth.speak(u);
+  /* the tutor's answer, read aloud like a person: numbers as words, operators as words */
+  function aiSpeakable(t) {
+    var s = String(t || '').replace(/`/g, ' ');
+    s = s.replace(/([0-9][0-9,]*(?:\.[0-9]+)?)\s*%/g, function (m, n) { return arNum(n) + ' في المية'; });
+    s = s.replace(/[0-9][0-9,]*(?:\.[0-9]+)?/g, function (m) { return arNum(m); });
+    s = s.replace(/÷/g, ' مقسوم على ').replace(/×/g, ' في ')
+         .replace(/[−–—]/g, ' ناقص ').replace(/=/g, ' يساوي ')
+         .replace(/\+/g, ' زائد ').replace(/%/g, ' في المية ')
+         .replace(/\//g, ' على ')
+         .replace(/[()\[\]]/g, ' ')
+         .replace(/\s+/g, ' ').trim();
+    return s;
   }
 
-  function speakCard(card, btn) { speakText(speakable(card), btn); }
+  function stopSpeech() {
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    if (speakingBtn) {
+      var b = speakingBtn;
+      speakingBtn = null;
+      b.dataset.playing = '0';
+      b.classList.remove('on');
+      if (b.classList.contains('ai-say')) b.textContent = '🔊 اسمع';
+    }
+  }
+
+  function speakText(text, btn, quiet) {
+    if (!text) return false;
+    if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) {
+      if (quiet) aiVoiceNote(); else toast('المتصفح ده مش بيدعم القراءة الصوتية');
+      return false;
+    }
+    if (btn && btn.dataset.playing === '1') { stopSpeech(); return false; }
+    stopSpeech();
+    var v = pickVoice();
+    if (!v) {
+      if (voiceRetry < 10) { voiceRetry++; setTimeout(function () { speakText(text, btn, quiet); }, 300); return true; }
+      if (quiet) aiVoiceNote();
+      else toast('مفيش صوت عربي متسطّب على الجهاز. من إعدادات أندرويد: اللغة والإدخال ← تحويل النص لكلام ← نزّل العربية.');
+      return false;
+    }
+    voiceRetry = 0;
+    var u = new SpeechSynthesisUtterance(text);
+    u.voice = v;
+    u.lang = v.lang;
+    u.rate = 0.95;
+    if (btn) {
+      var done = function () {
+        if (speakingBtn !== btn) return;
+        speakingBtn = null;
+        btn.dataset.playing = '0';
+        btn.classList.remove('on');
+        if (btn.classList.contains('ai-say')) btn.textContent = '🔊 اسمع';
+      };
+      u.onend = done;
+      u.onerror = done;
+      btn.dataset.playing = '1';
+      btn.classList.add('on');
+      if (btn.classList.contains('ai-say')) btn.textContent = '⏹ وقّف';
+      speakingBtn = btn;
+    }
+    window.speechSynthesis.speak(u);
+    return true;
+  }
+
+  function speakCard(card, btn) { speakText(speakable(card), btn, false); }
 
   /* ---------- AI tutor: explains the card he is on, grounded in that card ---------- */
   var AI_MODELS = ['gemini-flash-lite-latest', 'gemini-3.5-flash-lite'];
@@ -214,6 +294,7 @@
 '.ai-save{font:inherit;font-weight:700;font-size:14px;border:none;background:#16324F;color:#fff;border-radius:12px;padding:11px 15px;cursor:pointer}',
 '.ai-clear{font:inherit;font-size:14px;border:1px solid #E6DCC8;background:#fff;color:#4B5F72;border-radius:12px;padding:11px 15px;cursor:pointer}',
 '.ai-note{font-size:12.5px;color:#8C8676;line-height:1.8;margin:11px 0 0}',
+'.ai-say-warn{align-self:flex-end;font-size:12.5px;color:#7A6A3A;background:#FBF6E9;border:1px solid #EADFC2;border-radius:12px;padding:8px 11px;line-height:1.7;max-width:93%}',
 '.card-top .chip{max-width:40%;line-height:1.35}',
 '.card-top .say,.card-top .ai-b{white-space:nowrap;flex:0 0 auto;font-size:11.5px;padding:3px 9px}',
 '.card-top .ai-b{margin-right:0;background:#FBF0DC;border:1px solid #EADFC2;color:#8A6A12;border-radius:99px;font:inherit;font-size:12.5px;padding:4px 11px;cursor:pointer;font-weight:700}',
@@ -354,7 +435,7 @@
 
   function aiClearMsgs() { if (aiMsgs) aiMsgs.innerHTML = ''; }
 
-  function aiAnswerEl(g, text, bytes, cached) {
+  function aiAnswerEl(g, text, bytes, cached, auto) {
     var wrap = document.createElement('div');
     wrap.className = 'ai-a' + (g === 'outside' ? ' out' : '');
     var badge = document.createElement('div');
@@ -379,6 +460,7 @@
     wrap.appendChild(row);
     aiMsgs.appendChild(wrap);
     aiMsgs.scrollTop = aiMsgs.scrollHeight;
+    if (auto) speakText(aiSpeakable(text), say, true);
     return wrap;
   }
 
@@ -405,6 +487,13 @@
     aiMsgs.appendChild(el);
     aiMsgs.scrollTop = aiMsgs.scrollHeight;
     return el;
+  }
+
+  var aiVoiceWarned = false;
+  function aiVoiceNote() {
+    if (aiVoiceWarned || !aiMsgs) return;
+    aiVoiceWarned = true;
+    aiNoteEl('ai-say-warn', 'مفيش صوت عربي متسطّب على الموبايل، فاقرا الشرح هنا. لو عايز تسمعه: إعدادات أندرويد ← اللغة والإدخال ← تحويل النص إلى كلام ← نزّل العربية.');
   }
 
   function aiSetup(msg) {
@@ -484,6 +573,7 @@
 
   function aiClose() {
     if (!aiEl) return;
+    stopSpeech();
     aiEl.classList.remove('show');
     document.body.style.overflow = '';
     if (window.speechSynthesis) window.speechSynthesis.cancel();
@@ -503,7 +593,7 @@
       var hit = aiCacheGet(card);
       if (hit) {
         aiConv = [{ role: 'user', text: aiFirstPrompt(card) }, { role: 'model', text: hit.a }];
-        aiAnswerEl(hit.g, hit.a, 0, true);
+        aiAnswerEl(hit.g, hit.a, 0, true, true);
       } else {
         aiExplain();
       }
@@ -525,6 +615,7 @@
     if (!q || aiBusy) return;
     if (!aiKey()) { aiSetup(''); return; }
     if (!aiCard) return;
+    stopSpeech();
     aiQ.value = '';
     aiQ.style.height = 'auto';
     aiUserEl(q);
@@ -624,7 +715,7 @@
       }
       var ans = aiParse(raw);
       aiConv.push({ role: 'model', text: ans.a });
-      aiAnswerEl(ans.g, ans.a, sentBytes + recvBytes, false);
+      aiAnswerEl(ans.g, ans.a, sentBytes + recvBytes, false, true);
       if (aiConv.length === 2) aiCachePut(aiCard, ans.g, ans.a);
     }).catch(function () {
       if (thinking && thinking.parentNode) thinking.parentNode.removeChild(thinking);
