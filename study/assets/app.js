@@ -263,6 +263,7 @@
 '.ai-wrap.show{display:block}',
 '.ai-wrap .ai-back{position:absolute;inset:0;background:rgba(22,50,79,.42)}',
 '.ai-sheet{position:absolute;left:0;right:0;bottom:0;height:88vh;background:#FFFCF3;border-radius:20px 20px 0 0;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 -8px 30px rgba(22,50,79,.25)}',
+      '.ai-wrap.imgcard .ai-sheet{height:46vh}',
 '.ai-top{display:flex;align-items:center;gap:10px;padding:11px 13px;border-bottom:1px solid #E6DCC8;background:#FFFCF3}',
 '.ai-h{display:flex;flex-direction:column;min-width:0;flex:1}',
 '.ai-ttl{font-weight:700;font-size:15px;color:#16324F}',
@@ -790,6 +791,33 @@
     if (window.speechSynthesis) window.speechSynthesis.cancel();
   }
 
+  function aiRevealImg(card) {
+    if (!aiEl) return;
+    var el = document.querySelector('.card[data-id="' + card.id + '"]');
+    if (!el) return;
+    var img = el.querySelector('.drill-img img');
+    var sheet = aiEl.querySelector('.ai-sheet');
+    if (!img || !sheet) return;
+    var top = sheet.getBoundingClientRect().top;
+    var r = img.getBoundingClientRect();
+    var sc = el.parentElement;
+    while (sc && sc !== document.body) {
+      var st = getComputedStyle(sc);
+      if (/(auto|scroll)/.test(st.overflowY) && sc.scrollHeight > sc.clientHeight + 20) break;
+      sc = sc.parentElement;
+    }
+    var avail = top - 12;
+    if (r.height <= avail) {
+      var d1 = r.bottom - (top - 10);
+      if (d1 <= 0) return;
+      if (sc && sc !== document.body) sc.scrollTop += d1; else window.scrollBy(0, d1);
+    } else {
+      var cr = (sc && sc !== document.body) ? sc.getBoundingClientRect() : { top: 0 };
+      var d2 = r.top - cr.top - 10;
+      if (sc && sc !== document.body) sc.scrollTop += d2; else window.scrollBy(0, d2);
+    }
+  }
+
   function aiOpen(card) {
     ensureAI();
     if (aiCardId !== card.id) {
@@ -799,6 +827,12 @@
     aiEl.classList.add('show');
     document.body.style.overflow = 'hidden';
     aiSub.textContent = card.title;
+    if (card.drillImg && card.drillImg.src) {
+      aiEl.classList.add('imgcard');
+      setTimeout(function () { aiRevealImg(card); }, 80);
+    } else {
+      aiEl.classList.remove('imgcard');
+    }
     if (!aiKey()) { aiSetup(''); return; }
     if (!aiConv.length) {
       var hit = aiCacheGet(card);
@@ -1128,7 +1162,8 @@
       if (!AU.on || AU.card !== c || AU.phase !== 'explain') return;
       var script = (s && s.trim()) ? s : (a || '');
       var said = auTxt(a || script || '');
-      if (said) fb.innerHTML = fb.innerHTML + '<div class="au-tutor">' + said + '</div>';
+      /* one copy only: the spoken explanation replaces the card text block in the panel */
+      if (said) fb.innerHTML = '<div class="au-tutor">' + said + '</div>';
       auPad();
       var toQuestion = function () {
         if (AU.voiceOk) { auAsk(c); return; }
@@ -1210,14 +1245,23 @@
     });
   }
 
+  var AU_STATIC = {};
+
+  function auStaticUrl(key) {
+    var p = String(key || '').split('|');
+    if (p.length < 2 || !currentId) return '';
+    if (p[0] !== 'q' && p[0] !== 'e') return '';
+    return 'assets/audio/' + currentId + '/' + p[1] + (p[0] === 'q' ? '-q' : '') + '.mp3';
+  }
+
   function auSpeak(text, key, done) {
     stopTts();
     if (AU.audio) { try { AU.audio.pause(); } catch (e) {} AU.audio = null; }
     if (AU.url) { try { URL.revokeObjectURL(AU.url); } catch (e) {} AU.url = null; }
     AU.voiceOk = false;
-    var run = function (blob) {
+    var run = function (src) {
       if (!AU.on) return;
-      AU.url = URL.createObjectURL(blob);
+      AU.url = (typeof src === 'string') ? src : URL.createObjectURL(src);
       AU.audio = new Audio(AU.url);
       AU.audio.onplay = function () { AU.voiceOk = true; auGuy(true); };
       AU.audio.onended = function () { auGuy(false); if (done) done(); };
@@ -1226,6 +1270,7 @@
       var p = AU.audio.play();
       if (p && p.catch) p.catch(function () { auStatus('الصوت مش شغال دلوقتي'); if (done) done(); });
     };
+    var live = function () {
     idbGet('a', key).then(function (hit) {
       if (hit) { run(hit); return null; }
       if (!aiKey()) { if (done) done(); return null; }
@@ -1249,11 +1294,27 @@
         });
       }).then(run);
     }).catch(function () { auStatus('الصوت مش شغال دلوقتي'); if (done) done(); });
+    };
+
+    var st = auStaticUrl(key);
+    if (st && AU_STATIC[st] !== 'miss') {
+      if (AU_STATIC[st] === 'hit') { run(st); return; }
+      fetch(st, { method: 'HEAD' }).then(function (r) {
+        if (!r || !r.ok) throw new Error('miss');
+        AU_STATIC[st] = 'hit';
+        run(st);
+      }).catch(function () {
+        AU_STATIC[st] = 'miss';
+        live();
+      });
+      return;
+    }
+    live();
   }
 
   function auAnswer(k) {
     if (!AU.on || AU.busy || !AU.card) return;
-    if (AU.askAt && Date.now() - AU.askAt < 700) return;
+    if (k >= 0 && AU.askAt && Date.now() - AU.askAt < 700) return;
     var c = AU.card;
     AU.busy = true;
     var opts = document.querySelectorAll('#au-opts .au-opt');
@@ -1269,9 +1330,11 @@
     /* verdict + the card's own explanation are local: no key, no network, no quota */
     var fb = document.getElementById('au-fb');
     fb.style.display = 'block';
-    fb.className = 'au-fb show ' + (right ? 'ok' : 'bad');
-    fb.innerHTML = (right ? '<b>صح.</b> ' : '<b>مش صح.</b> ') + (c.q.why || '');
-    auStatus(right ? 'إجابة صح' : 'إجابة غلط');
+    var idk = (k < 0);
+    fb.className = 'au-fb show ' + (idk ? 'ok' : (right ? 'ok' : 'bad'));
+    fb.innerHTML = idk ? ('<b>مش عارف \u2014 دي الإجابة الصح.</b> ' + (c.q.why || ''))
+      : ((right ? '<b>صح.</b> ' : '<b>مش صح.</b> ') + (c.q.why || ''));
+    auStatus(idk ? 'مش عارف \u2014 دي الإجابة الصح' : (right ? 'إجابة صح' : 'إجابة غلط'));
     auPad();
     var bd = document.getElementById('au-body');
     if (bd) bd.scrollTop = bd.scrollHeight;
