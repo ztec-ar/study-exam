@@ -11,7 +11,7 @@
   "title": "المنشآت المتخصصة",
   "exam": "الثلاثاء 22 ديسمبر",
   "data": "data/monshaat.json",
-  "ready": false
+  "ready": true
  },
  {
   "id": "gov",
