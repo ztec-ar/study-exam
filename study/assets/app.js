@@ -1466,12 +1466,13 @@
   }
 
   function auFixAsk(c, k, done) {
+    if (!c.q.options || !c.q.options.length || c.q.correct == null) { done(null); return; }
     var chosen = 'رقم ' + (k + 1) + ': ' + auTxt(c.q.options[k]);
     var right = 'رقم ' + (c.q.correct + 1) + ': ' + auTxt(c.q.options[c.q.correct]);
     var body = JSON.stringify({
       systemInstruction: { parts: [{ text: AU_FIX_SYS }] },
       contents: [{ parts: [{ text: 'الكارت:\n' + aiCardCtx(c) + '\n\nالسؤال: ' + auTxt(c.q.text) +
-        '\nالاختيارات: ' + c.q.options.map(function (o, i) { return (i + 1) + ') ' + auTxt(o); }).join(' | ') +
+        '\nالاختيارات: ' + (c.q.options || []).map(function (o, i) { return (i + 1) + ') ' + auTxt(o); }).join(' | ') +
         '\nهو اختار: ' + chosen + '\nالصح: ' + right +
         '\nالشرح من الكارت: ' + (c.q.why || '') }] }],
       generationConfig: {
@@ -1924,10 +1925,10 @@
     var body = JSON.stringify({
       systemInstruction: { parts: [{ text: AU_SYS }] },
       contents: [{ parts: [{ text: 'الكارت:\n' + aiCardCtx(c) + '\n\nالسؤال: ' + auTxt(c.q.text) +
-        '\nالاختيارات: ' + c.q.options.map(function (o, i) { return (i + 1) + ') ' + auTxt(o); }).join(' | ') +
+        '\nالاختيارات: ' + (c.q.options || []).map(function (o, i) { return (i + 1) + ') ' + auTxt(o); }).join(' | ') +
         '\nهو اختار: ' + chosen +
         (k < 0 ? '\nملاحظة مهمة: الطالب مقالش أي اختيار، هو بس قال «مش عارف». ممنوع تقول له «انت اخترت» أو تنسب له اختيار. اشرحله ليه الإجابة الصح هي دي في سطرين.' : '') +
-        '\nالصح: رقم ' + (c.q.correct + 1) + ': ' + auTxt(c.q.options[c.q.correct]) +
+        '\nالصح: رقم ' + ((c.q.correct == null ? 0 : c.q.correct) + 1) + ': ' + auTxt((c.q.options || [])[c.q.correct] || '') +
         '\nالشرح من الكارت: ' + (c.q.why || '') }] }],
       generationConfig: {
         temperature: 0.4, maxOutputTokens: 400,
@@ -1986,7 +1987,7 @@
       var s = map[c.sec];
       if (!s) { s = map[c.sec] = { sec: c.sec, seen: 0, wrong: 0, ids: [] }; order.push(s); }
       s.seen++;
-      if (state.answered[c.id] !== c.q.correct) { s.wrong++; s.ids.push(c.id); }
+      if (c.q.correct != null && state.answered[c.id] !== c.q.correct) { s.wrong++; s.ids.push(c.id); }
     });
     return order.filter(function (s) { return s.wrong > 0; }).sort(function (a, b) {
       return (b.wrong - a.wrong) || (b.wrong / b.seen - a.wrong / a.seen);
@@ -2191,6 +2192,7 @@
       d.cards.forEach(function (c) {
         if (c.sec !== sec) return;
         if (c.drillImg) return;
+        if (c.q.correct == null || !c.q.options || !c.q.options.length) return;
         if (state.answered[c.id] !== undefined && state.answered[c.id] !== c.q.correct) wrong.push(c);
         else rest.push(c);
       });
@@ -2480,6 +2482,13 @@
       c.drill.lines.map(function (l) { return '<li>' + l + '</li>'; }).join('') + '</ul></div>';
   }
 
+  function solBlock(c) {
+    if (!c.q.steps || !c.q.steps.length) return '';
+    return '<button class="opt sol-b" data-id="' + c.id + '" type="button">شوف الحل</button>' +
+      '<ol class="sol" id="sol-' + c.id + '" style="display:none;margin:0;padding:0 20px 0 0;line-height:1.9;font-size:15px">' +
+      c.q.steps.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ol>';
+  }
+
   function cardEl(c) {
     var el = document.createElement('section');
     el.className = 'card';
@@ -2490,13 +2499,13 @@
       '<button class="say" data-id="' + c.id + '" aria-label="اسمع الكارت">🔊 اسمع الشرح</button></div>' +
       '<h2>' + c.title + '</h2>' +
       c.body.map(function (p) { return '<p>' + p + '</p>'; }).join('') +
-      '<div class="ex"><div class="ex-h">' + c.example.title + '</div><ul>' +
-      c.example.lines.map(function (l) { return '<li>' + l + '</li>'; }).join('') + '</ul></div>' +
+      (c.example && c.example.lines ? '<div class="ex"><div class="ex-h">' + (c.example.title || '') + '</div><ul>' +
+      c.example.lines.map(function (l) { return '<li>' + l + '</li>'; }).join('') + '</ul></div>' : '') +
       lawBlock(c.law) +
       '<div class="q"><div class="q-h">سؤال سريع</div>' + drillBlock(c) + '<div class="q-t">' + c.q.text + '</div>' +
-      c.q.options.map(function (o, k) {
+      ((c.q.options && c.q.options.length) ? c.q.options.map(function (o, k) {
         return '<button class="opt" data-id="' + c.id + '" data-k="' + k + '">' + o + '</button>';
-      }).join('') +
+      }).join('') : solBlock(c)) +
       '<p class="fb" id="fb-' + c.id + '"></p></div>';
     if (state.answered[c.id] !== undefined) paintAnswer(c, state.answered[c.id], el);
     return el;
@@ -2508,6 +2517,14 @@
     var fb = document.getElementById('fb-' + c.id);
     var opts = card.querySelectorAll('.opt');
     opts.forEach(function (b) { b.disabled = true; });
+    if (c.q.correct == null) {
+      var sol = document.getElementById('sol-' + c.id);
+      if (sol) sol.style.display = '';
+      var sb = card.querySelector('.sol-b');
+      if (sb) sb.style.display = 'none';
+      if (fb) { fb.className = 'fb show ok'; fb.innerHTML = '<b>الحل:</b> ' + (c.q.why || ''); }
+      return;
+    }
     var right = (k === c.q.correct);
     if (opts[k]) opts[k].classList.add(right ? 'ok' : 'bad');
     if (!right && opts[c.q.correct]) opts[c.q.correct].classList.add('ok');
@@ -2524,7 +2541,7 @@
     if (!c) return;
     paintAnswer(c, k);
     state.answered[cid] = k;
-    histNote(cid, k, c.q.correct);
+    if (c.q.correct != null) histNote(cid, k, c.q.correct);
     save();
     paint();
   }
@@ -2571,8 +2588,10 @@
           if (card) speakCard(card, s);
           return;
         }
+        var sb = e.target.closest('.sol-b');
+        if (sb) { answer(sb.dataset.id, -1); return; }
         var b = e.target.closest('.opt');
-        if (b && !b.disabled) answer(b.dataset.id, +b.dataset.k);
+        if (b && !b.disabled && b.dataset.k !== undefined) answer(b.dataset.id, +b.dataset.k);
       });
       window.onscroll = function () {
         var cards = feed.querySelectorAll('.card');
