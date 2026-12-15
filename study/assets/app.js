@@ -154,8 +154,8 @@
         .replace(/\s+/g, ' ')
         .trim();
     };
-    var parts = [card.title].concat(card.body, [card.example.title], card.example.lines,
-      ['سؤال', card.q.text], card.q.options);
+    var parts = [card.title].concat(card.body || [], card.example ? [card.example.title].concat(card.example.lines || []) : [],
+      ['سؤال', card.q.text], card.q.options || []);
     if (card.law) parts.push('القانون', card.law.name || '', card.law.formula || '');
     return parts.map(strip).filter(function (s) { return s; }).join('. ');
   }
