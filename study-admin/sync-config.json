@@ -1,0 +1,6 @@
+{
+ "endpoint": "",
+ "token": "",
+ "adminToken": "",
+ "note": "Firebase Realtime Database URL, e.g. https://YOUR-PROJECT-default-rtdb.firebaseio.com . Leave endpoint empty to keep the site fully offline."
+}
