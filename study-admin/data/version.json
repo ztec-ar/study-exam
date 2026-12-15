@@ -1,7 +1,9 @@
 {
- "build": "ab8b5b29e2",
+ "build": "42a76cc3cc",
  "files": {
   "public-relations": "00cfc0386b",
-  "subjects": "23942a4375"
+  "subjects": "2e71ef5fdb",
+  "public-finance": "325d8cdf9e",
+  "auditing": "d6d64c5f44"
  }
 }
