@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#F7F2E6">
+<meta name="robots" content="noindex,nofollow">
+<title>متابعة التقدم</title>
+<link rel="stylesheet" href="../assets/style.css?v=TAB1">
+<style>
+body{background:#F7F2E6;color:#16324F;font-family:Tajawal,system-ui,sans-serif;margin:0;padding:18px 14px 40px}
+h1{font-size:20px;margin:0 0 4px}
+p.sub{color:#8C8676;font-size:13px;margin:0 0 16px}
+table{width:100%;border-collapse:collapse;background:#fff;border:1px solid #E6DCC8;border-radius:14px;overflow:hidden;font-size:13px}
+th,td{padding:9px 8px;text-align:right;border-bottom:1px solid #F0E7D3;white-space:nowrap}
+th{background:#FBF0DC;font-weight:700;font-size:12px;color:#74590e}
+tr:last-child td{border-bottom:0}
+.bar{height:7px;border-radius:99px;background:#F0E7D3;overflow:hidden;min-width:70px}
+.bar>i{display:block;height:100%;background:#16324F}
+.empty{background:#fff;border:1px solid #E6DCC8;border-radius:14px;padding:16px;font-size:13.5px;line-height:1.7}
+code{background:#FBF0DC;padding:1px 5px;border-radius:6px;font-size:12px;direction:ltr;display:inline-block}
+.mono{direction:ltr;font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+<h1>متابعة التقدم</h1>
+<p class="sub">علاقات عامة · الدرس الأول</p>
+<div id="out" class="empty">بحمّل…</div>
+<script>
+(function(){
+  var TOTAL = 47;
+  var out = document.getElementById('out');
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]}) }
+  function ago(ts){
+    if(!ts) return '—';
+    var m = Math.round((Date.now()-ts)/60000);
+    if(m < 1) return 'دلوقتي';
+    if(m < 60) return 'من ' + m + ' دقيقة';
+    var h = Math.round(m/60); if(h < 24) return 'من ' + h + ' ساعة';
+    return 'من ' + Math.round(h/24) + ' يوم';
+  }
+  fetch('../sync-config.json',{cache:'no-store'}).then(function(r){return r.json()}).then(function(cfg){
+    var base = String(cfg.endpoint||'').replace(/\/+$/,'');
+    if(!base){
+      out.innerHTML = 'مفيش داتابيز متوصلة لسه.<br><br>افتح <code>sync-config.json</code> وحط رابط Firebase في <code>endpoint</code>، وبعد كده الصفحة دي هتعرض تقدم الطلبة.';
+      return;
+    }
+    var auth = cfg.adminToken ? ('?auth='+encodeURIComponent(cfg.adminToken)) : '';
+    return fetch(base + '/students.json' + auth, {cache:'no-store'}).then(function(r){
+      if(!r.ok) throw new Error('HTTP '+r.status);
+      return r.json();
+    }).then(function(data){
+      var rows = Object.keys(data||{}).map(function(k){ var s=data[k]||{}; s.id = s.id || k; return s; });
+      if(!rows.length){ out.innerHTML='مفيش تقدم مسجّل لحد الآن.'; return; }
+      rows.sort(function(a,b){ return (b.lastActive||0)-(a.lastActive||0) });
+      var html = '<table><thead><tr><th>الطالب</th><th>خلّص</th><th>الدرجة</th><th>آخر نشاط</th><th>التقدم</th></tr></thead><tbody>';
+      rows.forEach(function(s){
+        var done = s.done||0, right = s.right||0, pct = Math.round(done/TOTAL*100);
+        var score = done ? Math.round(right/done*100)+'%' : '—';
+        html += '<tr><td class="mono">'+esc(String(s.id).slice(0,12))+'</td><td>'+done+' / '+TOTAL+'</td><td>'+score+'</td><td>'+ago(s.lastActive)+'</td>'+
+                '<td><div class="bar"><i style="width:'+pct+'%"></i></div></td></tr>';
+      });
+      html += '</tbody></table>';
+      out.outerHTML = html;
+    });
+  }).catch(function(e){
+    out.innerHTML = 'مش قادر أقرا البيانات: ' + esc(e.message);
+  });
+})();
+</script>
+</body>
+</html>
