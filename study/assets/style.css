@@ -116,3 +116,8 @@ html,body{margin:0;padding:0;background:var(--cream);color:var(--ink);
 .bk-note,.bk-warn,.bk-ok{font-size:14px;margin:10px 0 8px;line-height:1.7}
 .bk-warn{color:var(--bad)}
 .bk-ok{color:var(--ok)}
+
+/* Keep the fixed right-side question tab out of the study column on narrow screens. */
+@media (max-width: 800px) {
+  .wrap { padding-right: 44px; }
+}
