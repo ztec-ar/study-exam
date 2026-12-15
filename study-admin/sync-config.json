@@ -1,5 +1,5 @@
 {
- "endpoint": "",
+ "endpoint": "https://study-progress-ccc45-default-rtdb.europe-west1.firebasedatabase.app",
  "token": "",
  "adminToken": "",
  "note": "Firebase Realtime Database URL, e.g. https://YOUR-PROJECT-default-rtdb.firebaseio.com . Leave endpoint empty to keep the site fully offline."
