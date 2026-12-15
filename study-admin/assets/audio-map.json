@@ -49,5 +49,46 @@
    "public-relations-46": "116-public-relations-46.mp3",
    "public-relations-47": "117-public-relations-47.mp3"
   }
+ },
+ "public-finance": {
+  "cards": {
+   "public-finance-01": "13-public-finance-01.mp3",
+   "public-finance-02": "14-public-finance-02.mp3",
+   "public-finance-03": "21-public-finance-03.mp3",
+   "public-finance-04": "22-public-finance-04.mp3",
+   "public-finance-05": "23-public-finance-05.mp3",
+   "public-finance-06": "24-public-finance-06.mp3",
+   "public-finance-07": "25-public-finance-07.mp3",
+   "public-finance-08": "26-public-finance-08.mp3",
+   "public-finance-09": "27-public-finance-09.mp3",
+   "public-finance-10": "28-public-finance-10.mp3",
+   "public-finance-11": "29-public-finance-11.mp3",
+   "public-finance-12": "30-public-finance-12.mp3",
+   "public-finance-13": "31-public-finance-13.mp3",
+   "public-finance-14": "32-public-finance-14.mp3",
+   "public-finance-15": "33-public-finance-15.mp3",
+   "public-finance-16": "34-public-finance-16.mp3",
+   "public-finance-17": "35-public-finance-17.mp3"
+  }
+ },
+ "auditing": {
+  "cards": {
+   "auditing-01": "36-auditing-01.mp3",
+   "auditing-02": "37-auditing-02.mp3",
+   "auditing-03": "38-auditing-03.mp3",
+   "auditing-04": "39-auditing-04.mp3",
+   "auditing-05": "40-auditing-05.mp3",
+   "auditing-06": "41-auditing-06.mp3",
+   "auditing-07": "42-auditing-07.mp3",
+   "auditing-08": "43-auditing-08.mp3",
+   "auditing-09": "44-auditing-09.mp3",
+   "auditing-10": "45-auditing-10.mp3",
+   "auditing-11": "46-auditing-11.mp3",
+   "auditing-12": "47-auditing-12.mp3",
+   "auditing-13": "48-auditing-13.mp3",
+   "auditing-14": "49-auditing-14.mp3",
+   "auditing-15": "50-auditing-15.mp3",
+   "auditing-16": "51-auditing-16.mp3"
+  }
  }
 }
