@@ -281,6 +281,7 @@
 '.ai-kb{font-size:11px;color:#8C8676;margin-right:auto;font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate}',
 '.ai-msgs .f{white-space:normal}',
 '.ai-think{align-self:flex-end;font-size:14px;color:#8C8676;padding:8px 12px;border:1px dashed #E6DCC8;border-radius:14px}',
+'.ai-retry{font:inherit;font-size:12.5px;font-weight:700;border:1px solid #E5C8C0;background:#fff;color:#8C3A2B;border-radius:99px;padding:4px 12px;margin:8px 0 0;cursor:pointer;display:inline-block}',
 '.ai-err{align-self:flex-end;background:#F8EDEA;border:1px solid #E5C8C0;color:#8C3A2B;border-radius:14px;padding:10px 12px;font-size:14.5px;max-width:93%;line-height:1.8}',
 '.ai-in{display:flex;gap:8px;padding:9px 12px;border-top:1px solid #E6DCC8;background:#FFFCF3;align-items:flex-end}',
 '.ai-in textarea{flex:1;font:inherit;font-size:15px;padding:9px 12px;border:1px solid #E6DCC8;border-radius:14px;resize:none;max-height:110px;background:#fff;color:#16324F;line-height:1.6}',
@@ -464,7 +465,10 @@
     say.className = 'ai-say';
     say.type = 'button';
     say.textContent = '🔊 اسمع';
-    say.onclick = function () { speakText(aiSpeakable(text), say); };
+    say.onclick = function () {
+      if (aiKey()) { aiSpeakScript(card || aiCard, script || text, say); return; }
+      speakText(aiSpeakable(text), say);
+    };
     row.appendChild(say);
     var kb = document.createElement('span');
     kb.className = 'ai-kb';
@@ -501,6 +505,26 @@
     el.textContent = text;
     aiMsgs.appendChild(el);
     aiMsgs.scrollTop = aiMsgs.scrollHeight;
+    return el;
+  }
+
+  function aiErrEl(text, retryText) {
+    var el = aiNoteEl('ai-err', text);
+    if (!retryText) return el;
+    var b = document.createElement('button');
+    b.className = 'ai-retry';
+    b.type = 'button';
+    b.textContent = 'جرب تاني';
+    b.onclick = function () {
+      if (b.disabled) return;
+      b.disabled = true;
+      if (!aiConv.length || aiConv[aiConv.length - 1].role !== 'user') {
+        aiConv.push({ role: 'user', text: retryText });
+      }
+      if (el.parentNode) el.parentNode.removeChild(el);
+      aiRun('بيفكر…');
+    };
+    el.appendChild(b);
     return el;
   }
 
@@ -843,7 +867,7 @@
       var hit = aiCacheGet(card);
       if (hit) {
         aiConv = [{ role: 'user', text: aiFirstPrompt(card) }, { role: 'model', text: hit.a }];
-        aiAnswerEl(hit.g, hit.a, 0, true, true, hit.s || hit.a, card);
+        aiAnswerEl(hit.g, hit.a, 0, true, false, hit.s || hit.a, card);
       } else {
         aiExplain();
       }
@@ -948,12 +972,13 @@
     var msgs = aiConv.length > 3 ? [aiConv[0]].concat(aiConv.slice(-2)) : aiConv.slice();
     var body = aiBody(msgs);
     var sentBytes = aiByteLen(body);
+    var userText = (aiConv.length && aiConv[aiConv.length - 1].role === 'user') ? aiConv[aiConv.length - 1].text : '';
 
     aiCall(body, 0).then(function (res) {
       var recvBytes = aiByteLen(res.text);
       if (!res.ok) {
         if (thinking && thinking.parentNode) thinking.parentNode.removeChild(thinking);
-        aiNoteEl('ai-err', aiErrText(res.status, res.text));
+        aiErrEl(aiErrText(res.status, res.text), userText);
         if (aiConv.length && aiConv[aiConv.length - 1].role === 'user') aiConv.pop();
         return;
       }
@@ -970,11 +995,11 @@
       }
       var ans = aiParse(raw);
       aiConv.push({ role: 'model', text: ans.a });
-      aiAnswerEl(ans.g, ans.a, sentBytes + recvBytes, false, true, ans.s || ans.a, aiCard);
+      aiAnswerEl(ans.g, ans.a, sentBytes + recvBytes, false, false, ans.s || ans.a, aiCard);
       if (aiConv.length === 2) aiCachePut(aiCard, ans.g, ans.a, ans.s);
     }).catch(function () {
       if (thinking && thinking.parentNode) thinking.parentNode.removeChild(thinking);
-      aiNoteEl('ai-err', 'مفيش نت، أو السيرفر مش راد. اتأكد من الاتصال وجرب تاني.');
+      aiErrEl('مفيش نت، أو السيرفر مش راد. اتأكد من الاتصال وجرب تاني.', userText);
       if (aiConv.length && aiConv[aiConv.length - 1].role === 'user') aiConv.pop();
     }).then(function () {
       aiBusy = false;
