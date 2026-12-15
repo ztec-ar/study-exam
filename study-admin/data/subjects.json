@@ -5,5 +5,19 @@
   "exam": "الدرس الأول",
   "data": "data/public-relations.json",
   "ready": true
+ },
+ {
+  "id": "public-finance",
+  "title": "مالية عامة",
+  "exam": "الدرس الأول",
+  "data": "data/public-finance.json",
+  "ready": true
+ },
+ {
+  "id": "auditing",
+  "title": "مراجعة",
+  "exam": "الدرس الأول",
+  "data": "data/auditing.json",
+  "ready": true
  }
 ]
