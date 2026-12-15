@@ -445,6 +445,24 @@
           "src": "195-cost-188.mp3"
         }
       }
+    },
+    "cost-exams": {
+      "cards": {
+        "cost-exams-2019c-00": "5-cost-exams-2019c-00.mp3",
+        "cost-exams-m2-00": "6-cost-exams-m2-00.mp3",
+        "cost-exams-m2f-00": "7-cost-exams-m2f-00.mp3",
+        "cost-exams-m2f-52": "8-cost-exams-m2f-52.mp3",
+        "cost-exams-m2f-53": "9-cost-exams-m2f-53.mp3",
+        "cost-exams-m2f-54": "10-cost-exams-m2f-54.mp3",
+        "cost-exams-m2f-55": "11-cost-exams-m2f-55.mp3",
+        "cost-exams-m2f-56": "12-cost-exams-m2f-56.mp3",
+        "cost-exams-m2f-57": "13-cost-exams-m2f-57.mp3",
+        "cost-exams-m2w-00": "14-cost-exams-m2w-00.mp3",
+        "cost-exams-m2x-00": "15-cost-exams-m2x-00.mp3",
+        "cost-exams-m3-08": "16-cost-exams-m3-08.mp3",
+        "cost-exams-m3-36": "17-cost-exams-m3-36.mp3",
+        "cost-exams-m3tf-00": "18-cost-exams-m3tf-00.mp3"
+      }
     }
   }
 }
