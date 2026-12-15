@@ -7,6 +7,13 @@
   "ready": true
  },
  {
+  "id": "cost-exams",
+  "title": "امتحانات التكاليف السابقة",
+  "exam": "امتحانات سابقة",
+  "data": "data/cost-exams.json",
+  "ready": true
+ },
+ {
   "id": "monshaat",
   "title": "المنشآت المتخصصة",
   "exam": "الثلاثاء 22 ديسمبر",
