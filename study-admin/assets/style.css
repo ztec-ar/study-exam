@@ -121,27 +121,3 @@ html,body{margin:0;padding:0;background:var(--cream);color:var(--ink);
 @media (max-width: 800px) {
   .wrap { padding-right: 44px; }
 }
-/* Administration scaffold: keep the study feed skin, with no account or external service. */
-html{scroll-padding-top:84px}
-.card{scroll-margin-top:88px;min-width:0}
-.card-top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
-.card-top .chip{margin:0;max-width:100%}
-.card :is(.ex,.law,.q,.fb){overflow-wrap:anywhere}
-.card .f{max-width:100%;white-space:normal}
-.card .drill-img img{display:block;width:100%;height:auto}
-.q[aria-current=true]{outline:2px solid #a88731;outline-offset:5px;border-radius:4px}
-.card .au-hl{box-shadow:inset -3px 0 var(--gold)}
-.feed-status{min-height:1.3em;color:var(--ink2);font-size:13px;margin:6px 0 0}
-.adm-controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.adm-controls a,.adm-controls button,.card-top button{font:inherit;font-size:14px;font-weight:700;color:#755b14;background:#fcf5df;border:1px solid #d6bd76;border-radius:18px;padding:5px 12px;line-height:1.4;cursor:pointer}
-.adm-controls button[hidden],.card-top button[hidden]{display:none}
-.adm-empty{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px;margin:24px auto;text-align:right;color:var(--ink2)}
-.adm-empty h2{font-size:20px;margin:0 0 6px;color:var(--ink)}
-.adm-empty p{margin:0}
-.adm-home-kicker{font-size:14px;color:#765d1b;font-weight:700;letter-spacing:.02em;margin:20px 0 4px}
-.adm-home h1{margin:0 0 7px}
-.adm-home .sub{margin-bottom:16px}
-@media (max-width:800px){body.adm-feed .wrap{padding-right:44px} .bar{padding-inline:14px} .adm-controls button{padding:4px 9px}}
-.au-next{position:fixed;inset-inline-start:0;top:50%;transform:translateY(-50%);z-index:10;max-width:76px;padding:10px 12px;font:inherit;font-weight:700;color:#74590e;background:#faf0d7;border:1px solid #ddc888;border-radius:16px 0 0 16px;cursor:pointer}
-.au-next[hidden]{display:none}
-@media (max-width:800px){.au-next{width:auto;padding:9px 9px;font-size:11px;line-height:1.2;white-space:nowrap;overflow-wrap:normal}}
