@@ -1,6 +1,9 @@
 [
-  {
-    "id": "public-relations",
-    "title": "علاقات عامة"
-  }
+ {
+  "id": "public-relations",
+  "title": "علاقات عامة",
+  "exam": "الدرس الأول",
+  "data": "data/public-relations.json",
+  "ready": true
+ }
 ]
