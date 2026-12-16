@@ -2461,6 +2461,10 @@
   /* ---------- home ---------- */
   function renderHome() {
     var rows = subjects.map(function (s) {
+      if (s.href) {
+        return '<a class="srow" href="' + s.href + '"><p class="t">' + s.title + '</p>' +
+               '<p class="m">' + s.exam + '</p></a>';
+      }
       if (!s.ready) {
         return '<div class="srow soon"><p class="t">' + s.title + '</p>' +
                '<p class="m">' + s.exam + ' · لسه</p></div>';
@@ -2481,7 +2485,7 @@
       '<input type="file" id="bk-file" accept=".json,application/json" hidden>' +
       '<div id="bk-box"></div></div></div>';
     wireBackup();
-    subjects.filter(function (s) { return s.ready; }).forEach(function (s) {
+    subjects.filter(function (s) { return s.ready && !s.href; }).forEach(function (s) {
       getSubject(s.id).then(function (d) {
         var a = answeredCount(d), n = d.cards.length;
         var el = app.querySelector('[data-id="' + s.id + '"]');
@@ -2597,6 +2601,7 @@
         '<button class="auto-b" id="auto-b" type="button">▶ أوتو</button>' +
         '<a class="laws-link" href="#/' + id + '/weak">نقاط ضعفي</a>' +
         '<a class="laws-link" href="#/' + id + '/laws">القوانين</a>' +
+        (d.links || []).map(function (l) { return '<a class="laws-link" href="' + l.href + '">' + l.label + '</a>'; }).join('') +
         '</div><div class="track"><div class="fill" id="fill"></div></div></div>' +
         '<div class="wrap" id="feed"></div>' +
         '<div class="wrap" style="padding-top:0"><p class="foot">' +
