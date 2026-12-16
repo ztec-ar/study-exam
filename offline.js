@@ -107,7 +107,7 @@
           running = false; stop.style.display = 'none';
           var secs = Math.round((Date.now() - started) / 1000);
           if (got >= list.length) done('خلص في ' + secs + ' ثانية · ' + fmt(bytes / 1048576));
-          else { btn.style.display = 'inline-block'; btn.textContent = 'كمّل التنزيل'; prog.textContent = 'وقف عند ' + got + ' من ' + list.length + ' — المحفوظ مش بيضيع'; }
+          else { btn.style.display = 'inline-block'; btn.textContent = 'كمّل التنزيل'; prog.textContent = 'وقف عند ' + got + ' من ' + list.length + ' — تقدر تكمّل بعدين'; }
         })();
       };
       stop.onclick = function () { if (aborter) aborter.abort(); };
