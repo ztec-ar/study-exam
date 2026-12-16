@@ -15,8 +15,8 @@ table{width:100%;border-collapse:collapse;background:#fff;border:1px solid #E6DC
 th,td{padding:9px 8px;text-align:right;border-bottom:1px solid #F0E7D3;white-space:nowrap}
 th{background:#FBF0DC;font-weight:700;font-size:12px;color:#74590e}
 tr:last-child td{border-bottom:0}
-.bar{height:7px;border-radius:99px;background:#F0E7D3;overflow:hidden;min-width:70px}
-.bar>i{display:block;height:100%;background:#16324F}
+.pbar{height:7px;border-radius:99px;background:#F0E7D3;overflow:hidden;min-width:70px}
+.pbar>i{display:block;height:7px;background:#16324F}
 .empty{background:#fff;border:1px solid #E6DCC8;border-radius:14px;padding:16px;font-size:13.5px;line-height:1.7}
 code{background:#FBF0DC;padding:1px 5px;border-radius:6px;font-size:12px;direction:ltr;display:inline-block}
 .mono{direction:ltr;font-variant-numeric:tabular-nums}
@@ -59,7 +59,7 @@ code{background:#FBF0DC;padding:1px 5px;border-radius:6px;font-size:12px;directi
         var score = done ? Math.round(right/done*100)+'%' : '—';
         var who = s.student ? esc(String(s.student)) : '—';
         html += '<tr><td class="mono">'+who+'</td><td class="mono">'+esc(String(s.id).slice(0,12))+'</td><td>'+done+' / '+TOTAL+'</td><td>'+score+'</td><td>'+ago(s.lastActive)+'</td>'+
-                '<td><div class="bar"><i style="width:'+pct+'%"></i></div></td></tr>';
+                '<td><div class="pbar"><i style="width:'+pct+'%"></i></div></td></tr>';
       });
       html += '</tbody></table>';
       out.outerHTML = html;
