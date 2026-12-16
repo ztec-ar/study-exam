@@ -98,7 +98,6 @@
               if (res && res.ok) {
                 var buf = await res.clone().arrayBuffer();
                 bytes += buf.byteLength;
-                await rt.put(rel, new Response(buf, {headers: {'Content-Type': res.headers.get('Content-Type') || 'audio/mpeg'}}));
                 got++;
               }
             } catch (e) { break; }

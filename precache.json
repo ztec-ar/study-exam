@@ -1,5 +1,5 @@
 {
- "version": "5e40f03ed7",
+ "version": "d723fda6fe",
  "core": [
   "booklets/cost-booklet-1/audio/p001.ogg",
   "booklets/cost-booklet-1/audio/p002.ogg",
@@ -429,6 +429,6 @@
   "study/assets/audio/cost/98-cost-138.mp3",
   "study/assets/audio/cost/99-cost-139.mp3"
  ],
- "core_bytes": 26984848,
+ "core_bytes": 26989820,
  "lazy_bytes": 74065539
 }
