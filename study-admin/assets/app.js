@@ -176,6 +176,7 @@
 
   function stopSpeech() {
     if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    stopClip();
     if (speakingBtn) {
       var b = speakingBtn;
       speakingBtn = null;
@@ -183,6 +184,52 @@
       b.classList.remove('on');
       if (b.classList.contains('ai-say')) b.textContent = '🔊 اسمع';
     }
+  }
+
+  /* a card that has a recorded clip in audio-map.json: play the clip, same button states */
+  var CLIP = { audio: null, btn: null };
+
+  function stopClip() {
+    var a = CLIP.audio, b = CLIP.btn;
+    CLIP.audio = null; CLIP.btn = null;
+    if (a) { try { a.pause(); } catch (e) {} }
+    if (b) {
+      b.dataset.playing = '0';
+      b.classList.remove('on');
+      if (speakingBtn === b) speakingBtn = null;
+    }
+  }
+
+  function speakClip(src, btn, fallback) {
+    stopSpeech();
+    stopClip();
+    var a = new Audio(src);
+    var clear = function () {
+      CLIP.audio = null; CLIP.btn = null;
+      if (btn) { btn.dataset.playing = '0'; btn.classList.remove('on'); }
+      if (speakingBtn === btn) speakingBtn = null;
+    };
+    var done = function () {
+      if (CLIP.audio !== a) return;
+      clear();
+    };
+    /* a clip that will not load must not leave the button dead: read the card like before */
+    var failed = function () {
+      if (CLIP.audio !== a) return;
+      clear();
+      if (fallback) fallback();
+    };
+    CLIP.audio = a; CLIP.btn = btn || null;
+    a.onended = done;
+    a.onerror = failed;
+    if (btn) {
+      btn.dataset.playing = '1';
+      btn.classList.add('on');
+      speakingBtn = btn;
+    }
+    var p = a.play();
+    if (p && p.catch) p.catch(failed);
+    return true;
   }
 
   function speakText(text, btn, quiet) {
@@ -224,7 +271,16 @@
     return true;
   }
 
-  function speakCard(card, btn) { speakText(speakable(card), btn, false); }
+  function speakCard(card, btn) {
+    if (btn && btn.dataset.playing === '1') { stopSpeech(); return; }
+    var voice = function () { speakText(speakable(card), btn, false); };
+    auMapLoad(function () {
+      var src = '';
+      try { src = auMapSrc(card.id); } catch (e) { src = ''; }
+      if (src) { speakClip(src, btn, voice); return; }
+      voice();
+    });
+  }
 
   /* ---------- AI tutor: explains the card he is on, grounded in that card ---------- */
   var AI_MODELS = ['gemini-flash-lite-latest', 'gemini-3.5-flash-lite'];
