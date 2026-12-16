@@ -5,6 +5,7 @@
   var KEY = 'study-admin-v1';            /* his app's storage key, read only */
   var SYNC_KEY = 'study-admin-sync-v1';  /* our timestamps and seen marks */
   var ID_KEY = 'study-admin-student-v1';
+  var SLUG_KEY = 'study-admin-student-slug-v1';  /* ?student= name, so a node can say whose it is */
   var SUBJECT = 'public-relations';
   var pushTimer = null, lastPush = 0, correctMap = null, cfg = null, busy = false;
 
@@ -18,13 +19,53 @@
     if (!m.firstSeen) m.firstSeen = now();
     return m;
   }
+  /* Who this node belongs to.
+     ?student=<slug> on the URL names the student: a fresh phone writes to that node.
+     A phone that already has its own node keeps it, so progress is never thrown away;
+     the slug is then written inside that node instead, and later visits stay on it. */
+  var resolvedId = null, studentSlug = null;
+
+  function cleanSlug(v) {
+    v = String(v == null ? '' : v).trim().toLowerCase();
+    v = v.replace(/[^a-z0-9._-]+/g, '-').replace(/-+/g, '-').replace(/^[-.]+|[-.]+$/g, '');
+    return v.slice(0, 40);
+  }
+
+  function paramSlug() {
+    try { return cleanSlug(new URLSearchParams(location.search).get('student')); } catch (e) { return ''; }
+  }
+
+  function storedSlug() {
+    try { return localStorage.getItem(SLUG_KEY) || ''; } catch (e) { return ''; }
+  }
+
+  function setSlug(v) {
+    try { if (v) localStorage.setItem(SLUG_KEY, v); } catch (e) {}
+  }
+
+  function randomId() {
+    return 'st-' + Math.random().toString(36).slice(2, 8) + Math.random().toString(36).slice(2, 6);
+  }
+
   function studentId() {
+    if (resolvedId) return resolvedId;
+    var fromUrl = paramSlug();
+    if (fromUrl) setSlug(fromUrl);
+    studentSlug = fromUrl || storedSlug() || null;
     var id = null;
     try { id = localStorage.getItem(ID_KEY); } catch (e) {}
     if (!id) {
-      id = 'st-' + Math.random().toString(36).slice(2, 8) + Math.random().toString(36).slice(2, 6);
+      id = studentSlug || randomId();
       try { localStorage.setItem(ID_KEY, id); } catch (e) {}
+    } else if (fromUrl && fromUrl !== id) {
+      var m = mine(), s = state();
+      var hasProgress = Object.keys(s.answered).length > 0 || Object.keys(m.cards).length > 0;
+      if (!hasProgress) {
+        id = fromUrl;
+        try { localStorage.setItem(ID_KEY, id); } catch (e) {}
+      }
     }
+    resolvedId = id;
     return id;
   }
 
@@ -61,7 +102,7 @@
     });
     m.lastActive = now();
     write(SYNC_KEY, m);
-    return {
+    var out = {
       id: studentId(),
       subject: SUBJECT,
       firstSeen: m.firstSeen,
@@ -70,6 +111,8 @@
       right: right,
       cards: cards
     };
+    if (studentSlug) out.student = studentSlug;
+    return out;
   }
 
   function url(path) {
