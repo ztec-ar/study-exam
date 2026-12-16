@@ -1,5 +1,5 @@
 {
- "version": "244ecc5c93",
+ "version": "5e40f03ed7",
  "core": [
   "booklets/cost-booklet-1/audio/p001.ogg",
   "booklets/cost-booklet-1/audio/p002.ogg",
@@ -35,6 +35,20 @@
   "booklets/cost-booklet-2/p012.webp",
   "booklets/cost-booklet-2/p013.webp",
   "booklets/cost-booklet-2/p014.webp",
+  "booklets/cost-booklet-3/index.html",
+  "booklets/cost-booklet-3/p001.webp",
+  "booklets/cost-booklet-3/p002.webp",
+  "booklets/cost-booklet-3/p003.webp",
+  "booklets/cost-booklet-3/p004.webp",
+  "booklets/cost-booklet-3/p005.webp",
+  "booklets/cost-booklet-3/p006.webp",
+  "booklets/cost-booklet-3/p007.webp",
+  "booklets/cost-booklet-3/p008.webp",
+  "booklets/cost-booklet-3/p009.webp",
+  "booklets/cost-booklet-3/p010.webp",
+  "booklets/cost-booklet-3/p011.webp",
+  "booklets/cost-booklet-3/p012.webp",
+  "booklets/cost-booklet-3/p013.webp",
   "booklets/moga-cost/audio/p001.ogg",
   "booklets/moga-cost/audio/p002.ogg",
   "booklets/moga-cost/audio/p003.ogg",
@@ -415,6 +429,6 @@
   "study/assets/audio/cost/98-cost-138.mp3",
   "study/assets/audio/cost/99-cost-139.mp3"
  ],
- "core_bytes": 24719395,
+ "core_bytes": 26984848,
  "lazy_bytes": 74065539
 }
