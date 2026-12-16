@@ -53,11 +53,12 @@ code{background:#FBF0DC;padding:1px 5px;border-radius:6px;font-size:12px;directi
       var rows = Object.keys(data||{}).map(function(k){ var s=data[k]||{}; s.id = s.id || k; return s; });
       if(!rows.length){ out.innerHTML='مفيش تقدم مسجّل لحد الآن.'; return; }
       rows.sort(function(a,b){ return (b.lastActive||0)-(a.lastActive||0) });
-      var html = '<table><thead><tr><th>الطالب</th><th>خلّص</th><th>الدرجة</th><th>آخر نشاط</th><th>التقدم</th></tr></thead><tbody>';
+      var html = '<table><thead><tr><th>الاسم</th><th>الطالب</th><th>خلّص</th><th>الدرجة</th><th>آخر نشاط</th><th>التقدم</th></tr></thead><tbody>';
       rows.forEach(function(s){
         var done = s.done||0, right = s.right||0, pct = Math.round(done/TOTAL*100);
         var score = done ? Math.round(right/done*100)+'%' : '—';
-        html += '<tr><td class="mono">'+esc(String(s.id).slice(0,12))+'</td><td>'+done+' / '+TOTAL+'</td><td>'+score+'</td><td>'+ago(s.lastActive)+'</td>'+
+        var who = s.student ? esc(String(s.student)) : '—';
+        html += '<tr><td class="mono">'+who+'</td><td class="mono">'+esc(String(s.id).slice(0,12))+'</td><td>'+done+' / '+TOTAL+'</td><td>'+score+'</td><td>'+ago(s.lastActive)+'</td>'+
                 '<td><div class="bar"><i style="width:'+pct+'%"></i></div></td></tr>';
       });
       html += '</tbody></table>';
