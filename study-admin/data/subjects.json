@@ -19,5 +19,11 @@
   "exam": "الدرس الأول",
   "data": "data/auditing.json",
   "ready": true
+ },
+ {
+  "id": "moga-cost",
+  "title": "محاسبة التكاليف — ملزمة MOGA",
+  "exam": "مراجعة نهائية · 25 صفحة",
+  "href": "../booklets/moga-cost/"
  }
 ]
