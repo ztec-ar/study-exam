@@ -819,6 +819,7 @@
       '<div class="ai-h"><span class="ai-ttl">المدرّس</span><span class="ai-sub" id="ai-sub"></span></div>' +
       '<button class="ai-gear" id="ai-gear" type="button" aria-label="المفتاح">⚙</button></div>' +
       '<div class="ai-msgs" id="ai-msgs"></div>' +
+      '<div class="ai-ziad" style="font-size:11.5px;color:#8C8676;text-align:center;padding:7px 12px 0;background:#FFFCF3">سؤالك بيوصل لزياد كمان</div>' +
       '<div class="ai-in"><textarea id="ai-q" rows="1" placeholder="اسأل أي حاجة في الكارت ده…"></textarea>' +
       '<button class="ai-send" id="ai-send" type="button">ابعث</button></div>' +
       '<div class="ai-foot" id="ai-foot"></div></div>';
@@ -885,6 +886,7 @@
       aiCardId = card.id; aiConv = []; aiClearMsgs();
     }
     aiCard = card;
+    try { window.__studyCard = card.id; } catch (e) {}
     aiEl.classList.add('show');
     document.body.style.overflow = 'hidden';
     aiSub.textContent = card.title;
