@@ -2293,8 +2293,7 @@
     });
   }
 
-  /* ---------- lens: explain a question before answering ---------- */
-  var lensEl = null, lensArmed = false, lensDrag = false, lensStart = null;
+  /* ---------- card helpers ---------- */
 
   function cardById(cid) {
     var found = null;
@@ -2321,78 +2320,6 @@
     }
   }
   window.studyReveal = revealWhy;
-
-  /* العدسة بقت بتفتح صندوق رسالة لزياد؛ لو الصندوق مش موجود بترجع للشرح القديم */
-  function ziadAsk(cid) {
-    var c = cardById(cid);
-    if (window.__ziadCompose) {
-      window.__ziadCompose({ card: cid, title: c ? c.title : '' });
-      return;
-    }
-    revealWhy(cid);
-  }
-
-  function armLens(on) {
-    lensArmed = on;
-    if (!lensEl) return;
-    lensEl.classList.toggle('armed', on);
-    lensEl.querySelector('span').textContent = on ? 'دوس على السؤال' : 'عدسة الشرح';
-  }
-
-  function ensureLens() {
-    if (lensEl) return;
-    lensEl = document.createElement('button');
-    lensEl.type = 'button';
-    lensEl.className = 'lens';
-    lensEl.setAttribute('aria-label', 'عدسة الشرح');
-    lensEl.innerHTML = '🔍 <span>عدسة الشرح</span>';
-    document.body.appendChild(lensEl);
-
-    lensEl.addEventListener('click', function () {
-      if (lensDrag) { lensDrag = false; return; }
-      armLens(!lensArmed);
-      if (lensArmed) toast('دوس على أي سؤال واكتب رسالتك لزياد');
-    });
-
-    lensEl.addEventListener('pointerdown', function (e) {
-      lensStart = { x: e.clientX, y: e.clientY, moved: false };
-      try { lensEl.setPointerCapture(e.pointerId); } catch (err) {}
-    });
-    lensEl.addEventListener('pointermove', function (e) {
-      if (!lensStart) return;
-      if (!lensStart.moved && Math.abs(e.clientX - lensStart.x) + Math.abs(e.clientY - lensStart.y) > 10) {
-        lensStart.moved = true;
-        lensEl.classList.add('dragging');
-      }
-      if (!lensStart.moved) return;
-      lensEl.style.left = (e.clientX - 26) + 'px';
-      lensEl.style.top = (e.clientY - 26) + 'px';
-      lensEl.style.bottom = 'auto';
-    });
-    lensEl.addEventListener('pointerup', function (e) {
-      var moved = lensStart && lensStart.moved;
-      lensStart = null;
-      lensEl.classList.remove('dragging');
-      if (!moved) return;
-      lensDrag = true;
-      setTimeout(function () { lensDrag = false; }, 300);
-      var t = document.elementFromPoint(e.clientX, e.clientY);
-      var q = t && t.closest ? t.closest('.q-t') : null;
-      if (q) {
-        var card = q.closest('.card');
-        if (card) { ziadAsk(card.id); armLens(false); }
-      }
-    });
-    lensEl.addEventListener('pointercancel', function () { lensStart = null; lensEl.classList.remove('dragging'); });
-  }
-
-  document.addEventListener('click', function (e) {
-    if (!lensArmed) return;
-    var q = e.target.closest ? e.target.closest('.q-t') : null;
-    if (!q) return;
-    var card = q.closest('.card');
-    if (card) { ziadAsk(card.id); armLens(false); }
-  });
 
   /* ---------- backup and restore ---------- */
   function two(n) { return (n < 10 ? '0' : '') + n; }
@@ -2643,13 +2570,6 @@
 
       var ab = document.getElementById('auto-b');
       if (ab) ab.onclick = function () { auStart(); };
-      ensureLens();
-      if (!state.lensHint) {
-        state.lensHint = 1; save();
-        setTimeout(function () {
-          toast('فيه عدسة تحت على الشمال: دوس عليها وبعدين على أي سؤال يشرحهولك قبل ما تجاوب');
-        }, 1200);
-      }
 
       var lastId = state.last[id];
       if (lastId) {
