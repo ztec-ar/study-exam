@@ -134,8 +134,10 @@
       var n = qs.length, answered = picked.filter(function (x) { return x != null; }).length;
       var html = '<div class="card">';
       if (hasKey) {
-        var pct = Math.round(correct * 100 / n);
-        html += '<div class="score">' + correct + ' من ' + n + ' — ' + pct + '٪</div><div class="big">' + (pct >= 60 ? 'عدّي' : 'محتاج مراجعة') + '</div>';
+        var scored = qs.filter(function (q) { return q.answer != null; }).length;
+        var pct = scored ? Math.round(correct * 100 / scored) : 0;
+        html += '<div class="score">' + correct + ' من ' + scored + ' — ' + pct + '٪</div><div class="big">' + (pct >= 60 ? 'عدّي' : 'محتاج مراجعة') + '</div>';
+        if (scored < n) html += '<div class="big">وفيه ' + (n - scored) + ' سؤال من غير مفتاح في الورقة دي، مش محسوبين في الدرجة</div>';
       } else {
         html += '<div class="score">جاوبت ' + answered + ' من ' + n + '</div><div class="big">الامتحان ده من غير مفتاح، راجع إجاباتك مع الدكتور</div>';
       }
