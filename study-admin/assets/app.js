@@ -2351,7 +2351,7 @@
     lensEl.addEventListener('click', function () {
       if (lensDrag) { lensDrag = false; return; }
       armLens(!lensArmed);
-      if (lensArmed) toast('دوس على أي سؤال والعدسة هتقولك الشرح قبل ما تجاوب');
+      if (lensArmed) toast('دوس على أي سؤال واكتب رسالتك لزياد');
     });
 
     lensEl.addEventListener('pointerdown', function (e) {
