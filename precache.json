@@ -1,5 +1,5 @@
 {
- "version": "931881357d",
+ "version": "c8bf136529",
  "core": [
   "booklets/cost-booklet-1/audio/p001.ogg",
   "booklets/cost-booklet-1/audio/p002.ogg",
@@ -141,6 +141,7 @@
   "exams/index.html",
   "exams/paper.html",
   "exams/papers.json",
+  "exams/q-cost-03.json",
   "exams/q-cost-04.json",
   "exams/q-cost-tf-theory.json",
   "index.html",
@@ -472,6 +473,6 @@
   "study/assets/audio/cost/98-cost-138.mp3",
   "study/assets/audio/cost/99-cost-139.mp3"
  ],
- "core_bytes": 34970390,
+ "core_bytes": 34978791,
  "lazy_bytes": 74065539
 }
