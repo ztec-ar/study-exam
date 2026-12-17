@@ -37,6 +37,7 @@
   ul.rev{ list-style:none; padding:0; margin:10px 0 0; }
   ul.rev li{ border-top:1px solid var(--line); padding:9px 0; font-size:14.5px; }
   ul.rev .tag{ font-weight:700; }
+  body.done .pill{ display:none; }
   .pill{ position:fixed; right:12px; bottom:14px; background:rgba(15,61,58,.9); color:#fff; font-size:13px; border-radius:999px; padding:7px 13px; }
   .list a.item{ display:block; text-decoration:none; color:inherit; background:#fff; border:1px solid var(--line); border-radius:14px; padding:12px 14px; margin:0 0 10px; }
   .list .meta{ color:var(--muted); font-size:13.5px; margin-top:3px; }
@@ -141,10 +142,12 @@
         var tag;
         if (!hasKey || q.answer == null) tag = mine == null ? '—' : ('اخترت ' + 'أبجد'[mine]);
         else tag = (mine === q.answer ? '✓ صح' : (mine == null ? '✗ مش مجاوب' : '✗ غلط — الصح ' + 'أبجد'[q.answer]));
-        html += '<li><span class="tag">' + (k + 1) + '.</span> ' + esc(q.q.slice(0, 90)) + ' — ' + tag + '</li>';
+        var qt = q.q.length > 120 ? q.q.slice(0, 120) + '…' : q.q;
+        html += '<li><span class="tag">' + (k + 1) + '.</span> ' + esc(qt) + ' — ' + tag + '</li>';
       });
       html += '</ul><div class="row" style="margin-top:14px"><a class="btn ghost" href="index.html">كل الامتحانات</a><button class="btn" id="again">من الأول</button></div></div>';
       host.innerHTML = html;
+      document.body.classList.add('done');
       cnt.textContent = '';
       host.querySelector('#again').onclick = function () { i = 0; picked = []; correct = 0; render(); };
       window.scrollTo(0, 0);
