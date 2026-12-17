@@ -819,7 +819,6 @@
       '<div class="ai-h"><span class="ai-ttl">المدرّس</span><span class="ai-sub" id="ai-sub"></span></div>' +
       '<button class="ai-gear" id="ai-gear" type="button" aria-label="المفتاح">⚙</button></div>' +
       '<div class="ai-msgs" id="ai-msgs"></div>' +
-      '<div class="ai-ziad" style="font-size:11.5px;color:#8C8676;text-align:center;padding:7px 12px 0;background:#FFFCF3">سؤالك بيوصل لزياد كمان</div>' +
       '<div class="ai-in"><textarea id="ai-q" rows="1" placeholder="اسأل أي حاجة في الكارت ده…"></textarea>' +
       '<button class="ai-send" id="ai-send" type="button">ابعث</button></div>' +
       '<div class="ai-foot" id="ai-foot"></div></div>';
@@ -886,7 +885,6 @@
       aiCardId = card.id; aiConv = []; aiClearMsgs();
     }
     aiCard = card;
-    try { window.__studyCard = card.id; } catch (e) {}
     aiEl.classList.add('show');
     document.body.style.overflow = 'hidden';
     aiSub.textContent = card.title;
@@ -2324,6 +2322,16 @@
   }
   window.studyReveal = revealWhy;
 
+  /* العدسة بقت بتفتح صندوق رسالة لزياد؛ لو الصندوق مش موجود بترجع للشرح القديم */
+  function ziadAsk(cid) {
+    var c = cardById(cid);
+    if (window.__ziadCompose) {
+      window.__ziadCompose({ card: cid, title: c ? c.title : '' });
+      return;
+    }
+    revealWhy(cid);
+  }
+
   function armLens(on) {
     lensArmed = on;
     if (!lensEl) return;
@@ -2372,7 +2380,7 @@
       var q = t && t.closest ? t.closest('.q-t') : null;
       if (q) {
         var card = q.closest('.card');
-        if (card) { revealWhy(card.id); armLens(false); }
+        if (card) { ziadAsk(card.id); armLens(false); }
       }
     });
     lensEl.addEventListener('pointercancel', function () { lensStart = null; lensEl.classList.remove('dragging'); });
@@ -2383,7 +2391,7 @@
     var q = e.target.closest ? e.target.closest('.q-t') : null;
     if (!q) return;
     var card = q.closest('.card');
-    if (card) { revealWhy(card.id); armLens(false); }
+    if (card) { ziadAsk(card.id); armLens(false); }
   });
 
   /* ---------- backup and restore ---------- */
@@ -2532,7 +2540,6 @@
     el.id = c.id;
     el.innerHTML =
       '<div class="card-top"><span class="chip">' + c.sec + '</span>' +
-      '<button class="ai-b" data-id="' + c.id + '" type="button" aria-label="اشرحلي بالذكاء الاصطناعي">✨ اشرحلي</button>' +
       '<button class="say" data-id="' + c.id + '" aria-label="اسمع الكارت">🔊 اسمع الشرح</button></div>' +
       '<h2>' + c.title + '</h2>' +
       c.body.map(function (p) { return '<p>' + p + '</p>'; }).join('') +
@@ -2614,12 +2621,6 @@
       paint();
 
       feed.addEventListener('click', function (e) {
-        var ab = e.target.closest('.ai-b');
-        if (ab) {
-          var ac = d.cards.filter(function (x) { return x.id === ab.dataset.id; })[0];
-          if (ac) aiOpen(ac);
-          return;
-        }
         var s = e.target.closest('.say');
         if (s) {
           var card = d.cards.filter(function (x) { return x.id === s.dataset.id; })[0];
