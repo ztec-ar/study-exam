@@ -19,6 +19,8 @@
   .card{ background:var(--card); border:1px solid var(--line); border-radius:16px; padding:14px 16px; margin:0 0 14px; }
   .note{ background:#fff8e6; border:1px solid #ecdcb3; color:#6b5320; border-radius:14px; padding:10px 13px; font-size:14px; margin:0 0 14px; }
   .q{ font-size:17.5px; font-weight:700; margin:0 0 12px; }
+  details.stem summary{ cursor:pointer; font-weight:700; color:var(--accent); font-size:14.5px; }
+  details.stem[open] summary{ margin-bottom:8px; }
   .stem{ background:var(--soft); border:1px solid #d8e3df; border-radius:12px; padding:10px 12px; font-size:15.5px; margin:0 0 14px; white-space:pre-wrap; }
   .opt{ display:block; width:100%; text-align:right; background:#fff; border:1.5px solid var(--line); border-radius:12px; padding:11px 14px; margin:0 0 9px; font:inherit; font-size:16px; color:var(--ink); }
   .opt:active{ transform:scale(.995); }
@@ -78,7 +80,8 @@
       var q = qs[i];
       cnt.textContent = (i + 1) + ' / ' + qs.length;
       var html = '<div class="card"><div class="q">' + esc(q.n ? q.n + '. ' : '') + esc(q.q) + '</div>';
-      if (q.stem) html += '<div class="stem">' + esc(q.stem) + '</div>';
+      var st = q.stem || (q.s && exam.stems && exam.stems[q.s]) || '';
+      if (st) html += '<details class="stem"><summary>البيانات</summary>' + esc(st) + '</details>';
       html += '<div id="opts"></div><div class="fb" id="fb"></div><div class="row"><span></span><button class="btn" id="next" style="visibility:hidden">التالي ›</button></div></div>';
       host.innerHTML = html;
       var opts = host.querySelector('#opts');
