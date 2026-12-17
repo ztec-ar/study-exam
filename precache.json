@@ -1,5 +1,5 @@
 {
- "version": "4c68aa8365",
+ "version": "9c1e9de31a",
  "core": [
   "booklets/cost-booklet-1/audio/p001.ogg",
   "booklets/cost-booklet-1/audio/p002.ogg",
@@ -138,6 +138,10 @@
   "booklets/moga-cost/p023.webp",
   "booklets/moga-cost/p024.webp",
   "booklets/moga-cost/p025.webp",
+  "exams/index.html",
+  "exams/paper.html",
+  "exams/papers.json",
+  "exams/q-cost-tf-theory.json",
   "index.html",
   "offline.js",
   "study-admin/assets/app.js",
@@ -467,6 +471,6 @@
   "study/assets/audio/cost/98-cost-138.mp3",
   "study/assets/audio/cost/99-cost-139.mp3"
  ],
- "core_bytes": 34935841,
+ "core_bytes": 34956719,
  "lazy_bytes": 74065539
 }
