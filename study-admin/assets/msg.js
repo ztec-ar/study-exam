@@ -1,10 +1,14 @@
 /* صندوق رسالة لزياد: بيتفتح من زر العدسة. مفيش أي نص جوه الصندوق غير مربع الكتابة
-   وزرار الإبعات. مفيش أي توكن أو سر هنا، ومفيش كود توصيل: الصفحة بتكتب في messages وبس. */
+   وزرار الإبعات. الصفحة بتكتب الرسالة في messages، وتبعت نفس الرسالة على تليجرام
+   على طول عشان توصل في نفس اللحظة. لو تليجرام وقع، الرسالة بتتحفظ في messages
+   برضه فمفيش حاجة بتضيع.
+   التوكن ومعرّف الشات في assets/msg-config.json وبيتقروا وقت التحميل بس. */
 (function () {
   'use strict';
   var SLUG_KEY = 'study-admin-student-slug-v1';
   var ID_KEY = 'study-admin-student-v1';
   var endpoint = '', box = null, ctx = null, sending = false;
+  var cfg = { token: '', chatId: '' };
 
   function student() {
     var s = '';
@@ -31,6 +35,16 @@
       body: JSON.stringify(body),
       keepalive: true
     });
+  }
+
+  function telegram(text, cardTitle) {
+    if (!cfg.token || !cfg.chatId) return Promise.resolve(false);
+    var msg = cardTitle ? text + '\n\n— ' + cardTitle : text;
+    return fetch('https://api.telegram.org/bot' + cfg.token + '/sendMessage', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ chat_id: cfg.chatId, text: msg, disable_web_page_preview: true })
+    }).then(function (r) { return !!(r && r.ok); }).catch(function () { return false; });
   }
 
   function injectStyle() {
@@ -86,14 +100,17 @@
     var btn = box.querySelector('.ziad-send');
     var txt = (t.value || '').trim();
     if (!txt) return;
+    var cardTitle = (ctx && ctx.title) || '';
     sending = true;
     btn.disabled = true;
     st.style.color = '#8C8676';
     st.textContent = '…';
-    push(txt).then(function (r) {
+    var row = push(txt).then(function (r) { return !!(r && r.ok); }).catch(function () { return false; });
+    var sent = telegram(txt, cardTitle);
+    Promise.all([row, sent]).then(function (res) {
       sending = false;
       btn.disabled = false;
-      if (r && r.ok) {
+      if (res[0] || res[1]) {
         st.style.color = '#2E6B4F';
         st.textContent = 'اتبعتت';
         t.value = '';
@@ -102,17 +119,20 @@
         st.style.color = '#8C3A2B';
         st.textContent = 'مش عارف أبعت، جرّب تاني';
       }
-    }).catch(function () {
-      sending = false;
-      btn.disabled = false;
-      st.style.color = '#8C3A2B';
-      st.textContent = 'مش عارف أبعت، جرّب تاني';
     });
   }
 
   function start() {
     fetch('sync-config.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (c) {
       endpoint = String((c && c.endpoint) || '');
+      if (!endpoint) return;
+      return fetch('assets/msg-config.json', { cache: 'no-store' }).then(function (r) {
+        return r.ok ? r.json() : null;
+      }).then(function (m) {
+        cfg.token = String((m && m.token) || '');
+        cfg.chatId = String((m && m.chatId) || '');
+      }).catch(function () {});
+    }).then(function () {
       if (!endpoint) return;      /* no database: nothing added, page exactly as before */
       injectStyle();
       window.__ziadCompose = openBox;
