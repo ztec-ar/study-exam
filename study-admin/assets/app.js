@@ -2350,6 +2350,7 @@
 
     lensEl.addEventListener('click', function () {
       if (lensDrag) { lensDrag = false; return; }
+      if (window.__ziadCompose) { window.__ziadCompose({ card: '', title: '' }); return; }
       armLens(!lensArmed);
     });
 
