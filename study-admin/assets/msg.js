@@ -436,6 +436,8 @@
     if (wrap && wrap.parentNode) wrap.parentNode.removeChild(wrap);
     wrap = null; bodyEl = null; inputEl = null;
     document.documentElement.classList.remove('zk-lock');
+    var g = document.getElementById('zk-gate'); if (g && g.parentNode) g.parentNode.removeChild(g);
+    var st = document.getElementById('zk-style'); if (st && st.parentNode) st.parentNode.removeChild(st);
     rows = []; lastKey = ''; readAt = 0;
     if (!fromPop) { try { history.back(); } catch (e) {} }
   }
@@ -517,6 +519,7 @@
       });
     }
     g.querySelector('.zk-gate-ok').addEventListener('click', submit);
+    g.addEventListener('click', function (e) { if (e.target === g) { g.classList.remove('show'); } });
     inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); submit(); } });
     g.classList.add('show');
     setTimeout(function () { try { inp.focus(); } catch (e) {} }, 80);
