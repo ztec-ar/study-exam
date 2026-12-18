@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#F7F2E6">
+<title>امتحان · منهج الترم</title>
+<style>
+  :root{ --bg:#F7F2E6; --card:#fff; --ink:#1d2b28; --muted:#6b7a76; --line:#e3ddd0; --accent:#0f5c54; --ok:#14713d; --bad:#a52121; --soft:#eef3f1; }
+  *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body{ margin:0; padding:0; background:var(--bg); color:var(--ink); }
+  body{ font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Naskh Arabic","Noto Sans Arabic",Tahoma,Arial,sans-serif; font-size:17px; line-height:1.7; -webkit-text-size-adjust:100%; }
+  a{ color:var(--accent); }
+  .bar{ position:sticky; top:0; z-index:20; background:#0f3d3a; color:#fff; display:flex; align-items:center; gap:10px; padding:10px 12px; box-shadow:0 2px 10px rgba(0,0,0,.14); }
+  .bar a{ color:#fff; text-decoration:none; font-size:14px; opacity:.9; }
+  .bar .ttl{ flex:1; text-align:center; font-size:14.5px; font-weight:700; }
+  .bar .cnt{ font-variant-numeric:tabular-nums; font-size:13.5px; opacity:.9; }
+  .wrap{ max-width:760px; margin:0 auto; padding:14px 12px 90px; }
+  .card{ background:var(--card); border:1px solid var(--line); border-radius:16px; padding:14px 16px; margin:0 0 14px; }
+  .note{ background:#fff8e6; border:1px solid #ecdcb3; color:#6b5320; border-radius:14px; padding:10px 13px; font-size:14px; margin:0 0 14px; }
+  .q{ font-size:17.5px; font-weight:700; margin:0 0 12px; }
+  details.stem summary{ cursor:pointer; font-weight:700; color:var(--accent); font-size:14.5px; }
+  details.stem[open] summary{ margin-bottom:8px; }
+  .stem{ background:var(--soft); border:1px solid #d8e3df; border-radius:12px; padding:10px 12px; font-size:15.5px; margin:0 0 14px; white-space:pre-wrap; }
+  .opt{ display:block; width:100%; text-align:right; background:#fff; border:1.5px solid var(--line); border-radius:12px; padding:11px 14px; margin:0 0 9px; font:inherit; font-size:16px; color:var(--ink); }
+  .opt:active{ transform:scale(.995); }
+  .opt.pick{ border-color:var(--accent); background:#f2f8f6; }
+  .opt.ok{ border-color:var(--ok); background:#eaf5ee; }
+  .opt.bad{ border-color:var(--bad); background:#fbecec; }
+  .opt .lbl{ font-weight:700; margin-inline-end:8px; color:var(--accent); }
+  .btn{ display:inline-block; background:var(--accent); color:#fff; border:0; border-radius:999px; padding:11px 22px; font:inherit; font-weight:700; }
+  .btn.ghost{ background:#fff; color:var(--accent); border:1.5px solid var(--line); }
+  .row{ display:flex; gap:10px; align-items:center; justify-content:space-between; margin-top:6px; }
+  .fb{ font-size:15px; margin-top:10px; padding:10px 12px; border-radius:12px; display:none; }
+  .fb.ok{ display:block; background:#eaf5ee; color:#0f5c3a; }
+  .fb.bad{ display:block; background:#fbecec; color:#8d1c1c; }
+  .exbox{ display:none; margin:12px 0 0; border-top:1px dashed var(--line); padding-top:10px; }
+  .exbox .exh{ font-size:13px; color:var(--muted); margin:0 0 6px; }
+  .exbox .exi{ font-size:14px; line-height:1.7; margin:0 0 5px; color:var(--ink); }
+  .exbox .exi .lbl{ display:inline-block; min-width:20px; font-weight:700; color:var(--muted); }
+  .exbox .exi.ok{ color:var(--ok); font-weight:600; }
+  .exbox .exi.ok .lbl{ color:var(--ok); }
+  .pgbox{ display:none; margin:12px 0 0; }
+  .pgthumb{ display:flex; align-items:center; gap:10px; text-decoration:none; color:var(--accent); font-size:13.5px; background:#fff; border:1px solid var(--line); border-radius:12px; padding:8px 10px; }
+  .pgthumb img{ width:78px; height:auto; border-radius:6px; border:1px solid var(--line); display:block; }
+  .pgthumb span{ line-height:1.6; }
+  .score{ text-align:center; font-size:22px; font-weight:800; margin:8px 0 4px; }
+  .big{ font-size:15px; color:var(--muted); text-align:center; }
+  ul.rev{ list-style:none; padding:0; margin:10px 0 0; }
+  ul.rev li{ border-top:1px solid var(--line); padding:9px 0; font-size:14.5px; }
+  ul.rev .tag{ font-weight:700; }
+  body.done .pill{ display:none; }
+  .pill{ position:fixed; right:12px; bottom:14px; background:rgba(15,61,58,.9); color:#fff; font-size:13px; border-radius:999px; padding:7px 13px; }
+  .list a.item{ display:block; text-decoration:none; color:inherit; background:#fff; border:1px solid var(--line); border-radius:14px; padding:12px 14px; margin:0 0 10px; }
+  .list .meta{ color:var(--muted); font-size:13.5px; margin-top:3px; }
+  .subj{ font-size:15px; font-weight:800; color:var(--accent); margin:18px 0 8px; }
+</style>
+</head>
+<body>
+<div class="bar">
+  <a href="../study/#/cost">‹ الموقع</a>
+  <div class="ttl" id="ttl">امتحان</div>
+  <div class="cnt" id="cnt" dir="ltr"></div>
+</div>
+<div class="wrap" id="app"></div>
+<script src="/study-exam/offline.js?v=1" defer></script>
+<script>
+(function () {
+  var id = (location.search.match(/[?&]p=([^&]+)/) || [])[1];
+  var app = document.getElementById('app');
+  var cnt = document.getElementById('cnt'), ttl = document.getElementById('ttl');
+  var cfgEndpoint = '', studentSlug = 'unknown';
+  try { studentSlug = localStorage.getItem('study-admin-student-slug-v1') || localStorage.getItem('study-admin-student-v1') || 'unknown'; } catch (e) {}
+  fetch('../study-admin/sync-config.json', { cache: 'no-store' })
+    .then(function (r) { return r.json(); })
+    .then(function (c) { cfgEndpoint = String((c && c.endpoint) || '').replace(/\/+$/, ''); })
+    .catch(function () {});
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]; }); };
+  if (!id) { app.innerHTML = '<div class="note">مفيش امتحان محدد.</div><p><a href="index.html">رجوع لقائمة الامتحانات</a></p>'; return; }
+  fetch('q-' + id + '.json').then(function (r) { return r.json(); }).then(start).catch(function () {
+    app.innerHTML = '<div class="note">مش لاقي بيانات الامتحان ده.</div><p><a href="index.html">رجوع لقائمة الامتحانات</a></p>';
+  });
+
+  function start(exam) {
+    document.title = exam.title + ' · منهج الترم';
+    ttl.textContent = exam.title;
+    var qs = exam.questions || [];
+    var i = 0, picked = [], correct = 0, hasKey = !!exam.key;
+    if (!exam.key) app.insertAdjacentHTML('beforeend', '<div class="note">' + esc(exam.note || 'الامتحان ده من غير مفتاح إجابات، فمفيش تصحيح في الآخر.') + '</div>');
+    if (exam.stem) app.insertAdjacentHTML('beforeend', '<div class="stem">' + esc(exam.stem) + '</div>');
+    function saveResult(correct, scored, pct) {
+      if (!cfgEndpoint || !scored) return;
+      var at = Date.now();
+      var rec = { at: at, student: studentSlug, paper: id, title: exam.title, score: correct, total: scored, pct: pct };
+      var url = cfgEndpoint + '/results/' + encodeURIComponent(studentSlug) + '/' + encodeURIComponent(id) + '/' +
+                at + '-' + Math.random().toString(36).slice(2, 7) + '.json';
+      fetch(url, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(rec) })
+        .catch(function () {});
+      tellZiad(correct, scored, pct);
+    }
+
+    function tellZiad(correct, scored, pct) {
+      fetch('../study-admin/assets/msg-config.json', { cache: 'no-store' })
+        .then(function (r) { return r.json(); })
+        .then(function (c) {
+          if (!c || !c.token || !c.chatId) return;
+          var txt = 'خلصت امتحان «' + exam.title + '» بـ ' + correct + ' من ' + scored + ' (' + pct + '٪)';
+          return fetch('https://api.telegram.org/bot' + c.token + '/sendMessage', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ chat_id: c.chatId, text: txt, disable_web_page_preview: true })
+          });
+        }).catch(function () {});
+    }
+
+    var host = document.createElement('div');
+    app.appendChild(host);
+    render();
+
+    function render() {
+      var q = qs[i];
+      cnt.textContent = (i + 1) + ' / ' + qs.length;
+      var html = '<div class="card"><div class="q">' + esc(q.n ? q.n + '. ' : '') + esc(q.q) + '</div>';
+      var st = q.stem || (q.s && exam.stems && exam.stems[q.s]) || '';
+      if (st) html += '<details class="stem"><summary>البيانات</summary>' + esc(st) + '</details>';
+      html += '<div id="opts"></div><div class="fb" id="fb"></div><div class="exbox" id="ex"></div><div class="pgbox" id="pg"></div><div class="row"><button class="btn ghost" id="ask" type="button">عدسة السؤال</button><button class="btn" id="next" style="visibility:hidden">التالي ›</button></div></div>';
+      host.innerHTML = html;
+      var opts = host.querySelector('#opts');
+      q.options.forEach(function (o, k) {
+        var b = document.createElement('button');
+        b.className = 'opt';
+        b.innerHTML = '<span class="lbl">' + 'أبجد'[k] + '</span>' + esc(o);
+        b.onclick = function () { choose(k, b); };
+        opts.appendChild(b);
+      });
+      if (picked[i] != null) markDone(picked[i], true);
+    }
+
+    function markDone(k, silent) {
+      var buttons = [].slice.call(host.querySelectorAll('.opt'));
+      var q = qs[i];
+      buttons.forEach(function (b, idx) {
+        b.classList.remove('ok', 'bad', 'pick');
+        if (hasKey && q.answer != null) {
+          if (idx === q.answer) b.classList.add('ok');
+          else if (idx === k) b.classList.add('bad');
+        } else if (idx === k) b.classList.add('pick');
+      });
+      var fb = host.querySelector('#fb');
+      if (hasKey && q.answer != null) {
+        var right = k === q.answer;
+        fb.className = 'fb ' + (right ? 'ok' : 'bad');
+        fb.textContent = right ? 'صح ✓' : 'الإجابة الصح: ' + 'أبجد'[q.answer] + ' — ' + q.options[q.answer];
+      } else {
+        fb.className = 'fb';
+        fb.style.display = 'none';
+      }
+      var exBox = host.querySelector('#ex');
+      if (exBox) {
+        if (q.ex && q.ex.length) {
+          var exHtml = '<div class="exh">ليه الإجابة دي صح، وليه الباقي غلط:</div>';
+          q.ex.forEach(function (t, k) {
+            if (!t) return;
+            var isOk = hasKey && q.answer != null && k === q.answer;
+            exHtml += '<div class="exi' + (isOk ? ' ok' : '') + '"><span class="lbl">' + 'أبجد'[k] + '</span>' + esc(t) + (isOk ? ' ← دي الصح' : '') + '</div>';
+          });
+          exBox.innerHTML = exHtml;
+          exBox.style.display = 'block';
+        } else { exBox.style.display = 'none'; exBox.innerHTML = ''; }
+      }
+      var pgBox = host.querySelector('#pg');
+      if (pgBox) {
+        if (exam.pages && q.pg) {
+          var pgUrl = exam.pages.replace('{pg}', ('00' + q.pg).slice(-3));
+          var pgAr = String(q.pg).replace(/[0-9]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'[+d]; });
+          pgBox.innerHTML = '<a class="pgthumb" href="' + pgUrl + '" target="_blank" rel="noopener"><img src="' + pgUrl + '" alt="صفحة الملزمة" loading="lazy"><span>صفحة الملزمة ' + pgAr + ' — دوس تفتحها بحجمها الكامل</span></a>';
+          pgBox.style.display = 'block';
+        } else { pgBox.style.display = 'none'; pgBox.innerHTML = ''; }
+      }
+      host.querySelector('#next').style.visibility = 'visible';
+      if (!silent) { picked[i] = k; if (hasKey && q.answer != null && k === q.answer) correct++; }
+    }
+
+    function choose(k, btn) {
+      if (picked[i] != null) return;
+      markDone(k, false);
+    }
+
+    host.addEventListener('click', function (e) {
+      if (e.target && e.target.id === 'ask') {
+        if (window.__zkAsk) window.__zkAsk(exam.title || '', qs[i].q || '');
+        return;
+      }
+      if (e.target && e.target.id === 'next') {
+        if (i < qs.length - 1) { i++; render(); window.scrollTo(0, 0); }
+        else finish();
+      }
+    });
+
+    function finish() {
+      var n = qs.length, answered = picked.filter(function (x) { return x != null; }).length;
+      var html = '<div class="card">';
+      if (hasKey) {
+        var scored = qs.filter(function (q) { return q.answer != null; }).length;
+        var pct = scored ? Math.round(correct * 100 / scored) : 0;
+        html += '<div class="score">' + correct + ' من ' + scored + ' — ' + pct + '٪</div><div class="big">' + (pct >= 60 ? 'عدّي' : 'محتاج مراجعة') + '</div>';
+        saveResult(correct, scored, pct);
+        if (scored < n) html += '<div class="big">وفيه ' + (n - scored) + ' سؤال من غير مفتاح في الورقة دي، مش محسوبين في الدرجة</div>';
+      } else {
+        html += '<div class="score">جاوبت ' + answered + ' من ' + n + '</div><div class="big">الامتحان ده من غير مفتاح، راجع إجاباتك مع الدكتور</div>';
+      }
+      html += '<ul class="rev">';
+      qs.forEach(function (q, k) {
+        var mine = picked[k];
+        var tag;
+        if (!hasKey || q.answer == null) tag = mine == null ? '—' : ('اخترت ' + 'أبجد'[mine]);
+        else tag = (mine === q.answer ? '✓ صح' : (mine == null ? '✗ مش مجاوب' : '✗ غلط — الصح ' + 'أبجد'[q.answer]));
+        var qt = q.q.length > 120 ? q.q.slice(0, 120) + '…' : q.q;
+        html += '<li><span class="tag">' + (k + 1) + '.</span> ' + esc(qt) + ' — ' + tag + '</li>';
+      });
+      html += '</ul><div class="row" style="margin-top:14px"><a class="btn ghost" href="index.html">كل الامتحانات</a><button class="btn" id="again">من الأول</button></div></div>';
+      host.innerHTML = html;
+      document.body.classList.add('done');
+      cnt.textContent = '';
+      host.querySelector('#again').onclick = function () { i = 0; picked = []; correct = 0; render(); };
+      window.scrollTo(0, 0);
+    }
+  }
+})();
+</script>
+<script>
+/* عدسة السؤال: جوه الامتحان بس. بتفتح صندوق صغير يبعت السؤال لزياد في نفس محادثة الصفحة
+   وعلى تليجرام كمان، بنفس الطريقة اللي المحادثة المخفية بتستخدمها. مفيش أي حاجة ظاهرة
+   على صفحة المذاكرة نفسها. */
+(function () {
+  'use strict';
+  var DB = '', TOKEN = '', CHAT = '', sheet = null, inputEl = null, statusEl = null, ctx = null;
+
+  function clean(v) { return String(v == null ? '' : v).trim().toLowerCase().replace(/[^a-z0-9._-]+/g, '-').slice(0, 40); }
+  function slug() {
+    var s = '';
+    try { s = localStorage.getItem('study-admin-student-slug-v1') || localStorage.getItem('study-admin-student-v1') || ''; } catch (e) {}
+    return clean(s) || 'unknown';
+  }
+
+  function injectStyle() {
+    if (document.getElementById('zk-ask-style')) return;
+    var css = [
+      '.zka-wrap{position:fixed;inset:0;z-index:300;display:none}',
+      '.zka-wrap.show{display:block}',
+      '.zka-back{position:absolute;inset:0;background:rgba(15,61,58,.42)}',
+      '.zka-sheet{position:absolute;left:10px;right:10px;bottom:10px;max-width:520px;margin:0 auto;background:#FFFCF3;border:1px solid #e3ddd0;border-radius:16px;padding:12px;box-shadow:0 -6px 24px rgba(0,0,0,.25)}',
+      '.zka-head{display:flex;align-items:center;gap:8px;margin:0 0 8px}',
+      '.zka-t{font-size:14px;font-weight:700;color:#0f3d3a}',
+      '.zka-x{margin-right:auto;font:inherit;font-size:20px;line-height:1;border:none;background:transparent;color:#6b7a76;cursor:pointer;padding:0 4px}',
+      '.zka-q{font-size:12.5px;color:#6b7a76;background:#eef3f1;border-radius:10px;padding:7px 10px;margin:0 0 9px;max-height:88px;overflow:auto;white-space:pre-wrap}',
+      '.zka-row{display:flex;gap:8px;align-items:flex-end}',
+      '.zka-in{flex:1;box-sizing:border-box;min-height:44px;max-height:120px;font:inherit;font-size:15px;padding:10px 12px;border:1px solid #e3ddd0;border-radius:14px;background:#fff;color:#1d2b28;resize:none}',
+      '.zka-send{font:inherit;font-weight:700;font-size:14px;padding:11px 16px;border-radius:14px;border:none;background:#0f5c54;color:#fff;cursor:pointer}',
+      '.zka-st{font-size:12.5px;font-weight:700;color:#6b7a76;margin:7px 2px 0;min-height:16px}'
+    ].join('');
+    var s = document.createElement('style');
+    s.id = 'zk-ask-style';
+    s.textContent = css;
+    document.head.appendChild(s);
+  }
+
+  function build() {
+    injectStyle();
+    sheet = document.createElement('div');
+    sheet.className = 'zka-wrap';
+    sheet.innerHTML =
+      '<div class="zka-back"></div>' +
+      '<div class="zka-sheet">' +
+        '<div class="zka-head"><span class="zka-t">اسأل زياد عن السؤال ده</span><button class="zka-x" type="button" aria-label="قفل">×</button></div>' +
+        '<div class="zka-q"></div>' +
+        '<div class="zka-row"><textarea class="zka-in" rows="1" placeholder="اكتبي سؤالك"></textarea><button class="zka-send" type="button">ابعث</button></div>' +
+        '<div class="zka-st"></div>' +
+      '</div>';
+    document.body.appendChild(sheet);
+    inputEl = sheet.querySelector('.zka-in');
+    statusEl = sheet.querySelector('.zka-st');
+    sheet.querySelector('.zka-back').addEventListener('click', close);
+    sheet.querySelector('.zka-x').addEventListener('click', close);
+    sheet.querySelector('.zka-send').addEventListener('click', submit);
+  }
+
+  function close() { if (sheet) sheet.classList.remove('show'); }
+
+  function submit() {
+    var txt = String(inputEl.value || '').trim();
+    if (!txt) return;
+    var at = Date.now();
+    var k = String(at) + '-' + Math.random().toString(36).slice(2, 6);
+    var body = 'سؤال: ' + (ctx && ctx.q ? ctx.q : '') + '\n\n' + txt;
+    statusEl.style.color = '#6b7a76';
+    statusEl.textContent = '…';
+    var writes = [];
+    if (DB) {
+      writes.push(fetch(String(DB).replace(/\/+$/, '') + '/students/chat-' + slug() + '/' + k + '.json', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ from: 'her', text: body.slice(0, 2000), at: at })
+      }).then(function (r) { return !!(r && r.ok); }).catch(function () { return false; }));
+    }
+    if (TOKEN && CHAT) {
+      writes.push(fetch('https://api.telegram.org/bot' + TOKEN + '/sendMessage', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ chat_id: CHAT, text: body.slice(0, 2000), disable_web_page_preview: true })
+      }).then(function (r) { return !!(r && r.ok); }).catch(function () { return false; }));
+    }
+    Promise.all(writes).then(function (res) {
+      if (res.some(function (x) { return x; })) {
+        statusEl.style.color = '#14713d';
+        statusEl.textContent = 'اتبعتت';
+        inputEl.value = '';
+        setTimeout(close, 900);
+      } else {
+        statusEl.style.color = '#a52121';
+        statusEl.textContent = 'مش عارف أبعت، جرّب تاني';
+      }
+    });
+  }
+
+  window.__zkAsk = function (title, q) {
+    if (!sheet) build();
+    ctx = { title: title, q: q };
+    sheet.querySelector('.zka-q').textContent = (title ? title + ' — ' : '') + (q || '');
+    statusEl.textContent = '';
+    inputEl.value = '';
+    sheet.classList.add('show');
+    setTimeout(function () { try { inputEl.focus(); } catch (e) {} }, 60);
+  };
+
+  fetch('../study-admin/sync-config.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (c) {
+    DB = String((c && c.endpoint) || '');
+  }).catch(function () {});
+  fetch('../study-admin/assets/msg-config.json', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (m) {
+    TOKEN = String((m && m.token) || '');
+    CHAT = String((m && m.chatId) || '');
+  }).catch(function () {});
+})();
+</script>
+</body>
+</html>
