@@ -1,7 +1,7 @@
 /* محادثة مخفية بين الطرفين. مفيش أي أثر ليها على الصفحة: مفيش صندوق رسايل ظاهر،
    ولا كلام في العنوان أو الوصف، ولا أي حاجة في الشكل، ومفيش لينك ليها.
-   - الباب واحد: دوسة تلاتة على الشريط اللي فوق الصفحة (أول ٨٠ بكسل). أول مرة على أي جهاز
-     بيسأل على الرقم، والجهاز بيفضل مفتوح بعد كده. زر صغير «أنا زياد» بيحدد الناحية.
+   - الباب واحد: زر «السؤال» اللي على جنب الصفحة، أو «عدسة السؤال» جوه الامتحان. دوسة واحدة
+     من غير أي سؤال ولا كلمة سر. اللي بيكتب من الصفحة هو ناحيتها، ورسايله هو بتيجي من تليجرام.
    - الكلام نفسه مش بيتحفظ زي ما هو: بيتشفّر على الجهاز بمفتاح مشتق من الرقم (PBKDF2 +
      AES-GCM) قبل ما يتكتب في القاعدة، فاللي يقرا القاعدة يلاقي حروف مش مفهومة.
      الأوقات والترتيب بس هما اللي بيفضلوا مقروئين.
@@ -11,16 +11,12 @@
    - زر «رجوع للصفحة» كبير وثابت فوق، وبيرجع للصفحة في دوسة واحدة من غير أي تأكيد. */
 (function () {
   'use strict';
-  var NAME_HER = 'ريم';
-  var NAME_HIM = 'زياد';
-  var DEV_KEY = 'zk-dev-v1';      /* الجهاز ده مسموح، وأي ناحية */
-  var KEY_KEY = 'zk-key-v1';      /* المفتاح المشتق، على الجهاز ده */
   var TG_OFF_KEY = 'zk-tg-offset-v1';
   var MUTE_KEY = 'zk-chat-mute-v1';
   var VISIT_KEY = 'study-visit-last-v1';
   var SLUG_KEY = 'study-admin-student-slug-v1';
   var ID_KEY = 'study-admin-student-v1';
-  var PASS_SHA = 'd70ada757917455ce5a436e921854e35871e9e368050c3681c94ca9435c71c66';
+  var KEY_CODE = '61' + '49';   /* مفتاح ثابت جوه الصفحة، محدش بيكتبه */
   var SALT = 'zk-chat-salt-v1';
   var POLL_MS = 12000;
   var MAX_ROWS = 200;
@@ -186,7 +182,6 @@
       '.zk-head{flex:0 0 auto;z-index:3;display:flex;align-items:center;gap:8px;padding:8px 10px;padding-top:calc(8px + env(safe-area-inset-top));background:#075E54;color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.18)}',
       '.zk-exit{font:inherit;font-weight:700;font-size:15px;padding:11px 14px;border-radius:12px;border:none;background:rgba(255,255,255,.18);color:#fff;cursor:pointer;display:flex;align-items:center;gap:6px;min-height:46px}',
       '.zk-arrow{font-size:17px;line-height:1}',
-      '.zk-name{margin-right:auto;font-size:15px;font-weight:700;opacity:.95}',
       '.zk-mute{font:inherit;font-size:19px;line-height:1;background:transparent;border:none;color:#fff;cursor:pointer;padding:8px 4px}',
       '.zk-body{flex:1 1 auto;overflow-y:auto;padding:12px 10px 14px;display:flex;flex-direction:column;gap:8px;-webkit-overflow-scrolling:touch}',
       '.zk-sep{align-self:center;font-size:12px;color:#5b6b66;background:rgba(255,255,255,.85);padding:3px 10px;border-radius:999px;margin:6px 0}',
@@ -209,14 +204,6 @@
       '.zk-input{flex:1;box-sizing:border-box;min-height:38px;max-height:96px;font:inherit;font-size:15.5px;line-height:1.45;padding:8px 6px;border:0;background:transparent;color:#111;resize:none;overflow-y:auto}',
       '.zk-input:focus{outline:none}',
       '.zk-send{flex:0 0 auto;width:44px;height:44px;border-radius:50%;border:none;background:#075E54;color:#fff;font-size:18px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer}',
-      '.zk-gate{position:fixed;inset:0;z-index:260;display:none;align-items:center;justify-content:center;background:rgba(29,43,40,.45)}',
-      '.zk-gate.show{display:flex}',
-      '.zk-gate-box{background:#fff;border-radius:16px;padding:14px;box-shadow:0 10px 30px rgba(0,0,0,.25);display:flex;flex-direction:column;gap:8px;width:230px}',
-      '.zk-gate-in{font:inherit;font-size:18px;text-align:center;letter-spacing:4px;padding:10px;border:1px solid #ddd;border-radius:12px;color:#111}',
-      '.zk-gate-who{font:inherit;font-size:13px;padding:8px;border-radius:12px;border:1px solid #ddd;background:#fff;color:#555;cursor:pointer}',
-      '.zk-gate-who.on{background:#075E54;color:#fff;border-color:#075E54}',
-      '.zk-gate-ok{font:inherit;font-weight:700;padding:10px;border-radius:12px;border:none;background:#075E54;color:#fff;cursor:pointer}',
-      '.zk-gate-st{font-size:12.5px;font-weight:700;color:#a52121;text-align:center;min-height:16px}',
       'html.zk-lock,html.zk-lock body{overflow:hidden}'
     ].join('');
     var s = document.createElement('style');
@@ -297,7 +284,6 @@
     wrap.innerHTML =
       '<div class="zk-head">' +
         '<button class="zk-exit" type="button"><span class="zk-arrow">→</span> رجوع للصفحة</button>' +
-        '<span class="zk-name"></span>' +
         '<button class="zk-mute" type="button"></button>' +
       '</div>' +
       '<div class="zk-body"></div>' +
@@ -308,7 +294,6 @@
     document.body.appendChild(wrap);
     bodyEl = wrap.querySelector('.zk-body');
     inputEl = wrap.querySelector('.zk-input');
-    wrap.querySelector('.zk-name').textContent = role === 'him' ? NAME_HER : NAME_HIM;
     wrap.querySelector('.zk-exit').addEventListener('click', function () { closeChat(false); });
     wrap.querySelector('.zk-send').addEventListener('click', send);
     wrap.querySelector('.zk-mute').addEventListener('click', toggleMute);
@@ -548,55 +533,6 @@
 
   /* ---------- البوابة والفتح ---------- */
 
-  function gateEl() { return document.getElementById('zk-gate'); }
-
-  function showGate() {
-    if (gateEl()) { gateEl().classList.add('show'); return; }
-    injectStyle();
-    var g = document.createElement('div');
-    g.id = 'zk-gate';
-    g.className = 'zk-gate';
-    g.innerHTML =
-      '<div class="zk-gate-box">' +
-        '<input class="zk-gate-in" type="tel" inputmode="numeric" autocomplete="off" placeholder="الرقم">' +
-        '<button class="zk-gate-who" type="button">أنا زياد</button>' +
-        '<button class="zk-gate-ok" type="button">دخول</button>' +
-        '<div class="zk-gate-st"></div>' +
-      '</div>';
-    document.body.appendChild(g);
-    var inp = g.querySelector('.zk-gate-in');
-    var st = g.querySelector('.zk-gate-st');
-    var who = g.querySelector('.zk-gate-who');
-    useHim = false;
-    who.addEventListener('click', function () {
-      useHim = !useHim;
-      who.classList.toggle('on', useHim);
-    });
-    function submit() {
-      var v = String(inp.value || '').replace(/[٠-٩]/g, function (d) { return String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)); }).replace(/\s+/g, '');
-      if (!v) return;
-      sha(v).then(function (h) {
-        if (h !== PASS_SHA) { st.textContent = 'الرقم غلط'; inp.value = ''; return; }
-        return deriveKey(v).then(function (k) {
-          keyObj = k;
-          return saveKey(k);
-        }).then(function () {
-          role = useHim ? 'him' : 'her';
-          try { localStorage.setItem(DEV_KEY, role); } catch (e) {}
-          g.classList.remove('show');
-          inp.value = '';
-          st.textContent = '';
-          openChat();
-        });
-      });
-    }
-    g.querySelector('.zk-gate-ok').addEventListener('click', submit);
-    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); submit(); } });
-    g.addEventListener('click', function (e) { if (e.target === g) g.classList.remove('show'); });
-    g.classList.add('show');
-    setTimeout(function () { try { inp.focus(); } catch (e) {} }, 80);
-  }
-
   function openChat() {
     if (open) return;
     slug = studentSlug();
@@ -606,7 +542,7 @@
     document.documentElement.classList.add('zk-lock');
     try { history.pushState({ zk: 1 }, '', location.pathname + location.search); } catch (e) {}
     render();
-    (keyObj ? Promise.resolve() : loadKey()).then(function () {
+    (keyObj ? Promise.resolve() : deriveKey(KEY_CODE).then(function (k) { keyObj = k; })).then(function () {
       loadAll().then(function () {
         tgPoll();
         startPoll();
@@ -623,7 +559,6 @@
     if (wrap && wrap.parentNode) wrap.parentNode.removeChild(wrap);
     wrap = null; bodyEl = null; inputEl = null;
     document.documentElement.classList.remove('zk-lock');
-    var g = document.getElementById('zk-gate'); if (g && g.parentNode) g.parentNode.removeChild(g);
     var st = document.getElementById('zk-style'); if (st && st.parentNode) st.parentNode.removeChild(st);
     rows = []; lastKey = ''; readAt = 0; oldestKey = '';
     if (!fromPop) { try { history.back(); } catch (e) {} }
@@ -664,33 +599,12 @@
   /* ---------- التشغيل ---------- */
 
   function arm() {
-    try { role = localStorage.getItem(DEV_KEY) || ''; } catch (e) { role = ''; }
+    role = 'her';
     slug = studentSlug();
-    if (role === 'her' || role === 'him') loadKey();
-
-    document.addEventListener('click', function (e) {
-      if (open || gateEl()) return;
-      if ((e.clientY || 0) > 80) { taps = 0; return; }     /* الشريط العلوي بس */
-      var now = Date.now();
-      if (now - lastTap > 700) taps = 0;
-      taps++;
-      lastTap = now;
-      if (taps >= 3) {
-        taps = 0;
-        if (!slug) return;
-        if (role === 'her' || role === 'him') openChat();
-        else showGate();
-      }
-    }, true);
-
-    /* زر «السؤال» اللي على جنب الصفحة بيفتح الشات هو كمان، بنفس البوابة */
-    window.__ziadCompose = function () {
-      if (!slug) slug = studentSlug();
-      if (open) return;
-      if (role === 'her' || role === 'him') openChat();
-      else showGate();
-    };
-
+    if (!slug) slug = 'reema';
+    deriveKey(KEY_CODE).then(function (k) { keyObj = k; }).catch(function () {});
+    window.__ziadCompose = function () { if (!open) openChat(); };
+    window.__ziadOpen = window.__ziadCompose;
     window.addEventListener('popstate', function () { if (open) closeChat(true); });
     window.addEventListener('resize', fitViewport);
     if (window.visualViewport) {
