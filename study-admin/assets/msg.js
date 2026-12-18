@@ -623,6 +623,14 @@
       }
     }, true);
 
+    /* زر «السؤال» اللي على جنب الصفحة بيفتح الشات هو كمان، بنفس البوابة */
+    window.__ziadCompose = function () {
+      if (!slug) slug = studentSlug();
+      if (open) return;
+      if (role === 'her' || role === 'him') openChat();
+      else showGate();
+    };
+
     window.addEventListener('popstate', function () { if (open) closeChat(true); });
     window.addEventListener('resize', fitViewport);
     if (window.visualViewport) {
@@ -636,11 +644,11 @@
   try { muted = localStorage.getItem(MUTE_KEY) === '1'; } catch (e) { muted = false; }
 
   function start() {
-    fetch('sync-config.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (c) {
+    fetch('/study-exam/study-admin/sync-config.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (c) {
       db = String((c && c.endpoint) || '');
       arm();
     }).catch(function () { arm(); });
-    fetch('assets/msg-config.json', { cache: 'no-store' }).then(function (r) {
+    fetch('/study-exam/study-admin/assets/msg-config.json', { cache: 'no-store' }).then(function (r) {
       return r.ok ? r.json() : null;
     }).then(function (m) {
       cfg.token = String((m && m.token) || '');
