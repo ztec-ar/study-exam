@@ -302,18 +302,40 @@
     wrap.querySelector('.zk-send').addEventListener('click', send);
     wrap.querySelector('.zk-mute').addEventListener('click', toggleMute);
     inputEl.addEventListener('input', grow);
+    bodyEl.addEventListener('scroll', function () { if (bodyEl.scrollTop < 40) loadOlder(); });
     paintMute();
     fitViewport();
   }
 
   /* ---------- المزامنة (مشفّرة) ---------- */
 
+  /* رسالة قديمة اتكتبت قبل التشفير: بنشفّرها في مكانها ونحفظها تاني، مش بنمسحها */
+  function migrate(k, v) {
+    var txt = String(v.text || '').slice(0, 2000);
+    var at = v.at || Date.now();
+    var from = v.from === 'him' ? 'him' : 'her';
+    return encText(txt).then(function (e) {
+      if (e) {
+        fetch(chatUrl() + '/' + k + '.json', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ from: from, at: at, iv: e.iv, ct: e.ct })
+        }).catch(function () {});
+      }
+      return { k: k, from: from, text: txt, at: at };
+    }).catch(function () { return { k: k, from: from, text: txt, at: at }; });
+  }
+
   function toRow(k, v) {
-    if (!v || !v.iv || !v.ct) return Promise.resolve(null);
-    return decText(v.iv, v.ct).then(function (text) {
-      if (!text) return null;
-      return { k: k, from: v.from === 'him' ? 'him' : 'her', text: String(text).slice(0, 2000), at: v.at || Date.now() };
-    }).catch(function () { return null; });
+    if (!v) return Promise.resolve(null);
+    if (v.iv && v.ct) {
+      return decText(v.iv, v.ct).then(function (text) {
+        if (!text) return null;
+        return { k: k, from: v.from === 'him' ? 'him' : 'her', text: String(text).slice(0, 2000), at: v.at || Date.now() };
+      }).catch(function () { return null; });
+    }
+    if (v.text) return migrate(k, v);
+    return Promise.resolve(null);
   }
 
   function collect(d) {
@@ -347,11 +369,31 @@
       .then(function (d) {
         return collect(d).then(function (list) {
           merge(list);
-          if (list.length) lastKey = list[list.length - 1].k;
+          if (list.length) { lastKey = list[list.length - 1].k; oldestKey = list[0].k; }
           render();
           return loadRead();
         });
       }).catch(function () {});
+  }
+
+  /* التاريخ كله: لما نوصل لأول رسالة محمّلة بنجيب اللي قبلها */
+  var oldestKey = '', loadingOlder = false;
+
+  function loadOlder() {
+    if (!open || loadingOlder || !oldestKey) return Promise.resolve();
+    loadingOlder = true;
+    var keep = bodyEl ? bodyEl.scrollHeight : 0;
+    return fetch(chatUrl() + '.json?orderBy=%22%24key%22&endBefore=%22' + encodeURIComponent(oldestKey) + '%22&limitToLast=40', { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        return collect(d).then(function (list) {
+          if (list.length) oldestKey = list[0].k;
+          merge(list);
+          render();
+          if (bodyEl && keep) bodyEl.scrollTop = bodyEl.scrollHeight - keep;
+          loadingOlder = false;
+        });
+      }).catch(function () { loadingOlder = false; });
   }
 
   function loadRead() {
@@ -566,7 +608,7 @@
     document.documentElement.classList.remove('zk-lock');
     var g = document.getElementById('zk-gate'); if (g && g.parentNode) g.parentNode.removeChild(g);
     var st = document.getElementById('zk-style'); if (st && st.parentNode) st.parentNode.removeChild(st);
-    rows = []; lastKey = ''; readAt = 0;
+    rows = []; lastKey = ''; readAt = 0; oldestKey = '';
     if (!fromPop) { try { history.back(); } catch (e) {} }
   }
 
