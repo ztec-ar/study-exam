@@ -50,6 +50,17 @@
   function base() { return String(db || '').replace(/\/+$/, ''); }
   function chatUrl() { return base() + '/students/chat-' + slug; }
   function readUrl() { return base() + '/students/chatread-' + slug; }
+  function backupUrl() { return base() + '/students/chatbackup-' + slug; }
+
+  /* نسخة تانية من كل رسالة تحت مسار منفصل، عشان الرسايل متضيعش لو المسار الأساسي اتغيّر.
+     الصفحة مش بتقرا من هنا؛ القراية من المسار الأساسي بس. */
+  function mirror(k, rec) {
+    fetch(backupUrl() + '/' + k + '.json', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(rec)
+    }).catch(function () {});
+  }
 
   function clock(ms) {
     try {
@@ -316,10 +327,12 @@
     var from = v.from === 'him' ? 'him' : 'her';
     return encText(txt).then(function (e) {
       if (e) {
+        var rec = { from: from, at: at, iv: e.iv, ct: e.ct };
+        mirror(k, rec);
         fetch(chatUrl() + '/' + k + '.json', {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ from: from, at: at, iv: e.iv, ct: e.ct })
+          body: JSON.stringify(rec)
         }).catch(function () {});
       }
       return { k: k, from: from, text: txt, at: at };
@@ -467,10 +480,12 @@
       var saves = out.map(function (m) {
         return encText(m.text).then(function (e) {
           if (!e) return null;
+          var rec = { from: m.from, at: m.at, iv: e.iv, ct: e.ct };
+          mirror(m.k, rec);
           return fetch(chatUrl() + '/' + m.k + '.json', {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ from: m.from, at: m.at, iv: e.iv, ct: e.ct })
+            body: JSON.stringify(rec)
           }).catch(function () {});
         });
       });
@@ -495,10 +510,12 @@
     lastKey = k;
     encText(txt.slice(0, 2000)).then(function (e) {
       if (!e) return null;
+      var rec = { from: role, at: at, iv: e.iv, ct: e.ct };
+      mirror(k, rec);
       return fetch(chatUrl() + '/' + k + '.json', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ from: role, at: at, iv: e.iv, ct: e.ct })
+        body: JSON.stringify(rec)
       });
     }).catch(function () {});
     if (role === 'her' && cfg.token && cfg.chatId) {
