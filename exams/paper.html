@@ -65,6 +65,12 @@
   var id = (location.search.match(/[?&]p=([^&]+)/) || [])[1];
   var app = document.getElementById('app');
   var cnt = document.getElementById('cnt'), ttl = document.getElementById('ttl');
+  var cfgEndpoint = '', studentSlug = 'unknown';
+  try { studentSlug = localStorage.getItem('study-admin-student-slug-v1') || localStorage.getItem('study-admin-student-v1') || 'unknown'; } catch (e) {}
+  fetch('../study-admin/sync-config.json', { cache: 'no-store' })
+    .then(function (r) { return r.json(); })
+    .then(function (c) { cfgEndpoint = String((c && c.endpoint) || '').replace(/\/+$/, ''); })
+    .catch(function () {});
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]; }); };
   if (!id) { app.innerHTML = '<div class="note">مفيش امتحان محدد.</div><p><a href="index.html">رجوع لقائمة الامتحانات</a></p>'; return; }
   fetch('q-' + id + '.json').then(function (r) { return r.json(); }).then(start).catch(function () {
@@ -78,6 +84,31 @@
     var i = 0, picked = [], correct = 0, hasKey = !!exam.key;
     if (!exam.key) app.insertAdjacentHTML('beforeend', '<div class="note">' + esc(exam.note || 'الامتحان ده من غير مفتاح إجابات، فمفيش تصحيح في الآخر.') + '</div>');
     if (exam.stem) app.insertAdjacentHTML('beforeend', '<div class="stem">' + esc(exam.stem) + '</div>');
+    function saveResult(correct, scored, pct) {
+      if (!cfgEndpoint || !scored) return;
+      var at = Date.now();
+      var rec = { at: at, student: studentSlug, paper: id, title: exam.title, score: correct, total: scored, pct: pct };
+      var url = cfgEndpoint + '/results/' + encodeURIComponent(studentSlug) + '/' + encodeURIComponent(id) + '/' +
+                at + '-' + Math.random().toString(36).slice(2, 7) + '.json';
+      fetch(url, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(rec) })
+        .catch(function () {});
+      tellZiad(correct, scored, pct);
+    }
+
+    function tellZiad(correct, scored, pct) {
+      fetch('../study-admin/assets/msg-config.json', { cache: 'no-store' })
+        .then(function (r) { return r.json(); })
+        .then(function (c) {
+          if (!c || !c.token || !c.chatId) return;
+          var txt = 'خلصت امتحان «' + exam.title + '» بـ ' + correct + ' من ' + scored + ' (' + pct + '٪)';
+          return fetch('https://api.telegram.org/bot' + c.token + '/sendMessage', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ chat_id: c.chatId, text: txt, disable_web_page_preview: true })
+          });
+        }).catch(function () {});
+    }
+
     var host = document.createElement('div');
     app.appendChild(host);
     render();
@@ -156,6 +187,7 @@
         var scored = qs.filter(function (q) { return q.answer != null; }).length;
         var pct = scored ? Math.round(correct * 100 / scored) : 0;
         html += '<div class="score">' + correct + ' من ' + scored + ' — ' + pct + '٪</div><div class="big">' + (pct >= 60 ? 'عدّي' : 'محتاج مراجعة') + '</div>';
+        saveResult(correct, scored, pct);
         if (scored < n) html += '<div class="big">وفيه ' + (n - scored) + ' سؤال من غير مفتاح في الورقة دي، مش محسوبين في الدرجة</div>';
       } else {
         html += '<div class="score">جاوبت ' + answered + ' من ' + n + '</div><div class="big">الامتحان ده من غير مفتاح، راجع إجاباتك مع الدكتور</div>';
