@@ -34,6 +34,12 @@
   .fb{ font-size:15px; margin-top:10px; padding:10px 12px; border-radius:12px; display:none; }
   .fb.ok{ display:block; background:#eaf5ee; color:#0f5c3a; }
   .fb.bad{ display:block; background:#fbecec; color:#8d1c1c; }
+  .exbox{ display:none; margin:12px 0 0; border-top:1px dashed var(--line); padding-top:10px; }
+  .exbox .exh{ font-size:13px; color:var(--muted); margin:0 0 6px; }
+  .exbox .exi{ font-size:14px; line-height:1.7; margin:0 0 5px; color:var(--ink); }
+  .exbox .exi .lbl{ display:inline-block; min-width:20px; font-weight:700; color:var(--muted); }
+  .exbox .exi.ok{ color:var(--ok); font-weight:600; }
+  .exbox .exi.ok .lbl{ color:var(--ok); }
   .score{ text-align:center; font-size:22px; font-weight:800; margin:8px 0 4px; }
   .big{ font-size:15px; color:var(--muted); text-align:center; }
   ul.rev{ list-style:none; padding:0; margin:10px 0 0; }
@@ -82,7 +88,7 @@
       var html = '<div class="card"><div class="q">' + esc(q.n ? q.n + '. ' : '') + esc(q.q) + '</div>';
       var st = q.stem || (q.s && exam.stems && exam.stems[q.s]) || '';
       if (st) html += '<details class="stem"><summary>البيانات</summary>' + esc(st) + '</details>';
-      html += '<div id="opts"></div><div class="fb" id="fb"></div><div class="row"><span></span><button class="btn" id="next" style="visibility:hidden">التالي ›</button></div></div>';
+      html += '<div id="opts"></div><div class="fb" id="fb"></div><div class="exbox" id="ex"></div><div class="row"><span></span><button class="btn" id="next" style="visibility:hidden">التالي ›</button></div></div>';
       host.innerHTML = html;
       var opts = host.querySelector('#opts');
       q.options.forEach(function (o, k) {
@@ -113,6 +119,19 @@
       } else {
         fb.className = 'fb';
         fb.style.display = 'none';
+      }
+      var exBox = host.querySelector('#ex');
+      if (exBox) {
+        if (q.ex && q.ex.length) {
+          var exHtml = '<div class="exh">ليه الإجابة دي صح، وليه الباقي غلط:</div>';
+          q.ex.forEach(function (t, k) {
+            if (!t) return;
+            var isOk = hasKey && q.answer != null && k === q.answer;
+            exHtml += '<div class="exi' + (isOk ? ' ok' : '') + '"><span class="lbl">' + 'أبجد'[k] + '</span>' + esc(t) + (isOk ? ' ← دي الصح' : '') + '</div>';
+          });
+          exBox.innerHTML = exHtml;
+          exBox.style.display = 'block';
+        } else { exBox.style.display = 'none'; exBox.innerHTML = ''; }
       }
       host.querySelector('#next').style.visibility = 'visible';
       if (!silent) { picked[i] = k; if (hasKey && q.answer != null && k === q.answer) correct++; }
