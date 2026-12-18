@@ -40,10 +40,6 @@
   .exbox .exi .lbl{ display:inline-block; min-width:20px; font-weight:700; color:var(--muted); }
   .exbox .exi.ok{ color:var(--ok); font-weight:600; }
   .exbox .exi.ok .lbl{ color:var(--ok); }
-  .pgbox{ display:none; margin:12px 0 0; }
-  .pgthumb{ display:flex; align-items:center; gap:10px; text-decoration:none; color:var(--accent); font-size:13.5px; background:#fff; border:1px solid var(--line); border-radius:12px; padding:8px 10px; }
-  .pgthumb img{ width:78px; height:auto; border-radius:6px; border:1px solid var(--line); display:block; }
-  .pgthumb span{ line-height:1.6; }
   .score{ text-align:center; font-size:22px; font-weight:800; margin:8px 0 4px; }
   .big{ font-size:15px; color:var(--muted); text-align:center; }
   ul.rev{ list-style:none; padding:0; margin:10px 0 0; }
@@ -69,12 +65,6 @@
   var id = (location.search.match(/[?&]p=([^&]+)/) || [])[1];
   var app = document.getElementById('app');
   var cnt = document.getElementById('cnt'), ttl = document.getElementById('ttl');
-  var cfgEndpoint = '', studentSlug = 'unknown';
-  try { studentSlug = localStorage.getItem('study-admin-student-slug-v1') || localStorage.getItem('study-admin-student-v1') || 'unknown'; } catch (e) {}
-  fetch('../study-admin/sync-config.json', { cache: 'no-store' })
-    .then(function (r) { return r.json(); })
-    .then(function (c) { cfgEndpoint = String((c && c.endpoint) || '').replace(/\/+$/, ''); })
-    .catch(function () {});
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]; }); };
   if (!id) { app.innerHTML = '<div class="note">مفيش امتحان محدد.</div><p><a href="index.html">رجوع لقائمة الامتحانات</a></p>'; return; }
   fetch('q-' + id + '.json').then(function (r) { return r.json(); }).then(start).catch(function () {
@@ -88,31 +78,6 @@
     var i = 0, picked = [], correct = 0, hasKey = !!exam.key;
     if (!exam.key) app.insertAdjacentHTML('beforeend', '<div class="note">' + esc(exam.note || 'الامتحان ده من غير مفتاح إجابات، فمفيش تصحيح في الآخر.') + '</div>');
     if (exam.stem) app.insertAdjacentHTML('beforeend', '<div class="stem">' + esc(exam.stem) + '</div>');
-    function saveResult(correct, scored, pct) {
-      if (!cfgEndpoint || !scored) return;
-      var at = Date.now();
-      var rec = { at: at, student: studentSlug, paper: id, title: exam.title, score: correct, total: scored, pct: pct };
-      var url = cfgEndpoint + '/results/' + encodeURIComponent(studentSlug) + '/' + encodeURIComponent(id) + '/' +
-                at + '-' + Math.random().toString(36).slice(2, 7) + '.json';
-      fetch(url, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(rec) })
-        .catch(function () {});
-      tellZiad(correct, scored, pct);
-    }
-
-    function tellZiad(correct, scored, pct) {
-      fetch('../study-admin/assets/msg-config.json', { cache: 'no-store' })
-        .then(function (r) { return r.json(); })
-        .then(function (c) {
-          if (!c || !c.token || !c.chatId) return;
-          var txt = 'خلصت امتحان «' + exam.title + '» بـ ' + correct + ' من ' + scored + ' (' + pct + '٪)';
-          return fetch('https://api.telegram.org/bot' + c.token + '/sendMessage', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ chat_id: c.chatId, text: txt, disable_web_page_preview: true })
-          });
-        }).catch(function () {});
-    }
-
     var host = document.createElement('div');
     app.appendChild(host);
     render();
@@ -123,7 +88,7 @@
       var html = '<div class="card"><div class="q">' + esc(q.n ? q.n + '. ' : '') + esc(q.q) + '</div>';
       var st = q.stem || (q.s && exam.stems && exam.stems[q.s]) || '';
       if (st) html += '<details class="stem"><summary>البيانات</summary>' + esc(st) + '</details>';
-      html += '<div id="opts"></div><div class="fb" id="fb"></div><div class="exbox" id="ex"></div><div class="pgbox" id="pg"></div><div class="row"><span></span><button class="btn" id="next" style="visibility:hidden">التالي ›</button></div></div>';
+      html += '<div id="opts"></div><div class="fb" id="fb"></div><div class="exbox" id="ex"></div><div class="row"><button class="btn ghost" id="ask" type="button">عدسة السؤال</button><button class="btn" id="next" style="visibility:hidden">التالي ›</button></div></div>';
       host.innerHTML = html;
       var opts = host.querySelector('#opts');
       q.options.forEach(function (o, k) {
@@ -168,15 +133,6 @@
           exBox.style.display = 'block';
         } else { exBox.style.display = 'none'; exBox.innerHTML = ''; }
       }
-      var pgBox = host.querySelector('#pg');
-      if (pgBox) {
-        if (exam.pages && q.pg) {
-          var pgUrl = exam.pages.replace('{pg}', ('00' + q.pg).slice(-3));
-          var pgAr = String(q.pg).replace(/[0-9]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'[+d]; });
-          pgBox.innerHTML = '<a class="pgthumb" href="' + pgUrl + '" target="_blank" rel="noopener"><img src="' + pgUrl + '" alt="صفحة الملزمة" loading="lazy"><span>صفحة الملزمة ' + pgAr + ' — دوس تفتحها بحجمها الكامل</span></a>';
-          pgBox.style.display = 'block';
-        } else { pgBox.style.display = 'none'; pgBox.innerHTML = ''; }
-      }
       host.querySelector('#next').style.visibility = 'visible';
       if (!silent) { picked[i] = k; if (hasKey && q.answer != null && k === q.answer) correct++; }
     }
@@ -187,6 +143,10 @@
     }
 
     host.addEventListener('click', function (e) {
+      if (e.target && e.target.id === 'ask') {
+        if (window.__zkAsk) window.__zkAsk(exam.title || '', qs[i].q || '');
+        return;
+      }
       if (e.target && e.target.id === 'next') {
         if (i < qs.length - 1) { i++; render(); window.scrollTo(0, 0); }
         else finish();
@@ -200,7 +160,6 @@
         var scored = qs.filter(function (q) { return q.answer != null; }).length;
         var pct = scored ? Math.round(correct * 100 / scored) : 0;
         html += '<div class="score">' + correct + ' من ' + scored + ' — ' + pct + '٪</div><div class="big">' + (pct >= 60 ? 'عدّي' : 'محتاج مراجعة') + '</div>';
-        saveResult(correct, scored, pct);
         if (scored < n) html += '<div class="big">وفيه ' + (n - scored) + ' سؤال من غير مفتاح في الورقة دي، مش محسوبين في الدرجة</div>';
       } else {
         html += '<div class="score">جاوبت ' + answered + ' من ' + n + '</div><div class="big">الامتحان ده من غير مفتاح، راجع إجاباتك مع الدكتور</div>';
@@ -222,6 +181,121 @@
       window.scrollTo(0, 0);
     }
   }
+})();
+</script>
+
+<script>
+/* عدسة السؤال: جوه الامتحان بس. بتفتح صندوق صغير يبعت السؤال لزياد في نفس محادثة الصفحة
+   وعلى تليجرام كمان، بنفس الطريقة اللي المحادثة المخفية بتستخدمها. مفيش أي حاجة ظاهرة
+   على صفحة المذاكرة نفسها. */
+(function () {
+  'use strict';
+  var DB = '', TOKEN = '', CHAT = '', sheet = null, inputEl = null, statusEl = null, ctx = null;
+
+  function clean(v) { return String(v == null ? '' : v).trim().toLowerCase().replace(/[^a-z0-9._-]+/g, '-').slice(0, 40); }
+  function slug() {
+    var s = '';
+    try { s = localStorage.getItem('study-admin-student-slug-v1') || localStorage.getItem('study-admin-student-v1') || ''; } catch (e) {}
+    return clean(s) || 'unknown';
+  }
+
+  function injectStyle() {
+    if (document.getElementById('zk-ask-style')) return;
+    var css = [
+      '.zka-wrap{position:fixed;inset:0;z-index:300;display:none}',
+      '.zka-wrap.show{display:block}',
+      '.zka-back{position:absolute;inset:0;background:rgba(15,61,58,.42)}',
+      '.zka-sheet{position:absolute;left:10px;right:10px;bottom:10px;max-width:520px;margin:0 auto;background:#FFFCF3;border:1px solid #e3ddd0;border-radius:16px;padding:12px;box-shadow:0 -6px 24px rgba(0,0,0,.25)}',
+      '.zka-head{display:flex;align-items:center;gap:8px;margin:0 0 8px}',
+      '.zka-t{font-size:14px;font-weight:700;color:#0f3d3a}',
+      '.zka-x{margin-right:auto;font:inherit;font-size:20px;line-height:1;border:none;background:transparent;color:#6b7a76;cursor:pointer;padding:0 4px}',
+      '.zka-q{font-size:12.5px;color:#6b7a76;background:#eef3f1;border-radius:10px;padding:7px 10px;margin:0 0 9px;max-height:88px;overflow:auto;white-space:pre-wrap}',
+      '.zka-row{display:flex;gap:8px;align-items:flex-end}',
+      '.zka-in{flex:1;box-sizing:border-box;min-height:44px;max-height:120px;font:inherit;font-size:15px;padding:10px 12px;border:1px solid #e3ddd0;border-radius:14px;background:#fff;color:#1d2b28;resize:none}',
+      '.zka-send{font:inherit;font-weight:700;font-size:14px;padding:11px 16px;border-radius:14px;border:none;background:#0f5c54;color:#fff;cursor:pointer}',
+      '.zka-st{font-size:12.5px;font-weight:700;color:#6b7a76;margin:7px 2px 0;min-height:16px}'
+    ].join('');
+    var s = document.createElement('style');
+    s.id = 'zk-ask-style';
+    s.textContent = css;
+    document.head.appendChild(s);
+  }
+
+  function build() {
+    injectStyle();
+    sheet = document.createElement('div');
+    sheet.className = 'zka-wrap';
+    sheet.innerHTML =
+      '<div class="zka-back"></div>' +
+      '<div class="zka-sheet">' +
+        '<div class="zka-head"><span class="zka-t">اسأل زياد عن السؤال ده</span><button class="zka-x" type="button" aria-label="قفل">×</button></div>' +
+        '<div class="zka-q"></div>' +
+        '<div class="zka-row"><textarea class="zka-in" rows="1" placeholder="اكتبي سؤالك"></textarea><button class="zka-send" type="button">ابعث</button></div>' +
+        '<div class="zka-st"></div>' +
+      '</div>';
+    document.body.appendChild(sheet);
+    inputEl = sheet.querySelector('.zka-in');
+    statusEl = sheet.querySelector('.zka-st');
+    sheet.querySelector('.zka-back').addEventListener('click', close);
+    sheet.querySelector('.zka-x').addEventListener('click', close);
+    sheet.querySelector('.zka-send').addEventListener('click', submit);
+  }
+
+  function close() { if (sheet) sheet.classList.remove('show'); }
+
+  function submit() {
+    var txt = String(inputEl.value || '').trim();
+    if (!txt) return;
+    var at = Date.now();
+    var k = String(at) + '-' + Math.random().toString(36).slice(2, 6);
+    var body = 'سؤال: ' + (ctx && ctx.q ? ctx.q : '') + '\n\n' + txt;
+    statusEl.style.color = '#6b7a76';
+    statusEl.textContent = '…';
+    var writes = [];
+    if (DB) {
+      writes.push(fetch(String(DB).replace(/\/+$/, '') + '/students/chat-' + slug() + '/' + k + '.json', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ from: 'her', text: body.slice(0, 2000), at: at })
+      }).then(function (r) { return !!(r && r.ok); }).catch(function () { return false; }));
+    }
+    if (TOKEN && CHAT) {
+      writes.push(fetch('https://api.telegram.org/bot' + TOKEN + '/sendMessage', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ chat_id: CHAT, text: body.slice(0, 2000), disable_web_page_preview: true })
+      }).then(function (r) { return !!(r && r.ok); }).catch(function () { return false; }));
+    }
+    Promise.all(writes).then(function (res) {
+      if (res.some(function (x) { return x; })) {
+        statusEl.style.color = '#14713d';
+        statusEl.textContent = 'اتبعتت';
+        inputEl.value = '';
+        setTimeout(close, 900);
+      } else {
+        statusEl.style.color = '#a52121';
+        statusEl.textContent = 'مش عارف أبعت، جرّب تاني';
+      }
+    });
+  }
+
+  window.__zkAsk = function (title, q) {
+    if (!sheet) build();
+    ctx = { title: title, q: q };
+    sheet.querySelector('.zka-q').textContent = (title ? title + ' — ' : '') + (q || '');
+    statusEl.textContent = '';
+    inputEl.value = '';
+    sheet.classList.add('show');
+    setTimeout(function () { try { inputEl.focus(); } catch (e) {} }, 60);
+  };
+
+  fetch('../study-admin/sync-config.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (c) {
+    DB = String((c && c.endpoint) || '');
+  }).catch(function () {});
+  fetch('../study-admin/assets/msg-config.json', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (m) {
+    TOKEN = String((m && m.token) || '');
+    CHAT = String((m && m.chatId) || '');
+  }).catch(function () {});
 })();
 </script>
 </body>
