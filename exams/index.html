@@ -46,7 +46,8 @@
       html += '<div class="subj">' + esc(s) + '</div>';
       bySubj[s].forEach(function (p) {
         var tag = p.key ? '<span class="tag key">بمفتاح</span>' : '<span class="tag nokey">من غير مفتاح</span>';
-        html += '<a class="item" href="paper.html?p=' + encodeURIComponent(p.id) + '"><div><b>' + esc(p.title) + '</b>' + tag + '</div>'
+        var href = p.href ? p.href : ('paper.html?p=' + encodeURIComponent(p.id));
+        html += '<a class="item" href="' + href + '"><div><b>' + esc(p.title) + '</b>' + tag + '</div>'
              +  '<div class="meta">' + esc(p.meta || '') + (p.count ? ' · ' + p.count + ' سؤال' : '') + '</div></a>';
       });
     });
