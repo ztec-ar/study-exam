@@ -182,6 +182,7 @@
       '.zk-head{flex:0 0 auto;z-index:3;display:flex;align-items:center;gap:8px;padding:8px 10px;padding-top:calc(8px + env(safe-area-inset-top));background:#075E54;color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.18)}',
       '.zk-exit{font:inherit;font-weight:700;font-size:15px;padding:11px 14px;border-radius:12px;border:none;background:rgba(255,255,255,.18);color:#fff;cursor:pointer;display:flex;align-items:center;gap:6px;min-height:46px}',
       '.zk-arrow{font-size:17px;line-height:1}',
+      '.zk-build{font-size:10px;opacity:.45;margin-right:2px}',
       '.zk-mute{font:inherit;font-size:19px;line-height:1;background:transparent;border:none;color:#fff;cursor:pointer;padding:8px 4px}',
       '.zk-body{flex:1 1 auto;overflow-y:auto;padding:12px 10px 14px;display:flex;flex-direction:column;gap:8px;-webkit-overflow-scrolling:touch}',
       '.zk-sep{align-self:center;font-size:12px;color:#5b6b66;background:rgba(255,255,255,.85);padding:3px 10px;border-radius:999px;margin:6px 0}',
@@ -285,6 +286,7 @@
       '<div class="zk-head">' +
         '<button class="zk-exit" type="button"><span class="zk-arrow">→</span> رجوع للصفحة</button>' +
         '<button class="zk-mute" type="button"></button>' +
+        '<span class="zk-build">b7</span>' +
       '</div>' +
       '<div class="zk-body"></div>' +
       '<div class="zk-foot"><div class="zk-bar">' +
@@ -328,9 +330,10 @@
     if (!v) return Promise.resolve(null);
     if (v.iv && v.ct) {
       return decText(v.iv, v.ct).then(function (text) {
-        if (!text) return null;
-        return { k: k, from: v.from === 'him' ? 'him' : 'her', text: String(text).slice(0, 2000), at: v.at || Date.now() };
-      }).catch(function () { return null; });
+        return { k: k, from: v.from === 'him' ? 'him' : 'her', text: String(text || '⚠️ رسالة مش مقروءة').slice(0, 2000), at: v.at || Date.now() };
+      }).catch(function () {
+        return { k: k, from: v.from === 'him' ? 'him' : 'her', text: '⚠️ رسالة مش مقروءة', at: v.at || Date.now() };
+      });
     }
     if (v.text) return migrate(k, v);
     return Promise.resolve(null);
