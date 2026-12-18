@@ -123,7 +123,7 @@
       var html = '<div class="card"><div class="q">' + esc(q.n ? q.n + '. ' : '') + esc(q.q) + '</div>';
       var st = q.stem || (q.s && exam.stems && exam.stems[q.s]) || '';
       if (st) html += '<details class="stem"><summary>البيانات</summary>' + esc(st) + '</details>';
-      html += '<div id="opts"></div><div class="fb" id="fb"></div><div class="exbox" id="ex"></div><div class="pgbox" id="pg"></div><div class="row"><span></span><button class="btn" id="next" style="visibility:hidden">التالي ›</button></div></div>';
+      html += '<div id="opts"></div><div class="fb" id="fb"></div><div class="exbox" id="ex"></div><div class="pgbox" id="pg"></div><div class="row"><button class="btn ghost" id="ask" type="button">عدسة السؤال</button><button class="btn" id="next" style="visibility:hidden">التالي ›</button></div></div>';
       host.innerHTML = html;
       var opts = host.querySelector('#opts');
       q.options.forEach(function (o, k) {
@@ -187,6 +187,10 @@
     }
 
     host.addEventListener('click', function (e) {
+      if (e.target && e.target.id === 'ask') {
+        if (window.__ziadCompose) window.__ziadCompose({ card: '', title: exam.title || '' });
+        return;
+      }
       if (e.target && e.target.id === 'next') {
         if (i < qs.length - 1) { i++; render(); window.scrollTo(0, 0); }
         else finish();
@@ -224,5 +228,6 @@
   }
 })();
 </script>
+<script src="/study-exam/study-admin/assets/msg.js?v=MSG7" defer></script>
 </body>
 </html>
