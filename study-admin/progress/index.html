@@ -39,8 +39,6 @@ code{background:#FBF0DC;padding:1px 5px;border-radius:6px;font-size:12px;directi
 <div id="exams" class="empty">بحمّل…</div>
 <div id="moreWrap"></div>
 
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js" defer></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js" defer></script>
 <script>
 (function(){
   var TOTAL = 47, PAGE = 25;          /* قد إيه صف امتحان بنعرضه قبل «شوف الباقي» */
@@ -48,7 +46,7 @@ code{background:#FBF0DC;padding:1px 5px;border-radius:6px;font-size:12px;directi
   var examsHost = document.getElementById('exams');
   var moreWrap = document.getElementById('moreWrap');
   var dot = document.getElementById('dot'), liveTxt = document.getElementById('liveTxt'), upd = document.getElementById('upd');
-  var base = '', auth = '', db = null, resRef = null, connRef = null, attached = false;
+  var base = '', auth = '', es = null, attached = false;
   var resultsData = null, shown = PAGE, lastStudentsFetch = 0, renderTimer = null, tickTimer = null;
 
   function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]}) }
@@ -187,24 +185,51 @@ code{background:#FBF0DC;padding:1px 5px;border-radius:6px;font-size:12px;directi
       .catch(function(){ if(!out.querySelector('table')) out.innerHTML = 'مش قادر أقرا التقدم.'; });
   }
 
-  /* ---------- الاشتراك اللحظي على /results بس، وبيتقفل أول ما الصفحة تتخفي ---------- */
-  function attach(){
-    if(!db || attached) return;
-    attached = true;
-    try { db.goOnline(); } catch(e) {}
-    connRef.on('value', function(s){
-      setLive(s.val() === true, s.val() === true ? 'متصل — بيتحدّث لوحده' : 'بحاول أرجع…');
+  /* ---------- الاشتراك اللحظي على /results بس، وبيموت أول ما الصفحة تتخفي ---------- */
+  function parts(p){ return String(p||'/').split('/').filter(function(x){ return x !== ''; }); }
+  function ensureNode(root, path){
+    var node = root;
+    parts(path).forEach(function(k){ if(!node[k] || typeof node[k] !== 'object') node[k] = {}; node = node[k]; });
+    return node;
+  }
+  function applyPut(path, data){
+    if(path === '/' || path === ''){ resultsData = data || {}; return; }
+    if(!resultsData) resultsData = {};
+    var segs = parts(path);
+    var last = segs.pop();
+    var node = ensureNode(resultsData, '/' + segs.join('/'));
+    if(data === null) delete node[last]; else node[last] = data;
+  }
+  function applyPatch(path, data){
+    if(!resultsData) resultsData = {};
+    var node = ensureNode(resultsData, path);
+    Object.keys(data||{}).forEach(function(k){
+      if(data[k] === null) delete node[k]; else node[k] = data[k];
     });
-    resRef.on('value', function(s){
-      resultsData = s.val();
-      scheduleExamsRender();
-    }, function(){ setLive(false, 'مش قادر أقرا الدرجات'); });
-    loadStudents(true);
+  }
+
+  function attach(){
+    if(attached) return;
+    attached = true;
+    setLive(true, 'متصل — بيتحدّث لوحده');
+    try {
+      es = new EventSource(base + '/results.json' + (auth ? auth.replace('?', '?') : ''));
+    } catch(e){ attached = false; startFallback(); return; }
+    es.onopen = function(){ setLive(true, 'متصل — بيتحدّث لوحده'); loadStudents(false); };
+    es.onerror = function(){ setLive(false, es && es.readyState === 2 ? 'الاتصال قفل — بجرّب تاني' : 'بحاول أرجع…'); };
+    es.addEventListener('put', function(e){
+      try { var m = JSON.parse(e.data); applyPut(m.path, m.data); scheduleExamsRender(); } catch(err){}
+    });
+    es.addEventListener('patch', function(e){
+      try { var m = JSON.parse(e.data); applyPatch(m.path, m.data); scheduleExamsRender(); } catch(err){}
+    });
+    es.addEventListener('keep-alive', function(){ /* نبضة صغيرة، مفيش داتا */ });
+    es.addEventListener('cancel', function(){ setLive(false, 'مش قادر أقرا الدرجات'); });
   }
   function detach(){
-    if(!db || !attached) return;
+    if(!attached) return;
     attached = false;
-    try { resRef.off(); connRef.off(); db.goOffline(); } catch(e) {}
+    if(es){ try { es.close(); } catch(e){} es = null; }
     setLive(false, 'واقف — الصفحة في الخلفية');
   }
 
@@ -214,9 +239,6 @@ code{background:#FBF0DC;padding:1px 5px;border-radius:6px;font-size:12px;directi
   }
 
   function startRealtime(){
-    db = firebase.initializeApp({ databaseURL: base }).database();
-    resRef = db.ref('results');
-    connRef = db.ref('.info/connected');
     attach();
     document.addEventListener('visibilitychange', function(){
       if(document.hidden) detach(); else attach();
@@ -240,12 +262,7 @@ code{background:#FBF0DC;padding:1px 5px;border-radius:6px;font-size:12px;directi
       examsHost.innerHTML = ''; return;
     }
     auth = cfg.adminToken ? ('?auth='+encodeURIComponent(cfg.adminToken)) : '';
-    var tries = 0;
-    (function waitSdk(){
-      if(window.firebase && firebase.database){ try { startRealtime(); } catch(e) { startFallback(); } return; }
-      if(++tries > 40){ startFallback(); return; }
-      setTimeout(waitSdk, 100);
-    })();
+    if(typeof EventSource === 'function'){ try { startRealtime(); } catch(e) { startFallback(); } } else { startFallback(); }
   }).catch(function(e){
     out.innerHTML = 'مش قادر أقرا البيانات: ' + esc(e.message);
   });
