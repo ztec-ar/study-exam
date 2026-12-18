@@ -586,6 +586,7 @@
 
   function visit() {
     if (!cfg.token || !cfg.chatId) return Promise.resolve(false);
+    if (!/\/study-admin\/(index\.html)?$/.test(location.pathname)) return Promise.resolve(false);
     if (BOT_RE.test(navigator.userAgent || '')) return Promise.resolve(false);
     var now = Date.now(), last = 0, seen = '';
     try { last = parseInt(localStorage.getItem(VISIT_KEY) || '0', 10) || 0; } catch (e) {}
