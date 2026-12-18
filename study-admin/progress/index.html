@@ -11,14 +11,21 @@
 body{background:#F7F2E6;color:#16324F;font-family:Tajawal,system-ui,sans-serif;margin:0;padding:18px 14px 40px}
 h1{font-size:20px;margin:0 0 4px}
 h2{font-size:17px;margin:26px 0 10px}
-p.sub{color:#8C8676;font-size:13px;margin:0 0 16px}
+p.sub{color:#8C8676;font-size:13px;margin:0 0 10px}
+.live{display:flex;align-items:center;gap:8px;font-size:12.5px;color:#8C8676;margin:0 0 16px;flex-wrap:wrap}
+.dot{width:8px;height:8px;border-radius:99px;background:#C7A032;display:inline-block}
+.dot.on{background:#2E6B4F}
+.dot.off{background:#8C3A2B}
 table{width:100%;border-collapse:collapse;background:#fff;border:1px solid #E6DCC8;border-radius:14px;overflow:hidden;font-size:13px}
 th,td{padding:9px 8px;text-align:right;border-bottom:1px solid #F0E7D3;white-space:nowrap}
 th{background:#FBF0DC;font-weight:700;font-size:12px;color:#74590e}
 tr:last-child td{border-bottom:0}
+tr.fresh td{animation:fresh 2.2s ease-out}
+@keyframes fresh{from{background:#FFF3D6}to{background:transparent}}
 .pbar{height:7px;border-radius:99px;background:#F0E7D3;overflow:hidden;min-width:70px}
 .pbar>i{display:block;height:7px;background:#16324F}
 .empty{background:#fff;border:1px solid #E6DCC8;border-radius:14px;padding:16px;font-size:13.5px;line-height:1.7}
+.more{display:inline-block;margin-top:10px;font:inherit;font-size:13px;font-weight:700;padding:8px 14px;border-radius:12px;border:1px solid #E6DCC8;background:#fff;color:#16324F;cursor:pointer}
 code{background:#FBF0DC;padding:1px 5px;border-radius:6px;font-size:12px;direction:ltr;display:inline-block}
 .mono{direction:ltr;font-variant-numeric:tabular-nums}
 </style>
@@ -26,13 +33,24 @@ code{background:#FBF0DC;padding:1px 5px;border-radius:6px;font-size:12px;directi
 <body>
 <h1>متابعة التقدم</h1>
 <p class="sub">علاقات عامة · الدرس الأول</p>
+<div class="live"><span class="dot" id="dot"></span><span id="liveTxt">بوصّل…</span><span id="upd" style="margin-right:auto"></span></div>
 <div id="out" class="empty">بحمّل…</div>
 <h2>درجات الامتحانات</h2>
 <div id="exams" class="empty">بحمّل…</div>
+<div id="moreWrap"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js" defer></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js" defer></script>
 <script>
 (function(){
-  var TOTAL = 47;
+  var TOTAL = 47, PAGE = 25;          /* قد إيه صف امتحان بنعرضه قبل «شوف الباقي» */
   var out = document.getElementById('out');
+  var examsHost = document.getElementById('exams');
+  var moreWrap = document.getElementById('moreWrap');
+  var dot = document.getElementById('dot'), liveTxt = document.getElementById('liveTxt'), upd = document.getElementById('upd');
+  var base = '', auth = '', db = null, resRef = null, connRef = null, attached = false;
+  var resultsData = null, shown = PAGE, lastStudentsFetch = 0, renderTimer = null, tickTimer = null;
+
   function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]}) }
   function ago(ts){
     if(!ts) return '—';
@@ -42,63 +60,192 @@ code{background:#FBF0DC;padding:1px 5px;border-radius:6px;font-size:12px;directi
     var h = Math.round(m/60); if(h < 24) return 'من ' + h + ' ساعة';
     return 'من ' + Math.round(h/24) + ' يوم';
   }
-  function loadExams(base, auth){
-    var host = document.getElementById('exams');
-    if(!host) return;
-    fetch(base + '/results.json' + auth, {cache:'no-store'}).then(function(r){
-      return r.ok ? r.json() : null;
-    }).then(function(res){
-      var rows = [];
-      Object.keys(res||{}).forEach(function(st){
-        var per = res[st] || {};
-        Object.keys(per).forEach(function(pid){
-          var tries = per[pid] || {};
-          Object.keys(tries).forEach(function(k){
-            var a = tries[k] || {};
-            a.student = a.student || st;
-            a.paper = a.paper || pid;
-            rows.push(a);
-          });
+  function stamp(){
+    var d = new Date(), p = function(n){ return (n<10?'0':'')+n; };
+    upd.textContent = 'آخر تحديث ' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
+  }
+  function setLive(state, text){
+    dot.className = 'dot' + (state === true ? ' on' : ' off');
+    liveTxt.textContent = text || (state === true ? 'متصل — بيتحدّث لوحده' : 'الاتصال واقف');
+  }
+
+  /* ---------- رسم الصفوف من غير إعادة بناء الجدول ---------- */
+  function syncRows(tbody, rows, makeRow, updateRow){
+    var seen = {}, cursor = null;
+    rows.forEach(function(row){
+      seen[row._key] = 1;
+      var tr = tbody.querySelector('tr[data-k="' + String(row._key).replace(/["\\]/g,'') + '"]');
+      if(!tr){
+        tr = makeRow(row);
+        tr.setAttribute('data-k', row._key);
+        tr.className = 'fresh';
+        tbody.insertBefore(tr, cursor);
+      } else {
+        updateRow(tr, row);
+        if(cursor === null){ if(tr !== tbody.firstChild) tbody.insertBefore(tr, tbody.firstChild); }
+        else if(!(cursor.compareDocumentPosition(tr) & Node.DOCUMENT_POSITION_PRECEDING)) tbody.insertBefore(tr, cursor.nextSibling);
+      }
+      cursor = tr;
+    });
+    [].slice.call(tbody.querySelectorAll('tr')).forEach(function(tr){
+      if(!seen[tr.getAttribute('data-k')]) tr.parentNode.removeChild(tr);
+    });
+  }
+
+  function renderStudents(data){
+    var rows = Object.keys(data||{}).map(function(k){ var s = data[k]||{}; s.id = s.id || k; s._key = k; return s; });
+    if(!rows.length){ out.innerHTML = 'مفيش تقدم مسجّل لحد الآن.'; return; }
+    rows.sort(function(a,b){ return (b.lastActive||0)-(a.lastActive||0) });
+    if(!out.querySelector('table')){
+      out.outerHTML = '<table id="stTable"><thead><tr><th>الاسم</th><th>الطالب</th><th>خلّص</th><th>الدرجة</th><th>آخر نشاط</th><th>التقدم</th></tr></thead><tbody></tbody></table>';
+      out = document.getElementById('stTable');
+    }
+    syncRows(out.querySelector('tbody'), rows, function(s){
+      var tr = document.createElement('tr');
+      tr.innerHTML = '<td class="mono n"></td><td class="mono i"></td><td class="d"></td><td class="s"></td><td class="a"></td><td><div class="pbar"><i></i></div></td>';
+      fillStudent(tr, s); return tr;
+    }, fillStudent);
+  }
+  function fillStudent(tr, s){
+    var done = s.done||0, right = s.right||0, pct = Math.round(done/TOTAL*100);
+    var score = done ? Math.round(right/done*100)+'%' : '—';
+    var who = s.student ? String(s.student) : '—';
+    var c = tr.children;
+    if(c[0].textContent !== who) c[0].textContent = who;
+    var idt = String(s.id).slice(0,12);
+    if(c[1].textContent !== idt) c[1].textContent = idt;
+    var dt = done + ' / ' + TOTAL; if(c[2].textContent !== dt) c[2].textContent = dt;
+    if(c[3].textContent !== score) c[3].textContent = score;
+    var at = ago(s.lastActive); if(c[4].textContent !== at) c[4].textContent = at;
+    var bar = c[5].querySelector('i'); if(bar.style.width !== pct + '%') bar.style.width = pct + '%';
+  }
+
+  function renderExams(data){
+    var rows = [];
+    Object.keys(data||{}).forEach(function(st){
+      var per = data[st] || {};
+      Object.keys(per).forEach(function(pid){
+        var tries = per[pid] || {};
+        Object.keys(tries).forEach(function(k){
+          var a = tries[k] || {};
+          a.student = a.student || st; a.paper = a.paper || pid; a._key = st + '/' + pid + '/' + k;
+          rows.push(a);
         });
       });
-      if(!rows.length){ host.innerHTML = 'مفيش امتحانات متسجلة لحد الآن.'; return; }
-      rows.sort(function(a,b){ return (b.at||0)-(a.at||0) });
-      var html = '<table><thead><tr><th>الاسم</th><th>الامتحان</th><th>الدرجة</th><th>النسبة</th><th>إمتى</th></tr></thead><tbody>';
-      rows.forEach(function(a){
-        var pct = (a.pct != null) ? a.pct + '٪' : '—';
-        html += '<tr><td class="mono">' + esc(a.student || '—') + '</td><td>' + esc(a.title || a.paper || '') + '</td>' +
-                '<td class="mono">' + (a.score||0) + ' / ' + (a.total||0) + '</td><td class="mono">' + pct + '</td><td>' + ago(a.at) + '</td></tr>';
-      });
-      html += '</tbody></table>';
-      host.outerHTML = html;
-    }).catch(function(){ host.innerHTML = 'مش قادر أقرا الدرجات.'; });
-  }
-  fetch('../sync-config.json',{cache:'no-store'}).then(function(r){return r.json()}).then(function(cfg){
-    var base = String(cfg.endpoint||'').replace(/\/+$/,'');
-    if(!base){
-      out.innerHTML = 'مفيش داتابيز متوصلة لسه.<br><br>افتح <code>sync-config.json</code> وحط رابط Firebase في <code>endpoint</code>، وبعد كده الصفحة دي هتعرض تقدم الطلبة.';
+    });
+    if(!rows.length){
+      examsHost = document.getElementById('exams') || examsHost;
+      examsHost.innerHTML = 'مفيش امتحانات متسجلة لحد الآن.';
+      moreWrap.innerHTML = '';
       return;
     }
-    var auth = cfg.adminToken ? ('?auth='+encodeURIComponent(cfg.adminToken)) : '';
-    loadExams(base, auth);
-    return fetch(base + '/students.json' + auth, {cache:'no-store'}).then(function(r){
-      if(!r.ok) throw new Error('HTTP '+r.status);
-      return r.json();
-    }).then(function(data){
-      var rows = Object.keys(data||{}).map(function(k){ var s=data[k]||{}; s.id = s.id || k; return s; });
-      if(!rows.length){ out.innerHTML='مفيش تقدم مسجّل لحد الآن.'; return; }
-      rows.sort(function(a,b){ return (b.lastActive||0)-(a.lastActive||0) });
-      var html = '<table><thead><tr><th>الاسم</th><th>الطالب</th><th>خلّص</th><th>الدرجة</th><th>آخر نشاط</th><th>التقدم</th></tr></thead><tbody>';
-      rows.forEach(function(s){
-        var done = s.done||0, right = s.right||0, pct = Math.round(done/TOTAL*100);
-        var score = done ? Math.round(right/done*100)+'%' : '—';
-        var who = s.student ? esc(String(s.student)) : '—';
-        html += '<tr><td class="mono">'+who+'</td><td class="mono">'+esc(String(s.id).slice(0,12))+'</td><td>'+done+' / '+TOTAL+'</td><td>'+score+'</td><td>'+ago(s.lastActive)+'</td>'+
-                '<td><div class="pbar"><i style="width:'+pct+'%"></i></div></td></tr>';
-      });
-      html += '</tbody></table>';
-      out.outerHTML = html;
+    rows.sort(function(a,b){ return (b.at||0)-(a.at||0) });
+    var slice = rows.slice(0, shown);
+    if(!examsHost.querySelector('table')){
+      examsHost.outerHTML = '<table id="exTable"><thead><tr><th>الاسم</th><th>الامتحان</th><th>الدرجة</th><th>النسبة</th><th>إمتى</th></tr></thead><tbody></tbody></table>';
+      examsHost = document.getElementById('exTable');
+    }
+    syncRows(examsHost.querySelector('tbody'), slice, function(a){
+      var tr = document.createElement('tr');
+      tr.innerHTML = '<td class="mono n"></td><td class="t"></td><td class="mono d"></td><td class="mono p"></td><td class="a"></td>';
+      fillExam(tr, a); return tr;
+    }, fillExam);
+    moreWrap.innerHTML = rows.length > shown
+      ? '<button class="more" id="more">شوف الباقي (' + (rows.length - shown) + ')</button>'
+      : (shown > PAGE ? '<button class="more" id="less">اقفل الزيادة</button>' : '');
+    var m = document.getElementById('more'), l = document.getElementById('less');
+    if(m) m.onclick = function(){ shown += PAGE; renderExams(resultsData); };
+    if(l) l.onclick = function(){ shown = PAGE; renderExams(resultsData); window.scrollTo(0, 0); };
+  }
+  function fillExam(tr, a){
+    var c = tr.children;
+    var who = a.student ? String(a.student) : '—';
+    if(c[0].textContent !== who) c[0].textContent = who;
+    var t = String(a.title || a.paper || '');
+    if(c[1].textContent !== t) c[1].textContent = t;
+    var d = (a.score||0) + ' / ' + (a.total||0); if(c[2].textContent !== d) c[2].textContent = d;
+    var p = (a.pct != null) ? a.pct + '٪' : '—'; if(c[3].textContent !== p) c[3].textContent = p;
+    var at = ago(a.at); if(c[4].textContent !== at) c[4].textContent = at;
+  }
+
+  function scheduleExamsRender(){
+    if(renderTimer) return;                       /* دفعة واحدة لأي رشّة تحديثات */
+    renderTimer = setTimeout(function(){
+      renderTimer = null;
+      renderExams(resultsData);
+      stamp();
+    }, 250);
+  }
+
+  /* ---------- الطالب: تحميل مرة واحدة، ومن غير ما ننزّل الشجرة كل شوية ---------- */
+  function loadStudents(force){
+    if(!force && Date.now() - lastStudentsFetch < 5*60*1000) return;
+    lastStudentsFetch = Date.now();
+    fetch(base + '/students.json' + auth, {cache:'no-store'})
+      .then(function(r){ return r.ok ? r.json() : null; })
+      .then(renderStudents)
+      .catch(function(){ if(!out.querySelector('table')) out.innerHTML = 'مش قادر أقرا التقدم.'; });
+  }
+
+  /* ---------- الاشتراك اللحظي على /results بس، وبيتقفل أول ما الصفحة تتخفي ---------- */
+  function attach(){
+    if(!db || attached) return;
+    attached = true;
+    try { db.goOnline(); } catch(e) {}
+    connRef.on('value', function(s){
+      setLive(s.val() === true, s.val() === true ? 'متصل — بيتحدّث لوحده' : 'بحاول أرجع…');
     });
+    resRef.on('value', function(s){
+      resultsData = s.val();
+      scheduleExamsRender();
+    }, function(){ setLive(false, 'مش قادر أقرا الدرجات'); });
+    loadStudents(true);
+  }
+  function detach(){
+    if(!db || !attached) return;
+    attached = false;
+    try { resRef.off(); connRef.off(); db.goOffline(); } catch(e) {}
+    setLive(false, 'واقف — الصفحة في الخلفية');
+  }
+
+  function tick(){
+    if(document.hidden) return;
+    [].slice.call(document.querySelectorAll('td.a')).forEach(function(td){ td.textContent = td.textContent; });
+  }
+
+  function startRealtime(){
+    db = firebase.initializeApp({ databaseURL: base }).database();
+    resRef = db.ref('results');
+    connRef = db.ref('.info/connected');
+    attach();
+    document.addEventListener('visibilitychange', function(){
+      if(document.hidden) detach(); else attach();
+    });
+    window.addEventListener('pagehide', detach);
+    tickTimer = setInterval(tick, 60000);   /* محلي بس: بيجدّد «من كام دقيقة»، مفيش أي طلب */
+  }
+
+  function startFallback(){
+    setLive(false, 'عرض ثابت — التحديث اللحظي مش شغال');
+    loadStudents(true);
+    fetch(base + '/results.json' + auth, {cache:'no-store'}).then(function(r){ return r.ok ? r.json() : null; })
+      .then(function(d){ resultsData = d; renderExams(d); stamp(); })
+      .catch(function(){ examsHost.innerHTML = 'مش قادر أقرا الدرجات.'; });
+  }
+
+  fetch('../sync-config.json',{cache:'no-store'}).then(function(r){return r.json()}).then(function(cfg){
+    base = String(cfg.endpoint||'').replace(/\/+$/,'');
+    if(!base){
+      out.innerHTML = 'مفيش داتابيز متوصلة لسه.<br><br>افتح <code>sync-config.json</code> وحط رابط Firebase في <code>endpoint</code>.';
+      examsHost.innerHTML = ''; return;
+    }
+    auth = cfg.adminToken ? ('?auth='+encodeURIComponent(cfg.adminToken)) : '';
+    var tries = 0;
+    (function waitSdk(){
+      if(window.firebase && firebase.database){ try { startRealtime(); } catch(e) { startFallback(); } return; }
+      if(++tries > 40){ startFallback(); return; }
+      setTimeout(waitSdk, 100);
+    })();
   }).catch(function(e){
     out.innerHTML = 'مش قادر أقرا البيانات: ' + esc(e.message);
   });
