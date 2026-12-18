@@ -47,6 +47,37 @@
     }).then(function (r) { return !!(r && r.ok); }).catch(function () { return false; });
   }
 
+  /* Visit ping: one line to Telegram each time the page is opened. The page path, the time,
+     and nothing else: no IP, no fingerprint, no ids. A refresh inside VISIT_GAP minutes and a
+     repeat inside the same tab session are skipped, and obvious bots never send. */
+  var VISIT_KEY = 'study-visit-last-v1';
+  var VISIT_GAP = 10 * 60 * 1000;
+  var BOT_RE = /bot|crawl|spider|slurp|headless|preview|facebookexternalhit|embeddable|monitor/i;
+
+  function cairoTime(d) {
+    try {
+      return d.toLocaleString('ar-EG', {
+        timeZone: 'Africa/Cairo', weekday: 'long', day: 'numeric', month: 'long',
+        year: 'numeric', hour: '2-digit', minute: '2-digit'
+      });
+    } catch (e) {
+      return d.toISOString();
+    }
+  }
+
+  function visit() {
+    if (!cfg.token || !cfg.chatId) return Promise.resolve(false);
+    if (BOT_RE.test(navigator.userAgent || '')) return Promise.resolve(false);
+    var now = Date.now(), last = 0, seen = '';
+    try { last = parseInt(localStorage.getItem(VISIT_KEY) || '0', 10) || 0; } catch (e) {}
+    try { seen = sessionStorage.getItem(VISIT_KEY) || ''; } catch (e) {}
+    if (seen) return Promise.resolve(false);                  /* one per tab session */
+    if (now - last < VISIT_GAP) return Promise.resolve(false); /* refresh storm */
+    try { localStorage.setItem(VISIT_KEY, String(now)); sessionStorage.setItem(VISIT_KEY, '1'); } catch (e) {}
+    var text = '📖 فتح صفحة المذاكرة\n' + (location.pathname + location.search) + '\n' + cairoTime(new Date(now));
+    return telegram(text, '');
+  }
+
   function injectStyle() {
     var css = [
       '.ziad-wrap{position:fixed;inset:0;z-index:90;display:none}',
@@ -122,16 +153,20 @@
     });
   }
 
+  function loadCfg() {
+    return fetch('assets/msg-config.json', { cache: 'no-store' }).then(function (r) {
+      return r.ok ? r.json() : null;
+    }).then(function (m) {
+      cfg.token = String((m && m.token) || '');
+      cfg.chatId = String((m && m.chatId) || '');
+    }).catch(function () {});
+  }
+
   function start() {
+    loadCfg().then(function () { window.__studyVisit = visit(); });
     fetch('sync-config.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (c) {
       endpoint = String((c && c.endpoint) || '');
       if (!endpoint) return;
-      return fetch('assets/msg-config.json', { cache: 'no-store' }).then(function (r) {
-        return r.ok ? r.json() : null;
-      }).then(function (m) {
-        cfg.token = String((m && m.token) || '');
-        cfg.chatId = String((m && m.chatId) || '');
-      }).catch(function () {});
     }).then(function () {
       if (!endpoint) return;      /* no database: nothing added, page exactly as before */
       injectStyle();
