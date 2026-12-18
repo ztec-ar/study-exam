@@ -10,6 +10,7 @@
 <style>
 body{background:#F7F2E6;color:#16324F;font-family:Tajawal,system-ui,sans-serif;margin:0;padding:18px 14px 40px}
 h1{font-size:20px;margin:0 0 4px}
+h2{font-size:17px;margin:26px 0 10px}
 p.sub{color:#8C8676;font-size:13px;margin:0 0 16px}
 table{width:100%;border-collapse:collapse;background:#fff;border:1px solid #E6DCC8;border-radius:14px;overflow:hidden;font-size:13px}
 th,td{padding:9px 8px;text-align:right;border-bottom:1px solid #F0E7D3;white-space:nowrap}
@@ -26,6 +27,8 @@ code{background:#FBF0DC;padding:1px 5px;border-radius:6px;font-size:12px;directi
 <h1>متابعة التقدم</h1>
 <p class="sub">علاقات عامة · الدرس الأول</p>
 <div id="out" class="empty">بحمّل…</div>
+<h2>درجات الامتحانات</h2>
+<div id="exams" class="empty">بحمّل…</div>
 <script>
 (function(){
   var TOTAL = 47;
@@ -39,6 +42,37 @@ code{background:#FBF0DC;padding:1px 5px;border-radius:6px;font-size:12px;directi
     var h = Math.round(m/60); if(h < 24) return 'من ' + h + ' ساعة';
     return 'من ' + Math.round(h/24) + ' يوم';
   }
+  function loadExams(base, auth){
+    var host = document.getElementById('exams');
+    if(!host) return;
+    fetch(base + '/results.json' + auth, {cache:'no-store'}).then(function(r){
+      return r.ok ? r.json() : null;
+    }).then(function(res){
+      var rows = [];
+      Object.keys(res||{}).forEach(function(st){
+        var per = res[st] || {};
+        Object.keys(per).forEach(function(pid){
+          var tries = per[pid] || {};
+          Object.keys(tries).forEach(function(k){
+            var a = tries[k] || {};
+            a.student = a.student || st;
+            a.paper = a.paper || pid;
+            rows.push(a);
+          });
+        });
+      });
+      if(!rows.length){ host.innerHTML = 'مفيش امتحانات متسجلة لحد الآن.'; return; }
+      rows.sort(function(a,b){ return (b.at||0)-(a.at||0) });
+      var html = '<table><thead><tr><th>الاسم</th><th>الامتحان</th><th>الدرجة</th><th>النسبة</th><th>إمتى</th></tr></thead><tbody>';
+      rows.forEach(function(a){
+        var pct = (a.pct != null) ? a.pct + '٪' : '—';
+        html += '<tr><td class="mono">' + esc(a.student || '—') + '</td><td>' + esc(a.title || a.paper || '') + '</td>' +
+                '<td class="mono">' + (a.score||0) + ' / ' + (a.total||0) + '</td><td class="mono">' + pct + '</td><td>' + ago(a.at) + '</td></tr>';
+      });
+      html += '</tbody></table>';
+      host.outerHTML = html;
+    }).catch(function(){ host.innerHTML = 'مش قادر أقرا الدرجات.'; });
+  }
   fetch('../sync-config.json',{cache:'no-store'}).then(function(r){return r.json()}).then(function(cfg){
     var base = String(cfg.endpoint||'').replace(/\/+$/,'');
     if(!base){
@@ -46,6 +80,7 @@ code{background:#FBF0DC;padding:1px 5px;border-radius:6px;font-size:12px;directi
       return;
     }
     var auth = cfg.adminToken ? ('?auth='+encodeURIComponent(cfg.adminToken)) : '';
+    loadExams(base, auth);
     return fetch(base + '/students.json' + auth, {cache:'no-store'}).then(function(r){
       if(!r.ok) throw new Error('HTTP '+r.status);
       return r.json();
