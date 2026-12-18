@@ -1,34 +1,35 @@
 /* محادثة مخفية بين الطرفين. مفيش أي أثر ليها على الصفحة: مفيش صندوق رسايل ظاهر،
    ولا كلام في العنوان أو الوصف، ولا أي حاجة في الشكل، ومفيش لينك ليها.
-   - الباب واحد: دوسة تلاتة على الشريط اللي فوق الصفحة (أول ٨٠ بكسل). أول مرة على أي
-     جهاز بيسأل على رقم قصير، وكل جهاز بيفضل مفتوح بعد كده (الرقم بتاعها غير الرقم بتاعه).
-   - الرسايل بتتزامن من نفس قاعدة بيانات الصفحة، وبس وهي مفتوحة وقدام عينها: كل ١٢ ثانية،
-     وبنجيب الجديد بس. أول ما تتقفل أو التاب يتخفي التزامن بيقف.
-   - علامة القراية: أول ما تفتح ناحيتها بتتكتب علامة صغيرة (students/chatread-<name>)
-     فيها وقت الفتح. رسايله اللي وقتها قبل العلامة دي بتتعلم ✓✓، واللي بعدها ✓.
+   - الباب واحد: دوسة تلاتة على الشريط اللي فوق الصفحة (أول ٨٠ بكسل). أول مرة على أي جهاز
+     بيسأل على الرقم، والجهاز بيفضل مفتوح بعد كده. زر صغير «أنا زياد» بيحدد الناحية.
+   - الكلام نفسه مش بيتحفظ زي ما هو: بيتشفّر على الجهاز بمفتاح مشتق من الرقم (PBKDF2 +
+     AES-GCM) قبل ما يتكتب في القاعدة، فاللي يقرا القاعدة يلاقي حروف مش مفهومة.
+     الأوقات والترتيب بس هما اللي بيفضلوا مقروئين.
+   - المزامنة بس وهي مفتوحة وقدام عينها: كل ١٢ ثانية، وبنجيب الجديد بس. أول ما تتقفل أو
+     التاب يتخفي التزامن بيقف. جسر تليجرام بيقرا ردوده هناك وبيشفّرها قبل ما يحفظها.
    - الصوت: نغمتين قصيرتين متولّدين جوه الصفحة (مفيش أي ملف)، خافتين جدًا.
    - زر «رجوع للصفحة» كبير وثابت فوق، وبيرجع للصفحة في دوسة واحدة من غير أي تأكيد. */
 (function () {
   'use strict';
   var NAME_HER = 'ريم';
   var NAME_HIM = 'زياد';
-  var DEV_KEY = 'zk-dev-v1';    /* الجهاز ده مسموح، وأي ناحية */
-  var PASS = {                  /* بصمة الرقمين، مش الرقمين نفسهم */
-    her: 'd70ada757917455ce5a436e921854e35871e9e368050c3681c94ca9435c71c66',
-    him: 'baffc1e34bdd807d7617c8ff331718fc67ba382f94b82645c9f8472523a41f3a'
-  };
-  var SLUG_KEY = 'study-admin-student-slug-v1';
-  var ID_KEY = 'study-admin-student-v1';
+  var DEV_KEY = 'zk-dev-v1';      /* الجهاز ده مسموح، وأي ناحية */
+  var KEY_KEY = 'zk-key-v1';      /* المفتاح المشتق، على الجهاز ده */
+  var TG_OFF_KEY = 'zk-tg-offset-v1';
   var MUTE_KEY = 'zk-chat-mute-v1';
   var VISIT_KEY = 'study-visit-last-v1';
-  var POLL_MS = 12000;          /* وهي مفتوحة بس */
+  var SLUG_KEY = 'study-admin-student-slug-v1';
+  var ID_KEY = 'study-admin-student-v1';
+  var PASS_SHA = 'd70ada757917455ce5a436e921854e35871e9e368050c3681c94ca9435c71c66';
+  var SALT = 'zk-chat-salt-v1';
+  var POLL_MS = 12000;
   var MAX_ROWS = 200;
 
-  var TG_OFF_KEY = 'zk-tg-offset-v1';
   var db = '', role = '', slug = '', open = false, wrap = null, bodyEl = null, inputEl = null;
   var rows = [], lastKey = '', readAt = 0, pollTimer = null, tapped = false, muted = false;
-  var lastSound = '', lastReadWrite = 0, lastMeta = null;
+  var lastSound = '', lastReadWrite = 0, keyObj = null, useHim = false;
   var taps = 0, lastTap = 0;
+  var cfg = { token: '', chatId: '' };
 
   /* ---------- أدوات ---------- */
 
@@ -60,6 +61,72 @@
     try {
       return new Date(ms).toLocaleDateString('ar-EG', { timeZone: 'Africa/Cairo', weekday: 'long', day: 'numeric', month: 'long' });
     } catch (e) { return ''; }
+  }
+
+  function b64(buf) {
+    var b = new Uint8Array(buf), s = '', i;
+    for (i = 0; i < b.length; i++) s += String.fromCharCode(b[i]);
+    return btoa(s);
+  }
+
+  function ub64(str) {
+    var s = atob(String(str || '')), out = new Uint8Array(s.length), i;
+    for (i = 0; i < s.length; i++) out[i] = s.charCodeAt(i);
+    return out;
+  }
+
+  function sha(text) {
+    try {
+      return crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)).then(function (buf) {
+        var b = new Uint8Array(buf), out = '', i;
+        for (i = 0; i < b.length; i++) out += ('0' + b[i].toString(16)).slice(-2);
+        return out;
+      }).catch(function () { return ''; });
+    } catch (e) { return Promise.resolve(''); }
+  }
+
+  function deriveKey(code) {
+    var enc = new TextEncoder();
+    return crypto.subtle.importKey('raw', enc.encode(code), 'PBKDF2', false, ['deriveKey']).then(function (b) {
+      return crypto.subtle.deriveKey(
+        { name: 'PBKDF2', salt: enc.encode(SALT), iterations: 150000, hash: 'SHA-256' },
+        b, { name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']);
+    });
+  }
+
+  function importRaw(raw) {
+    try { return crypto.subtle.importKey('raw', ub64(raw), { name: 'AES-GCM' }, true, ['encrypt', 'decrypt']); }
+    catch (e) { return Promise.resolve(null); }
+  }
+
+  function loadKey() {
+    var raw = '';
+    try { raw = localStorage.getItem(KEY_KEY) || ''; } catch (e) {}
+    if (!raw) return Promise.resolve(null);
+    return importRaw(raw).then(function (k) { keyObj = k; return k; }).catch(function () { return null; });
+  }
+
+  function saveKey(k) {
+    return crypto.subtle.exportKey('raw', k).then(function (raw) {
+      try { localStorage.setItem(KEY_KEY, b64(raw)); } catch (e) {}
+    }).catch(function () {});
+  }
+
+  function encText(text) {
+    if (!keyObj) return Promise.resolve(null);
+    var iv = crypto.getRandomValues(new Uint8Array(12));
+    return crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, keyObj, new TextEncoder().encode(text)).then(function (ct) {
+      return { iv: b64(iv), ct: b64(ct) };
+    }).catch(function () { return null; });
+  }
+
+  function decText(ivB64, ctB64) {
+    if (!keyObj) return Promise.resolve('');
+    try {
+      return crypto.subtle.decrypt({ name: 'AES-GCM', iv: ub64(ivB64) }, keyObj, ub64(ctB64)).then(function (pt) {
+        return new TextDecoder().decode(pt);
+      }).catch(function () { return ''; });
+    } catch (e) { return Promise.resolve(''); }
   }
 
   /* ---------- صوت خافت، متولّد جوه الصفحة ---------- */
@@ -133,8 +200,10 @@
       '.zk-send{flex:0 0 auto;width:44px;height:44px;border-radius:50%;border:none;background:#075E54;color:#fff;font-size:18px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer}',
       '.zk-gate{position:fixed;inset:0;z-index:260;display:none;align-items:center;justify-content:center;background:rgba(29,43,40,.45)}',
       '.zk-gate.show{display:flex}',
-      '.zk-gate-box{background:#fff;border-radius:16px;padding:14px;box-shadow:0 10px 30px rgba(0,0,0,.25);display:flex;flex-direction:column;gap:8px;width:220px}',
+      '.zk-gate-box{background:#fff;border-radius:16px;padding:14px;box-shadow:0 10px 30px rgba(0,0,0,.25);display:flex;flex-direction:column;gap:8px;width:230px}',
       '.zk-gate-in{font:inherit;font-size:18px;text-align:center;letter-spacing:4px;padding:10px;border:1px solid #ddd;border-radius:12px;color:#111}',
+      '.zk-gate-who{font:inherit;font-size:13px;padding:8px;border-radius:12px;border:1px solid #ddd;background:#fff;color:#555;cursor:pointer}',
+      '.zk-gate-who.on{background:#075E54;color:#fff;border-color:#075E54}',
       '.zk-gate-ok{font:inherit;font-weight:700;padding:10px;border-radius:12px;border:none;background:#075E54;color:#fff;cursor:pointer}',
       '.zk-gate-st{font-size:12.5px;font-weight:700;color:#a52121;text-align:center;min-height:16px}',
       'html.zk-lock,html.zk-lock body{overflow:hidden}'
@@ -207,8 +276,7 @@
   function grow() {
     if (!inputEl) return;
     inputEl.style.height = 'auto';
-    var h = Math.min(inputEl.scrollHeight, 96);
-    inputEl.style.height = h + 'px';
+    inputEl.style.height = Math.min(inputEl.scrollHeight, 96) + 'px';
   }
 
   function build() {
@@ -238,22 +306,22 @@
     fitViewport();
   }
 
-  /* ---------- المزامنة ---------- */
+  /* ---------- المزامنة (مشفّرة) ---------- */
 
   function toRow(k, v) {
-    if (!v || !v.text) return null;
-    return { k: k, from: v.from === 'him' ? 'him' : 'her', text: String(v.text).slice(0, 2000), at: v.at || Date.now() };
+    if (!v || !v.iv || !v.ct) return Promise.resolve(null);
+    return decText(v.iv, v.ct).then(function (text) {
+      if (!text) return null;
+      return { k: k, from: v.from === 'him' ? 'him' : 'her', text: String(text).slice(0, 2000), at: v.at || Date.now() };
+    }).catch(function () { return null; });
   }
 
   function collect(d) {
-    var list = [];
-    if (!d) return list;
-    Object.keys(d).forEach(function (k) {
-      var r = toRow(k, d[k]);
-      if (r) list.push(r);
+    if (!d) return Promise.resolve([]);
+    var keys = Object.keys(d).sort();
+    return Promise.all(keys.map(function (k) { return toRow(k, d[k]); })).then(function (list) {
+      return list.filter(function (x) { return x; });
     });
-    list.sort(function (a, b) { return a.k < b.k ? -1 : a.k > b.k ? 1 : 0; });
-    return list;
   }
 
   function merge(list) {
@@ -277,11 +345,12 @@
     return fetch(chatUrl() + '.json?orderBy=%22%24key%22&limitToLast=60', { cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (d) {
-        var list = collect(d);
-        merge(list);
-        if (list.length) lastKey = list[list.length - 1].k;
-        render();
-        return loadRead();
+        return collect(d).then(function (list) {
+          merge(list);
+          if (list.length) lastKey = list[list.length - 1].k;
+          render();
+          return loadRead();
+        });
       }).catch(function () {});
   }
 
@@ -295,8 +364,6 @@
     }).catch(function () {});
   }
 
-  /* علامة القراية: بتتكتب لما ناحيتها تكون مفتوحة والرسايل ظاهرة، مرة كل فتحة
-     ومرة كمان لو وصل جديد وهي مفتوحة (مش لكل رسالة) */
   function markRead(force) {
     if (role !== 'her' || !open) return;
     var now = Date.now();
@@ -316,23 +383,24 @@
     return fetch(u, { cache: 'no-store' }).then(function (r) {
       return r.ok ? r.json() : null;
     }).then(function (d) {
-      var list = collect(d);
-      if (list.length) lastKey = list[list.length - 1].k;
-      var added = merge(list);
-      if (added) {
-        render();
-        var fromOther = false;
-        for (var i = 0; i < list.length; i++) { if (list[i].from !== role) { fromOther = true; break; } }
-        if (fromOther) { beep('in'); markRead(false); }
-      }
-      loadRead();
-      return added > 0;
+      return collect(d).then(function (list) {
+        if (list.length) lastKey = list[list.length - 1].k;
+        var before = rows.length;
+        var added = merge(list);
+        if (added) {
+          render();
+          var fromOther = false;
+          for (var i = before; i < rows.length; i++) { if (rows[i] && rows[i].from !== role) { fromOther = true; break; } }
+          if (fromOther) { beep('in'); markRead(false); }
+        }
+        loadRead();
+        return added > 0;
+      });
     }).catch(function () { return false; });
   }
 
-  /* جسر تليجرام: اللي بيبعته هو في شات البوت بيتقرا هنا ويتحفظ في المحادثة بنفس الـ id
-     (tg-<message_id>) فالرسالة مش بتتكرر ولا بترجع تاني. البوت مبعتبرش رسايله هو
-     تحديثات، فاللي بيتبعت من الصفحة مش بيرجع. */
+  /* جسر تليجرام: اللي بيبعته هو في شات البوت بيتقرا هنا، بيتشفّر، وبيتحفظ بنفس الـ id
+     (tg-<message_id>) فالرسالة مش بتتكرر ولا بترجع تاني. */
   function tgPoll() {
     if (!open || !cfg.token || !cfg.chatId) return Promise.resolve(0);
     var off = 0;
@@ -344,18 +412,25 @@
       d.result.forEach(function (up) {
         var msg = up && up.message;
         if (up.update_id > last) last = up.update_id;
-        if (!msg || !msg.text) return;                                     /* الصور والملفات مش هنا */
-        if (String(msg.chat && msg.chat.id) !== String(cfg.chatId)) return; /* شات زياد بس */
+        if (!msg || !msg.text) return;
+        if (String(msg.chat && msg.chat.id) !== String(cfg.chatId)) return;
         out.push({ k: 'tg-' + msg.message_id, from: 'him', text: String(msg.text).slice(0, 2000), at: (msg.date || 0) * 1000 });
       });
-      var wrote = out.length ? merge(out) : 0;
+      if (!out.length) {
+        if (last) { try { localStorage.setItem(TG_OFF_KEY, String(last + 1)); } catch (e) {} }
+        return 0;
+      }
+      var wrote = merge(out);
       if (wrote) { render(); beep('in'); markRead(false); }
       var saves = out.map(function (m) {
-        return fetch(chatUrl() + '/' + m.k + '.json', {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ from: m.from, text: m.text, at: m.at })
-        }).catch(function () {});
+        return encText(m.text).then(function (e) {
+          if (!e) return null;
+          return fetch(chatUrl() + '/' + m.k + '.json', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ from: m.from, at: m.at, iv: e.iv, ct: e.ct })
+          }).catch(function () {});
+        });
       });
       return Promise.all(saves).then(function () {
         if (last) { try { localStorage.setItem(TG_OFF_KEY, String(last + 1)); } catch (e) {} }
@@ -376,12 +451,14 @@
     render();
     beep('out');
     lastKey = k;
-    fetch(chatUrl() + '/' + k + '.json', {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from: role, text: txt.slice(0, 2000), at: at })
+    encText(txt.slice(0, 2000)).then(function (e) {
+      if (!e) return null;
+      return fetch(chatUrl() + '/' + k + '.json', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ from: role, at: at, iv: e.iv, ct: e.ct })
+      });
     }).catch(function () {});
-    /* رسايلها بتروحله على تليجرام برضه، واللي هو بيبعته هناك بيرجع هنا من tgPoll */
     if (role === 'her' && cfg.token && cfg.chatId) {
       fetch('https://api.telegram.org/bot' + cfg.token + '/sendMessage', {
         method: 'POST',
@@ -410,7 +487,56 @@
     paintMute();
   }
 
-  /* ---------- الفتح والقفل ---------- */
+  /* ---------- البوابة والفتح ---------- */
+
+  function gateEl() { return document.getElementById('zk-gate'); }
+
+  function showGate() {
+    if (gateEl()) { gateEl().classList.add('show'); return; }
+    injectStyle();
+    var g = document.createElement('div');
+    g.id = 'zk-gate';
+    g.className = 'zk-gate';
+    g.innerHTML =
+      '<div class="zk-gate-box">' +
+        '<input class="zk-gate-in" type="tel" inputmode="numeric" autocomplete="off" placeholder="الرقم">' +
+        '<button class="zk-gate-who" type="button">أنا زياد</button>' +
+        '<button class="zk-gate-ok" type="button">دخول</button>' +
+        '<div class="zk-gate-st"></div>' +
+      '</div>';
+    document.body.appendChild(g);
+    var inp = g.querySelector('.zk-gate-in');
+    var st = g.querySelector('.zk-gate-st');
+    var who = g.querySelector('.zk-gate-who');
+    useHim = false;
+    who.addEventListener('click', function () {
+      useHim = !useHim;
+      who.classList.toggle('on', useHim);
+    });
+    function submit() {
+      var v = String(inp.value || '').replace(/[٠-٩]/g, function (d) { return String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)); }).replace(/\s+/g, '');
+      if (!v) return;
+      sha(v).then(function (h) {
+        if (h !== PASS_SHA) { st.textContent = 'الرقم غلط'; inp.value = ''; return; }
+        return deriveKey(v).then(function (k) {
+          keyObj = k;
+          return saveKey(k);
+        }).then(function () {
+          role = useHim ? 'him' : 'her';
+          try { localStorage.setItem(DEV_KEY, role); } catch (e) {}
+          g.classList.remove('show');
+          inp.value = '';
+          st.textContent = '';
+          openChat();
+        });
+      });
+    }
+    g.querySelector('.zk-gate-ok').addEventListener('click', submit);
+    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); submit(); } });
+    g.addEventListener('click', function (e) { if (e.target === g) g.classList.remove('show'); });
+    g.classList.add('show');
+    setTimeout(function () { try { inp.focus(); } catch (e) {} }, 80);
+  }
 
   function openChat() {
     if (open) return;
@@ -421,10 +547,12 @@
     document.documentElement.classList.add('zk-lock');
     try { history.pushState({ zk: 1 }, '', location.pathname + location.search); } catch (e) {}
     render();
-    loadAll().then(function () {
-      tgPoll();
-      startPoll();
-      markRead(true);          /* الرسايل ظاهرة على الشاشة دلوقتي */
+    (keyObj ? Promise.resolve() : loadKey()).then(function () {
+      loadAll().then(function () {
+        tgPoll();
+        startPoll();
+        markRead(true);
+      });
     });
     setTimeout(function () { try { inputEl.focus(); } catch (e) {} }, 80);
   }
@@ -446,7 +574,6 @@
 
   var VISIT_GAP = 10 * 60 * 1000;
   var BOT_RE = /bot|crawl|spider|slurp|headless|preview|facebookexternalhit|embeddable|monitor/i;
-  var cfg = { token: '', chatId: '' };
 
   function cairoTime(d) {
     try {
@@ -476,58 +603,10 @@
 
   /* ---------- التشغيل ---------- */
 
-  /* بوابة الجهاز: رقم قصير أول مرة على كل جهاز، وبعد كده الجهاز نفسه هو المفتاح */
-  function sha(text) {
-    try {
-      return crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)).then(function (buf) {
-        var b = new Uint8Array(buf), out = '', i;
-        for (i = 0; i < b.length; i++) out += ('0' + b[i].toString(16)).slice(-2);
-        return out;
-      }).catch(function () { return ''; });
-    } catch (e) { return Promise.resolve(''); }
-  }
-
-  function gateEl() { return document.getElementById('zk-gate'); }
-
-  function showGate() {
-    if (gateEl()) { gateEl().classList.add('show'); return; }
-    injectStyle();
-    var g = document.createElement('div');
-    g.id = 'zk-gate';
-    g.className = 'zk-gate';
-    g.innerHTML =
-      '<div class="zk-gate-box">' +
-        '<input class="zk-gate-in" type="tel" inputmode="numeric" autocomplete="off" placeholder="الرقم">' +
-        '<button class="zk-gate-ok" type="button">دخول</button>' +
-        '<div class="zk-gate-st"></div>' +
-      '</div>';
-    document.body.appendChild(g);
-    var inp = g.querySelector('.zk-gate-in');
-    var st = g.querySelector('.zk-gate-st');
-    function submit() {
-      var v = String(inp.value || '').replace(/[٠-٩]/g, function (d) { return String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)); }).replace(/\s+/g, '');
-      if (!v) return;
-      sha(v).then(function (h) {
-        var who = h === PASS.her ? 'her' : (h === PASS.him ? 'him' : '');
-        if (!who) { st.textContent = 'الرقم غلط'; inp.value = ''; return; }
-        role = who;
-        try { localStorage.setItem(DEV_KEY, who); } catch (e) {}
-        g.classList.remove('show');
-        inp.value = '';
-        st.textContent = '';
-        openChat();
-      });
-    }
-    g.querySelector('.zk-gate-ok').addEventListener('click', submit);
-    g.addEventListener('click', function (e) { if (e.target === g) { g.classList.remove('show'); } });
-    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); submit(); } });
-    g.classList.add('show');
-    setTimeout(function () { try { inp.focus(); } catch (e) {} }, 80);
-  }
-
   function arm() {
     try { role = localStorage.getItem(DEV_KEY) || ''; } catch (e) { role = ''; }
     slug = studentSlug();
+    if (role === 'her' || role === 'him') loadKey();
 
     document.addEventListener('click', function (e) {
       if (open || gateEl()) return;
