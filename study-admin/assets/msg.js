@@ -180,7 +180,7 @@
     var css = [
       '.zk-wrap{position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;background:#ECE5DD;font-family:inherit}',
       '.zk-head{flex:0 0 auto;z-index:3;display:flex;align-items:center;gap:8px;padding:8px 10px;padding-top:calc(8px + env(safe-area-inset-top));background:#075E54;color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.18)}',
-      '.zk-exit{font:inherit;font-weight:700;font-size:15px;padding:11px 14px;border-radius:12px;border:none;background:rgba(255,255,255,.18);color:#fff;cursor:pointer;display:flex;align-items:center;gap:6px;min-height:46px}',
+      '.zk-exit{font:inherit;font-weight:800;font-size:17px;padding:16px 20px;border-radius:14px;border:none;background:rgba(255,255,255,.22);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;min-height:58px;min-width:168px;flex:0 0 auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent}',
       '.zk-arrow{font-size:17px;line-height:1}',
       '.zk-build{font-size:10px;opacity:.45;margin-right:2px}',
       '.zk-mute{font:inherit;font-size:19px;line-height:1;background:transparent;border:none;color:#fff;cursor:pointer;padding:8px 4px}',
