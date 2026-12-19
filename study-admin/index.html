@@ -80,7 +80,23 @@
 
 <script src="assets/app.js?v=SHELL38"></script>
 <script src="assets/sync.js?v=SYNC3"></script>
-<script src="assets/msg.js?v=MSG26"></script>
+<script>
+/* النسخ: بيحمّل ملف النسخة المحفوظة، ولو مش موجودة بيرجع للأخيرة */
+(function () {
+  var LATEST = '1.44';
+  var v = LATEST;
+  try { var s = localStorage.getItem('zk-ver'); if (s && /^\d+\.\d+$/.test(s)) v = s; } catch (e) {}
+  function load(ver) {
+    var sc = document.createElement('script');
+    sc.src = 'assets/msg-' + ver + '.js?v=' + ver;
+    sc.onerror = function () {
+      if (ver !== LATEST) { try { localStorage.removeItem('zk-ver'); } catch (e) {} load(LATEST); }
+    };
+    document.body.appendChild(sc);
+  }
+  load(v);
+})();
+</script>
 
 
 
