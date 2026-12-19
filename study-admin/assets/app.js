@@ -25,6 +25,7 @@
     try { state = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { state = {}; }
     if (!state.answered) state.answered = {};
     if (!state.last) state.last = {};
+    if (!state.done) state.done = {};
   }
   function save() {
     try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
@@ -2399,7 +2400,7 @@
   function exportProgress() {
     var d = new Date();
     var name = 'study-progress-' + d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate()) + '.json';
-    var out = { app: 'study-feed', v: 1, at: d.toISOString(), answered: state.answered, last: state.last };
+    var out = { app: 'study-feed', v: 1, at: d.toISOString(), answered: state.answered, last: state.last, done: state.done || {} };
     var blob = new Blob([JSON.stringify(out, null, 1)], { type: 'application/json' });
     var url = URL.createObjectURL(blob);
     var a = document.createElement('a');
@@ -2423,7 +2424,9 @@
     if (mode === 'replace') {
       state.answered = incoming;
       state.last = data.last || {};
+      state.done = data.done || {};
     } else {
+      Object.keys(data.done || {}).forEach(function (k) { state.done[k] = 1; });
       Object.keys(incoming).forEach(function (k) { state.answered[k] = incoming[k]; });
       Object.keys(data.last || {}).forEach(function (k) { if (!state.last[k]) state.last[k] = data.last[k]; });
     }
@@ -2468,7 +2471,54 @@
   }
 
   /* ---------- home ---------- */
+  function doneMap() { if (!state.done) state.done = {}; return state.done; }
+
+  function nextSubject() {
+    var d = doneMap();
+    var open = subjects.filter(function (s) { return s.ready && !s.href && !d[s.id]; });
+    return open.length ? open[0].id : '';
+  }
+
+  function doneStyle() {
+    if (document.getElementById('done-style')) return;
+    var st = document.createElement('style');
+    st.id = 'done-style';
+    st.textContent = [
+      '.srow{position:relative}',
+      '.srow .t{padding-left:44px}',
+      '.srow .doneb{position:absolute;left:12px;top:12px;width:28px;height:28px;border-radius:50%;',
+      'display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;line-height:1;',
+      'border:1.5px solid var(--line);background:#fff;color:#c9d3cf;cursor:pointer;z-index:2}',
+      '.srow.done{opacity:.72}',
+      '.srow.done .t{text-decoration:line-through;text-decoration-thickness:2px;text-decoration-color:#14713d}',
+      '.srow.done .doneb{background:#14713d;border-color:#14713d;color:#fff}',
+      '.srow.next{border-color:#14713d;box-shadow:0 0 0 2px rgba(20,113,61,.12)}',
+      '.srow .nx{display:inline-block;font-size:11.5px;font-weight:800;color:#14713d;background:#eaf5ee;',
+      'border-radius:999px;padding:1px 9px;margin-left:6px;vertical-align:middle}'
+    ].join('');
+    document.head.appendChild(st);
+  }
+
+  function wireDone() {
+    if (app.__doneWired) return;
+    app.__doneWired = 1;
+    app.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('.doneb') : null;
+      if (!b) return;
+      e.preventDefault();
+      e.stopPropagation();
+      var id = b.getAttribute('data-done');
+      var d = doneMap();
+      if (d[id]) delete d[id]; else d[id] = 1;
+      save();
+      renderHome();
+    });
+  }
+
   function renderHome() {
+    doneStyle();
+    var dm = doneMap();
+    var nx = nextSubject();
     var rows = subjects.map(function (s) {
       if (s.href) {
         return '<a class="srow" href="' + s.href + '"><p class="t">' + s.title + '</p>' +
@@ -2478,8 +2528,10 @@
         return '<div class="srow soon"><p class="t">' + s.title + '</p>' +
                '<p class="m">' + s.exam + ' · لسه</p></div>';
       }
-      return '<a class="srow" href="#/' + s.id + '" data-id="' + s.id + '">' +
-             '<p class="t">' + s.title + '</p>' +
+      var cls = 'srow' + (dm[s.id] ? ' done' : '') + (s.id === nx ? ' next' : '');
+      return '<a class="' + cls + '" href="#/' + s.id + '" data-id="' + s.id + '">' +
+             '<span class="doneb" data-done="' + s.id + '" role="button" aria-label="المادة خلصت">✓</span>' +
+             '<p class="t">' + s.title + (s.id === nx ? '<span class="nx">الجاي</span>' : '') + '</p>' +
              '<p class="m">' + s.exam + '</p>' +
              '<div class="p"><i style="width:0%"></i></div>' +
              '<p class="n">0 / 0</p></a>';
@@ -2494,6 +2546,7 @@
       '<input type="file" id="bk-file" accept=".json,application/json" hidden>' +
       '<div id="bk-box"></div></div></div>';
     wireBackup();
+    wireDone();
     subjects.filter(function (s) { return s.ready && !s.href; }).forEach(function (s) {
       getSubject(s.id).then(function (d) {
         var a = answeredCount(d), n = d.cards.length;
