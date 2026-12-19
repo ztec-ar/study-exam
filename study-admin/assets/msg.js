@@ -50,6 +50,9 @@
   }
 
   function base() { return String(db || '').replace(/\/+$/, ''); }
+
+  /* كل كتابة بترجع 204 من غير نسخة من الداتا: مش محتاجين الرد، وبنوفر التحميل */
+  function w(u) { return u + (u.indexOf('?') < 0 ? '?print=silent' : '&print=silent'); }
   function chatUrl() { return base() + '/students/chat-' + slug; }
   function readUrl() { return base() + '/students/chatread-' + slug; }
   function backupUrl() { return base() + '/students/chatbackup-' + slug; }
@@ -58,7 +61,7 @@
   /* نسخة تانية من كل رسالة تحت مسار منفصل، عشان الرسايل متضيعش لو المسار الأساسي اتغيّر.
      الصفحة مش بتقرا من هنا؛ القراية من المسار الأساسي بس. */
   function mirror(k, rec) {
-    fetch(backupUrl() + '/' + k + '.json', {
+    fetch(w(backupUrl() + '/' + k + '.json'), {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(rec)
@@ -70,7 +73,7 @@
     if (!slug || !base()) return;
     var now = Date.now();
     var k = String(now) + '-' + Math.random().toString(36).slice(2, 6);
-    fetch(leaveUrl() + '/' + k + '.json', {
+    fetch(w(leaveUrl() + '/' + k + '.json'), {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ at: now, text: 'Leaved' })
@@ -478,7 +481,7 @@
       if (e) {
         var rec = { from: from, at: at, iv: e.iv, ct: e.ct };
         mirror(k, rec);
-        fetch(chatUrl() + '/' + k + '.json', {
+        fetch(w(chatUrl() + '/' + k + '.json'), {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(rec)
@@ -572,7 +575,7 @@
     if (!force && now - lastReadWrite < 20000) return;
     lastReadWrite = now;
     readAt = now;
-    fetch(readUrl() + '.json', {
+    fetch(w(readUrl() + '.json'), {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ at: now })
@@ -636,7 +639,7 @@
           if (!e) return null;
           var rec = { from: m.from, at: m.at, iv: e.iv, ct: e.ct };
           mirror(m.k, rec);
-          return fetch(chatUrl() + '/' + m.k + '.json', {
+          return fetch(w(chatUrl() + '/' + m.k + '.json'), {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(rec)
@@ -699,7 +702,7 @@
     if (now - sentAt < 1500) return;   /* بعد الإرسال مفيش إعلان كتابة */
     if (now - typePingAt < 1200) return;
     typePingAt = now;
-    fetch(typeUrl() + '/' + device() + '.json', {
+    fetch(w(typeUrl() + '/' + device() + '.json'), {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ at: now })
@@ -711,7 +714,7 @@
   function clearType() {
     if (typeIdle) { clearTimeout(typeIdle); typeIdle = null; }
     if (!slug) return;
-    fetch(typeUrl() + '/' + device() + '.json', {
+    fetch(w(typeUrl() + '/' + device() + '.json'), {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ at: 0 })
@@ -807,7 +810,7 @@
       var body = { from: rec.from, at: at, iv: e.iv, ct: e.ct };
       if (rec.card) { body.card = rec.card; body.cardTitle = rec.cardTitle || ''; }
       mirror(k, body);
-      return fetch(chatUrl() + '/' + k + '.json', {
+      return fetch(w(chatUrl() + '/' + k + '.json'), {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body)
