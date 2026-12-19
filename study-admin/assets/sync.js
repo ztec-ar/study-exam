@@ -121,18 +121,46 @@
     return base + path + (path.indexOf('?') < 0 ? '.json' : '') + auth;
   }
 
+  /* كل تغيير بيتكتب لوحده على مساره، مش الصفحة كلها مرة واحدة.
+     القيمة المطلقة (مش فرق) فإعادة الإرسال آمنة ومبتكررش حاجة، والـ PATCH بيخلط
+     فمش بيمسح كروت جهاز تاني. print=silent بيرجع 204 من غير ما يبعت نسخة من الداتا. */
+  var lastSent = null;
+
+  function flatten(prefix, obj, out) {
+    Object.keys(obj || {}).forEach(function (k) {
+      var v = obj[k], p = prefix ? prefix + '/' + k : k;
+      if (v && typeof v === 'object') flatten(p, v, out);
+      else out[p] = v;
+    });
+    return out;
+  }
+
+  function silentUrl(path) {
+    var u = url(path);
+    return u + (u.indexOf('?') < 0 ? '?print=silent' : '&print=silent');
+  }
+
   function push(force) {
     if (!cfg || !cfg.endpoint || busy) return Promise.resolve(false);
     var t = now();
     if (!force && t - lastPush < 4000) { schedule(4000); return Promise.resolve(false); }
+    var flat = flatten('', snapshot(), {});
+    var batch = {}, n = 0;
+    Object.keys(flat).forEach(function (p) {
+      if (!lastSent || lastSent[p] !== flat[p]) { batch[p] = flat[p]; n++; }
+    });
+    if (!n) return Promise.resolve(true);
     busy = true; lastPush = t;
-    var body = JSON.stringify(snapshot());
-    return fetch(url('/students/' + studentId()), {
-      method: 'PUT',
+    return fetch(silentUrl('/students/' + studentId()), {
+      method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
-      body: body,
+      body: JSON.stringify(batch),
       keepalive: true
-    }).then(function (r) { busy = false; return r.ok; }).catch(function () { busy = false; return false; });
+    }).then(function (r) {
+      busy = false;
+      if (r.ok) { lastSent = flat; return true; }
+      return false;
+    }).catch(function () { busy = false; return false; });
   }
 
   function schedule(ms) {
