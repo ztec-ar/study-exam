@@ -24,6 +24,7 @@
   var db = '', role = '', slug = '', open = false, wrap = null, bodyEl = null, inputEl = null;
   var ctx = null, typing = false, fastUntil = 0, sugEl = null, ctxEl = null;
   var pendingNew = false, jumpEl = null;
+  var atBottom = true, ro = null, lastH = -1, lastT = -1;
   var FAIL_KEY = 'zk-fail-v1';
   var DEV = '', typeTimer = null, typePingAt = 0, typeIdle = null, sentAt = 0;
   var TYPE_TTL = 6000;   /* قراءة أقدم من كده بتتجاهل */
@@ -211,12 +212,6 @@
       '.zk-input:focus{outline:none}',
       '.zk-send{flex:0 0 auto;width:44px;height:44px;border-radius:50%;border:none;background:#075E54;color:#fff;font-size:18px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer}',
       'html.zk-lock,html.zk-lock body{overflow:hidden}',
-      '.zk-ctx{display:none;align-items:center;gap:8px;margin:0 2px 6px;padding:6px 10px;background:#fff;border:1px solid #E6DCC8;border-radius:12px;font-size:13px;color:#3d4d49}',
-      '.zk-ctx.show{display:flex}',
-      '.zk-ctx-t{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
-      '.zk-ctx-x{border:0;background:transparent;font:inherit;font-size:18px;line-height:1;color:#8a9a96;cursor:pointer;padding:0 4px}',
-      '.zk-sug{display:none;gap:6px;overflow-x:auto;padding:0 2px 6px;-webkit-overflow-scrolling:touch}',
-      '.zk-sug button{flex:0 0 auto;font:inherit;font-size:13px;font-weight:700;padding:7px 12px;border-radius:999px;border:1px solid #CFE3DA;background:#F3FAF6;color:#0d5c50;cursor:pointer}',
       '.zk-st{font-size:11px;color:#8a9a96;margin:2px 6px 0}',
       '.zk-st.fail{color:#B4402F}',
       '.zk-retry{font:inherit;font-size:12px;font-weight:800;color:#B4402F;background:transparent;border:0;padding:0 4px;cursor:pointer;text-decoration:underline}',
@@ -225,7 +220,26 @@
       '.zk-dot:nth-child(2){animation-delay:.2s}',
       '.zk-dot:nth-child(3){animation-delay:.4s}',
       '@keyframes zkb{0%,60%,100%{opacity:.25}30%{opacity:1}}',
-      '.zk-jump{display:none;position:absolute;left:50%;transform:translateX(-50%);bottom:74px;z-index:5;font:inherit;font-size:12.5px;font-weight:800;color:#0d5c50;background:#fff;border:1px solid #CFE3DA;border-radius:999px;padding:6px 14px;box-shadow:0 2px 8px rgba(0,0,0,.14);cursor:pointer}'
+      '.zk-foot{position:relative}',
+      '.zk-body{min-height:0;overscroll-behavior:contain}',
+      '.zk-jump{display:none;position:absolute;left:50%;transform:translateX(-50%);bottom:100%;margin-bottom:8px;z-index:5;font:inherit;font-size:12.5px;font-weight:800;color:#0d5c50;background:#fff;border:1px solid #CFE3DA;border-radius:999px;padding:6px 14px;box-shadow:0 2px 8px rgba(0,0,0,.14);cursor:pointer}',
+      '.zk-adm{position:fixed;inset:0;z-index:300;display:none;flex-direction:column;background:#F7F2E6}',
+      '.zk-adm.show{display:flex}',
+      '.zk-adm-h{flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:10px 12px;padding-top:calc(10px + env(safe-area-inset-top));background:#16324F;color:#fff}',
+      '.zk-adm-h b{flex:1;font-size:15px}',
+      '.zk-adm-x{font:inherit;font-size:20px;line-height:1;background:transparent;border:0;color:#fff;padding:6px 10px;cursor:pointer}',
+      '.zk-adm-b{flex:1 1 auto;overflow-y:auto;padding:10px 10px 16px}',
+      '.zk-adm-r{display:flex;align-items:flex-start;gap:9px;background:#fff;border:1px solid #E6DCC8;border-radius:12px;padding:9px 11px;margin:0 0 8px}',
+      '.zk-adm-r input{width:20px;height:20px;margin:2px 0 0;flex:0 0 auto}',
+      '.zk-adm-t{flex:1;min-width:0}',
+      '.zk-adm-s{display:block;font-size:14px;color:#16324F;line-height:1.5;word-break:break-word}',
+      '.zk-adm-m{display:block;font-size:11.5px;color:#6b7a76;margin-top:3px}',
+      '.zk-adm-f{flex:0 0 auto;padding:10px 12px;padding-bottom:calc(10px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #E6DCC8;display:flex;gap:8px;align-items:center}',
+      '.zk-adm-f button{flex:1;font:inherit;font-size:15px;font-weight:800;padding:12px;border-radius:12px;border:0;background:#B4402F;color:#fff;cursor:pointer}',
+      '.zk-adm-f button[disabled]{opacity:.4}',
+      '.zk-adm-f button.gh{background:#EFEAE2;color:#16324F}',
+      '.zk-adm-w{font-size:11.5px;color:#6b7a76;flex:0 0 auto;padding-top:2px}',
+      '.zk-adm-q{font-size:13.5px;color:#8C3A2B;flex:1}'
     ].join('');
     var s = document.createElement('style');
     s.id = 'zk-style';
@@ -235,8 +249,19 @@
 
   function render(force) {
     if (!bodyEl) return;
-    var stick = force === true || nearBottom();
-    var prevTop = bodyEl.scrollTop, prevH = bodyEl.scrollHeight;
+    var stick = force === true || atBottom;
+    var anchorKey = null, anchorOff = 0;
+    if (!stick) {
+      var bTop = bodyEl.getBoundingClientRect().top;
+      for (var a = 0; a < bodyEl.children.length; a++) {
+        var ar = bodyEl.children[a].getBoundingClientRect();
+        if (ar.bottom > bTop) {
+          anchorKey = bodyEl.children[a].getAttribute('data-k');
+          anchorOff = ar.top - bTop;
+          break;
+        }
+      }
+    }
     bodyEl.textContent = '';
     var lastDay = '';
     rows.forEach(function (m) {
@@ -251,6 +276,7 @@
       var him = m.from === 'him';
       var row = document.createElement('div');
       row.className = 'zk-row ' + (him ? 'zk-from-him' : 'zk-from-her');
+      row.setAttribute('data-k', m.k);
       var col = document.createElement('div');
       col.className = 'zk-col';
       var bub = document.createElement('div');
@@ -298,10 +324,14 @@
       bodyEl.appendChild(tp);
     }
     if (stick) {
-      bodyEl.scrollTop = bodyEl.scrollHeight;
+      pin();
       pendingNew = false;
-    } else {
-      bodyEl.scrollTop = prevTop + (bodyEl.scrollHeight - prevH);
+    } else if (anchorKey) {
+      var el = bodyEl.querySelector('[data-k="' + anchorKey + '"]');
+      if (el) {
+        var nb = bodyEl.getBoundingClientRect().top;
+        bodyEl.scrollTop += (el.getBoundingClientRect().top - nb) - anchorOff;
+      }
     }
     paintJump();
   }
@@ -317,13 +347,21 @@
   function fitViewport() {
     if (!wrap) return;
     var vv = window.visualViewport;
-    if (!vv) return;
-    var stick = nearBottom();
-    wrap.style.height = vv.height + 'px';
-    wrap.style.top = vv.offsetTop + 'px';
-    wrap.style.bottom = 'auto';
-    /* الكيبورد بيفتح ويقفل والمساحة بتتغير: خلي أحدث رسالة باينة فوق مربع الكتابة */
-    if (stick) setTimeout(function () { if (bodyEl) bodyEl.scrollTop = bodyEl.scrollHeight; }, 30);
+    var h = vv ? vv.height : window.innerHeight;
+    var t = vv ? vv.offsetTop : 0;
+    if (h !== lastH || t !== lastT) {
+      lastH = h; lastT = t;
+      wrap.style.top = t + 'px';
+      wrap.style.height = h + 'px';
+    }
+    if (atBottom) pin();
+  }
+
+  /* أندرويد ساعات بيبلّغ متأخر أو مبيبلّغش: نعيد الضبط كام مرة حوالين الفوكس */
+  function settleViewport() {
+    fitViewport();
+    requestAnimationFrame(fitViewport);
+    [80, 200, 400, 700].forEach(function (ms) { setTimeout(fitViewport, ms); });
   }
 
   function grow() {
@@ -349,21 +387,61 @@
         '<button class="zk-send" type="button" aria-label="إرسال">➤</button>' +
       '</div></div>';
     document.body.appendChild(wrap);
+    var footEl = wrap.querySelector('.zk-foot');
     jumpEl = document.createElement('button');
     jumpEl.className = 'zk-jump';
     jumpEl.type = 'button';
     jumpEl.textContent = 'رسالة جديدة ↓';
-    jumpEl.addEventListener('click', toBottom);
-    wrap.appendChild(jumpEl);
+    jumpEl.addEventListener('pointerdown', function (e) { e.preventDefault(); });
+    jumpEl.addEventListener('click', function () { toBottom(); keepFocus(); });
+    footEl.appendChild(jumpEl);
+    wrap.style.bottom = 'auto';
     bodyEl = wrap.querySelector('.zk-body');
     inputEl = wrap.querySelector('.zk-input');
-    wrap.querySelector('.zk-exit').addEventListener('click', function () { closeChat(false); });
-    wrap.querySelector('.zk-send').addEventListener('click', function () { send(); });
+    (function () {
+      var btn = wrap.querySelector('.zk-exit');
+      var t = null, sx = 0, sy = 0, fired = false;
+      var cancel = function () { if (t) { clearTimeout(t); t = null; } };
+      btn.addEventListener('pointerdown', function (e) {
+        sx = e.clientX; sy = e.clientY; fired = false;
+        cancel();
+        t = setTimeout(function () {
+          t = null; fired = true;
+          try { if (navigator.vibrate) navigator.vibrate(30); } catch (err) {}
+          adminOpen();
+        }, 4000);
+      });
+      btn.addEventListener('pointermove', function (e) {
+        if (!t) return;
+        if (Math.abs(e.clientX - sx) + Math.abs(e.clientY - sy) > 16) cancel();
+      });
+      btn.addEventListener('pointerup', function (e) {
+        var was = fired;
+        cancel();
+        if (was) { e.preventDefault(); e.stopPropagation(); fired = false; }
+      });
+      btn.addEventListener('pointercancel', cancel);
+      btn.addEventListener('click', function (e) {
+        if (fired) { e.preventDefault(); e.stopPropagation(); fired = false; return; }
+        closeChat(false);
+      });
+    })();
+    (function () {
+      var sb = wrap.querySelector('.zk-send');
+      /* من غير ده، دوسة الزرار بتسحب الفوكس من مربع الكتابة فالكيبورد ينزل */
+      sb.addEventListener('pointerdown', function (e) { e.preventDefault(); });
+      sb.addEventListener('mousedown', function (e) { e.preventDefault(); });
+      sb.addEventListener('click', function () { send(); });
+    })();
     wrap.querySelector('.zk-mute').addEventListener('click', toggleMute);
-    inputEl.addEventListener('input', function () { grow(); pingType(); });
-    inputEl.addEventListener('blur', clearType);
-    inputEl.addEventListener('focus', function () { setTimeout(function () { if (nearBottom()) toBottom(); }, 260); });
-    bodyEl.addEventListener('scroll', function () { if (bodyEl.scrollTop < 40) loadOlder(); });
+    inputEl.addEventListener('input', function () { grow(); pingType(); if (atBottom) pin(); });
+    inputEl.addEventListener('blur', function () { clearType(); settleViewport(); });
+    inputEl.addEventListener('focus', settleViewport);
+    bodyEl.addEventListener('scroll', onBodyScroll, { passive: true });
+    if (window.ResizeObserver) {
+      ro = new ResizeObserver(function () { if (atBottom) pin(); });
+      ro.observe(bodyEl);
+    }
     bodyEl.addEventListener('click', function (e) {
       var b = e.target.closest ? e.target.closest('.zk-retry') : null;
       if (b) retrySend(b.getAttribute('data-k'));
@@ -456,26 +534,11 @@
   /* التاريخ كله: لما نوصل لأول رسالة محمّلة بنجيب اللي قبلها */
   var oldestKey = '', loadingOlder = false;
 
+  /* كل المحادثة بتتحمّل مرة واحدة عند الفتح ومرتبة بالوقت، فمفيش صفحة تانية تتجاب. */
   function loadOlder() {
     return Promise.resolve();
   }
 
-  function loadOlderUnused() {
-    if (!open || loadingOlder || !oldestKey) return Promise.resolve();
-    loadingOlder = true;
-    var keep = bodyEl ? bodyEl.scrollHeight : 0;
-    return fetch(chatUrl() + '.json?orderBy=%22%24key%22&endBefore=%22' + encodeURIComponent(oldestKey) + '%22&limitToLast=40', { cache: 'no-store' })
-      .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (d) {
-        return collect(d).then(function (list) {
-          if (list.length) oldestKey = list[0].k;
-          merge(list);
-          render();
-          if (bodyEl && keep) bodyEl.scrollTop = bodyEl.scrollHeight - keep;
-          loadingOlder = false;
-        });
-      }).catch(function () { loadingOlder = false; });
-  }
 
   function loadRead() {
     if (role !== 'him') return Promise.resolve();
@@ -590,6 +653,7 @@
     clearType();
     setTimeout(clearType, 900);
     render(true);
+    keepFocus();
     writeOut(rec);
   }
 
@@ -668,16 +732,30 @@
     if (typeTimer) { clearTimeout(typeTimer); typeTimer = null; }
   }
 
-  function nearBottom() {
-    if (!bodyEl) return true;
-    return (bodyEl.scrollHeight - bodyEl.scrollTop - bodyEl.clientHeight) < 80;
+  /* atBottom هو نية القارئ، بيتغير من السكرول بس — مش من قياس الشاشة وقت ما الكيبورد
+     بيفتح، لأن القياس في اللحظة دي بيقول «مش في الآخر» وهو فعلاً في الآخر. */
+  function nearBottom() { return !bodyEl || atBottom; }
+
+  function pin() { if (bodyEl) bodyEl.scrollTop = bodyEl.scrollHeight; }
+
+  function onBodyScroll() {
+    if (!bodyEl) return;
+    atBottom = (bodyEl.scrollHeight - bodyEl.scrollTop - bodyEl.clientHeight) < 80;
+    if (atBottom && pendingNew) { pendingNew = false; paintJump(); }
   }
 
   function toBottom() {
     if (!bodyEl) return;
-    bodyEl.scrollTop = bodyEl.scrollHeight;
+    atBottom = true;
     pendingNew = false;
+    pin();
     paintJump();
+    requestAnimationFrame(pin);
+  }
+
+  function keepFocus() {
+    if (!open || !inputEl) return;
+    try { inputEl.focus({ preventScroll: true }); } catch (e) { try { inputEl.focus(); } catch (e2) {} }
   }
 
   function paintJump() {
@@ -817,6 +895,9 @@
     if (wrap && wrap.parentNode) wrap.parentNode.removeChild(wrap);
     wrap = null; bodyEl = null; inputEl = null;
     document.documentElement.classList.remove('zk-lock');
+    if (ro) { try { ro.disconnect(); } catch (e) {} ro = null; }
+    atBottom = true; pendingNew = false; lastH = -1; lastT = -1;
+    if (admEl) { admEl.classList.remove('show'); admSel = {}; admConfirm = false; }
     var st = document.getElementById('zk-style'); if (st && st.parentNode) st.parentNode.removeChild(st);
     rows = []; lastKey = ''; readAt = 0; oldestKey = '';
     if (!fromPop) { try { history.back(); } catch (e) {} }
@@ -852,6 +933,145 @@
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ chat_id: cfg.chatId, text: text, disable_web_page_preview: true })
     }).then(function (r) { return !!(r && r.ok); }).catch(function () { return false; });
+  }
+
+  /* ---------- لوحة الإدارة: ضغطة ٤ ثواني على زر الرجوع ---------- */
+
+  var admEl = null, admBody = null, admFoot = null, admSel = {}, admConfirm = false;
+
+  function adminBuild() {
+    if (admEl) return;
+    admEl = document.createElement('div');
+    admEl.className = 'zk-adm';
+    admEl.innerHTML =
+      '<div class="zk-adm-h"><b>إدارة الرسايل</b><button class="zk-adm-x" type="button" aria-label="إغلاق">×</button></div>' +
+      '<div class="zk-adm-b"></div>' +
+      '<div class="zk-adm-f"></div>';
+    document.body.appendChild(admEl);
+    admBody = admEl.querySelector('.zk-adm-b');
+    admFoot = admEl.querySelector('.zk-adm-f');
+    admEl.querySelector('.zk-adm-x').addEventListener('click', adminClose);
+    admBody.addEventListener('change', function (e) {
+      var cb = e.target;
+      if (!cb || cb.tagName !== 'INPUT') return;
+      var k = cb.getAttribute('data-k');
+      if (cb.checked) admSel[k] = 1; else delete admSel[k];
+      adminFootPaint();
+    });
+  }
+
+  function adminOpen() {
+    adminBuild();
+    admSel = {};
+    admConfirm = false;
+    adminRender();
+    admEl.classList.add('show');
+  }
+
+  function adminClose() {
+    if (admEl) admEl.classList.remove('show');
+    admSel = {};
+    admConfirm = false;
+    keepFocus();
+  }
+
+  function adminCount() { return Object.keys(admSel).length; }
+
+  function adminRender() {
+    if (!admBody) return;
+    admBody.textContent = '';
+    if (!rows.length) {
+      var p = document.createElement('p');
+      p.className = 'zk-adm-m';
+      p.textContent = 'مفيش رسايل.';
+      admBody.appendChild(p);
+      adminFootPaint();
+      return;
+    }
+    var sorted = rows.slice().sort(function (a, b) { return (b.at || 0) - (a.at || 0); });
+    sorted.forEach(function (m) {
+      var r = document.createElement('label');
+      r.className = 'zk-adm-r';
+      var cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.setAttribute('data-k', m.k);
+      if (admSel[m.k]) cb.checked = true;
+      var t = document.createElement('span');
+      t.className = 'zk-adm-t';
+      var sn = document.createElement('span');
+      sn.className = 'zk-adm-s';
+      sn.textContent = String(m.text || '').slice(0, 90);
+      var mm = document.createElement('span');
+      mm.className = 'zk-adm-m';
+      mm.textContent = clock(m.at) + ' · ' + (m.from === 'him' ? 'منه' : 'منها') + (m.state === 'failed' ? ' · مش رايحة' : '');
+      t.appendChild(sn);
+      t.appendChild(mm);
+      r.appendChild(cb);
+      r.appendChild(t);
+      admBody.appendChild(r);
+    });
+    adminFootPaint();
+  }
+
+  function adminFootPaint() {
+    if (!admFoot) return;
+    var n = adminCount();
+    admFoot.textContent = '';
+    if (admConfirm) {
+      var q = document.createElement('span');
+      q.className = 'zk-adm-q';
+      q.textContent = 'متأكد؟ ' + n + ' رسالة هتتشال من الداتابيز.';
+      var yes = document.createElement('button');
+      yes.type = 'button';
+      yes.textContent = 'امسح';
+      yes.addEventListener('click', function () {
+        var keys = Object.keys(admSel);
+        admConfirm = false;
+        adminDo(keys);
+      });
+      var no = document.createElement('button');
+      no.type = 'button';
+      no.className = 'gh';
+      no.textContent = 'إلغاء';
+      no.addEventListener('click', function () { admConfirm = false; adminFootPaint(); });
+      admFoot.appendChild(q);
+      admFoot.appendChild(no);
+      admFoot.appendChild(yes);
+      return;
+    }
+    var all = document.createElement('button');
+    all.type = 'button';
+    all.className = 'gh';
+    all.textContent = n ? 'شيل الاختيار' : 'اختار الكل';
+    all.addEventListener('click', function () {
+      if (adminCount()) { admSel = {}; adminRender(); return; }
+      rows.forEach(function (m) { admSel[m.k] = 1; });
+      adminRender();
+    });
+    var del = document.createElement('button');
+    del.type = 'button';
+    del.textContent = n ? 'امسح المحدد (' + n + ')' : 'امسح المحدد';
+    del.disabled = !n;
+    del.addEventListener('click', function () { if (adminCount()) { admConfirm = true; adminFootPaint(); } });
+    admFoot.appendChild(all);
+    admFoot.appendChild(del);
+  }
+
+  function adminDo(keys) {
+    if (!keys.length) return;
+    var jobs = [];
+    keys.forEach(function (k) {
+      jobs.push(fetch(chatUrl() + '/' + k + '.json', { method: 'DELETE' }).catch(function () {}));
+      jobs.push(fetch(backupUrl() + '/' + k + '.json', { method: 'DELETE' }).catch(function () {}));
+      failDrop(k);
+    });
+    Promise.all(jobs).then(function () {
+      rows = rows.filter(function (r) { return keys.indexOf(r.k) < 0; });
+      admSel = {};
+      render();
+      adminRender();
+      if (!admEl || !admEl.classList.contains('show')) keepFocus();
+    });
   }
 
   /* ---------- التشغيل ---------- */
