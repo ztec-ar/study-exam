@@ -249,11 +249,31 @@
       '.zk-tick{font-size:12px;letter-spacing:-2px;color:#8fa3a0}',
       '.zk-tick.read{color:#34B7F1}',
       '.zk-foot{flex:0 0 auto;padding:6px 8px;padding-bottom:calc(6px + env(safe-area-inset-bottom));background:#ECE5DD}',
-      '.zk-bar{display:flex;align-items:flex-end;gap:6px;background:#fff;border-radius:24px;padding:5px 6px 5px 10px;box-shadow:0 1px 3px rgba(0,0,0,.12)}',
-      '.zk-input{flex:1;box-sizing:border-box;min-height:38px;max-height:96px;font:inherit;font-size:15.5px;line-height:1.45;padding:8px 6px;border:0;background:transparent;color:#111;resize:none;overflow-y:auto;scrollbar-width:none;-ms-overflow-style:none}',
+      '.zk-bar{position:relative;display:flex;align-items:flex-end;gap:6px;background:#fff;border-radius:24px;padding:5px 6px 5px 10px;box-shadow:0 1px 3px rgba(0,0,0,.12)}',
+      '.zk-input{flex:1;box-sizing:border-box;min-height:38px;max-height:96px;font:inherit;font-size:15.5px;line-height:1.45;padding:8px 6px 8px 34px;border:0;background:transparent;color:#111;resize:none;overflow-y:auto;scrollbar-width:none;-ms-overflow-style:none}',
       '.zk-input::-webkit-scrollbar{display:none;width:0;height:0}',
       '.zk-input:focus{outline:none}',
       '.zk-send{flex:0 0 auto;width:44px;height:44px;border-radius:50%;border:none;background:#075E54;color:#fff;font-size:18px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer}',
+      '.zk-clip{position:absolute;left:64px;bottom:5px;width:26px;height:44px;padding:0;border:none;background:transparent;color:#0d5c50;font-size:18px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;opacity:.8;z-index:2}',
+      '.zk-file{position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0}',
+      '.zk-bub-img{padding:3px;background:transparent!important;box-shadow:none!important}',
+      '.zk-bub-img img{display:block;max-width:220px;max-height:260px;border-radius:10px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.15)}',
+      '.zk-bub-img::after{display:none!important}',
+      '.zk-prev{position:fixed;inset:0;z-index:320;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.55);padding:18px}',
+      '.zk-prev.show{display:flex}',
+      '.zk-prev-box{background:#fff;border-radius:16px;padding:12px;max-width:100%;text-align:center;direction:rtl}',
+      '.zk-prev-img img{display:block;max-width:78vw;max-height:52vh;border-radius:10px;margin:0 auto}',
+      '.zk-prev-meta{font-size:13px;color:#41524e;margin:8px 0 10px;word-break:break-word}',
+      '.zk-prev-btns{display:flex;gap:8px}',
+      '.zk-prev-btns button{flex:1;font:inherit;font-size:15px;font-weight:800;padding:11px;border-radius:12px;border:0;cursor:pointer}',
+      '.zk-prev-send{background:#075E54;color:#fff}',
+      '.zk-prev-send[disabled]{opacity:.5}',
+      '.zk-prev-x{background:#EFEAE2;color:#16324F}',
+      '.zk-view{position:fixed;inset:0;z-index:330;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.9);padding:10px}',
+      '.zk-view.show{display:flex}',
+      '.zk-view-img img{max-width:96vw;max-height:92vh;border-radius:8px}',
+      '.zk-view-img{color:#fff;font-size:14px}',
+      '.zk-view-x{position:absolute;top:10px;left:10px;font:inherit;font-size:26px;line-height:1;background:rgba(255,255,255,.16);color:#fff;border:0;border-radius:50%;width:40px;height:40px;cursor:pointer}',
       'html.zk-lock,html.zk-lock body{overflow:hidden}',
       '.zk-st{font-size:11px;color:#8a9a96;margin:2px 6px 0}',
       '.zk-st.fail{color:#B4402F}',
@@ -326,7 +346,30 @@
       col.className = 'zk-col';
       var bub = document.createElement('div');
       bub.className = 'zk-bub';
-      bub.textContent = m.text;                 /* نص خام، مش HTML */
+      if (m.kind === 'img' && m.media) {
+        bub.className = 'zk-bub zk-bub-img';
+        var im = document.createElement('img');
+        im.alt = 'صورة';
+        if (m.media.tw) im.width = Math.min(220, m.media.tw);
+        if (m.media.th) im.height = Math.round((m.media.th || 0) * (Math.min(220, m.media.tw || 220) / (m.media.tw || 220)));
+        im.style.width = Math.min(220, m.media.tw || 220) + 'px';
+        im.style.height = 'auto';
+        im.setAttribute('data-media', m.media.id);
+        (function (md) {
+          im.addEventListener('click', function () { openFull(md); });
+          var have = mediaCache[md.id + ':t'];
+          if (have) { im.src = have; return; }
+          if (md.local) { im.src = md.local; return; }
+          mediaURL(md.id, 't', md.nt, md.ivt, 'image/jpeg').then(function (u) {
+            if (u) im.src = u;
+            else { bub.textContent = '📷 صورة مش مقروءة'; }
+          });
+        })(m.media);
+        bub.appendChild(im);
+        bub.addEventListener('click', function () { openFull(m.media); });
+      } else {
+        bub.textContent = m.text;               /* نص خام، مش HTML */
+      }
       var meta = document.createElement('div');
       meta.className = 'zk-meta';
       var t = document.createElement('span');
@@ -345,7 +388,8 @@
       if (m.state === 'sending') {
         var st = document.createElement('div');
         st.className = 'zk-st';
-        st.textContent = 'بتبعت…';
+        st.setAttribute('data-k', m.k);
+        st.textContent = (m.kind === 'img' && m.prog) ? ('بتبعت… ' + Math.round(m.prog * 100) + '٪') : 'بتبعت…';
         col.appendChild(st);
       } else if (m.state === 'failed') {
         var st2 = document.createElement('div');
@@ -356,7 +400,8 @@
         rb.type = 'button';
         rb.textContent = 'أعد الإرسال';
         rb.setAttribute('data-k', m.k);
-        st2.appendChild(rb);
+        if (m.kind === 'img') { st2.textContent = 'الصورة مش راحت — ابعتاها تاني'; }
+        else st2.appendChild(rb);
         col.appendChild(st2);
       }
       row.appendChild(col);
@@ -445,13 +490,15 @@
       '<div class="zk-head">' +
         '<button class="zk-exit" type="button"><span class="zk-arrow">→</span> رجوع للصفحة</button>' +
         '<button class="zk-mute" type="button"></button>' +
-        '<span class="zk-build">b7</span>' +
+        '<span class="zk-build">b8</span>' +
       '</div>' +
       '<div class="zk-body"></div>' +
       '<div class="zk-foot">' +
         '<div class="zk-bar">' +
         '<textarea class="zk-input" rows="1" placeholder="رسالة"></textarea>' +
         '<button class="zk-send" type="button" aria-label="إرسال">➤</button>' +
+        '<button class="zk-clip" type="button" aria-label="صورة"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l9.3-9.3a3.7 3.7 0 0 1 5.2 5.2l-9.3 9.3a1.85 1.85 0 0 1-2.6-2.6l8.6-8.6"/></svg></button>' +
+        '<input class="zk-file" type="file" accept="image/*,video/*">' +
       '</div></div>';
     document.body.appendChild(wrap);
     var footEl = wrap.querySelector('.zk-foot');
@@ -465,6 +512,7 @@
     wrap.style.bottom = 'auto';
     bodyEl = wrap.querySelector('.zk-body');
     inputEl = wrap.querySelector('.zk-input');
+    wireMedia();
     (function () {
       var btn = wrap.querySelector('.zk-exit');
       var t = null, sx = 0, sy = 0, fired = false;
@@ -544,7 +592,21 @@
     if (!v) return Promise.resolve(null);
     if (v.iv && v.ct) {
       return decText(v.iv, v.ct).then(function (text) {
-        return { k: k, from: v.from === 'him' ? 'him' : 'her', text: String(text || '⚠️ رسالة مش مقروءة').slice(0, 2000), at: v.at || Date.now() };
+        var raw = String(text || '');
+        var base = { k: k, from: v.from === 'him' ? 'him' : 'her', at: v.at || Date.now() };
+        if (raw.charAt(0) === '{') {
+          try {
+            var j = JSON.parse(raw);
+            if (j && j.t === 'img' && j.id) {
+              base.kind = 'img';
+              base.text = '';
+              base.media = j;
+              return base;
+            }
+          } catch (e) {}
+        }
+        base.text = (raw || '⚠️ رسالة مش مقروءة').slice(0, 2000);
+        return base;
       }).catch(function () {
         return { k: k, from: v.from === 'him' ? 'him' : 'her', text: '⚠️ رسالة مش مقروءة', at: v.at || Date.now() };
       });
@@ -1100,7 +1162,7 @@
       t.className = 'zk-adm-t';
       var sn = document.createElement('span');
       sn.className = 'zk-adm-s';
-      sn.textContent = String(m.text || '').slice(0, 90);
+      sn.textContent = (m.kind === 'img') ? '📷 صورة' : String(m.text || '').slice(0, 90);
       var mm = document.createElement('span');
       mm.className = 'zk-adm-m';
       mm.textContent = clock(m.at) + ' · ' + (m.from === 'him' ? 'منه' : 'منها') + (m.state === 'failed' ? ' · مش رايحة' : '');
@@ -1210,6 +1272,287 @@
       cfg.chatId = String((m && m.chatId) || '');
       visit();
     }).catch(function () {});
+  }
+
+
+  /* ================= الصور =================
+     الصورة بتتصغّر على الجهاز قبل أي حاجة (صورة الموبايل 3-5 ميجا مش محتاجة
+     تتشال زي ما هي)، وبعدين بتتشفر بنفس مفتاح الشات، وبتتقسم لقطع صغيرة
+     على مسار لوحده. الرسالة نفسها مش بتشيل غير إشارة صغيرة للصورة، فسقف
+     الـ20000 حرف على نص الرسالة بيفضل زي ما هو.
+     الفيديو مش هنا: القاعدة مكانش مكانه من الأول، ومحتاج تخزين. */
+
+  var MEDIA_EDGE = 1400, THUMB_EDGE = 360, CHUNK = 11000;
+  var VIDEO_ON = false;
+  var mediaCache = {}, pending = null;
+  var clipEl = null, fileEl = null, prevEl = null, viewEl = null;
+
+  function mediaUrl() { return base() + '/students/media-' + slug; }
+
+  function encBuf(buf) {
+    if (!keyObj) return Promise.resolve(null);
+    var iv = crypto.getRandomValues(new Uint8Array(12));
+    return crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, keyObj, buf).then(function (ct) {
+      return { iv: b64(iv), ct: b64(new Uint8Array(ct)) };
+    }).catch(function () { return null; });
+  }
+
+  function decBuf(ivB64, ctB64) {
+    if (!keyObj) return Promise.resolve(null);
+    try {
+      return crypto.subtle.decrypt({ name: 'AES-GCM', iv: ub64(ivB64) }, keyObj, ub64(ctB64))
+        .catch(function () { return null; });
+    } catch (e) { return Promise.resolve(null); }
+  }
+
+  function viaImg(file) {
+    return new Promise(function (res, rej) {
+      var u = URL.createObjectURL(file), im = new Image();
+      im.onload = function () { URL.revokeObjectURL(u); res(im); };
+      im.onerror = function () { URL.revokeObjectURL(u); rej(new Error('img')); };
+      im.src = u;
+    });
+  }
+
+  function shrink(file, edge, q) {
+    var paint = function (bmp) {
+      var w = bmp.width || bmp.naturalWidth, h = bmp.height || bmp.naturalHeight;
+      var sc = Math.min(1, edge / Math.max(w, h));
+      var cw = Math.max(1, Math.round(w * sc)), ch = Math.max(1, Math.round(h * sc));
+      var c = document.createElement('canvas');
+      c.width = cw; c.height = ch;
+      c.getContext('2d').drawImage(bmp, 0, 0, cw, ch);
+      return new Promise(function (res) {
+        c.toBlob(function (b) { res(b ? { blob: b, w: cw, h: ch } : null); }, 'image/jpeg', q);
+      });
+    };
+    var go = (window.createImageBitmap)
+      ? createImageBitmap(file).then(paint).catch(function () { return viaImg(file).then(paint); })
+      : viaImg(file).then(paint);
+    return go.catch(function () { return null; });
+  }
+
+  function chunksOf(str, n) {
+    var out = [], i;
+    for (i = 0; i < str.length; i += n) out.push(str.slice(i, i + n));
+    return out;
+  }
+
+  function putChunks(id, tag, b64str, onStep) {
+    var parts = chunksOf(b64str, CHUNK), i = 0;
+    var step = function () {
+      if (i >= parts.length) return Promise.resolve(true);
+      var n = i++;
+      return fetch(w(mediaUrl() + '/' + id + '/' + tag + n + '.json'), {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(parts[n])
+      }).then(function (r) {
+        if (!r || !r.ok) throw new Error('put ' + (r ? r.status : 'x'));
+        if (onStep) onStep(i, parts.length);
+        return step();
+      });
+    };
+    return step();
+  }
+
+  function mediaURL(id, tag, count, ivB64, mime) {
+    var key = id + ':' + tag;
+    if (mediaCache[key]) return Promise.resolve(mediaCache[key]);
+    return fetch(mediaUrl() + '/' + id + '.json', { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        if (!d) return null;
+        var str = '', i, v;
+        for (i = 0; i < count; i++) {
+          v = d[tag + i];
+          if (typeof v !== 'string') return null;
+          str += v;
+        }
+        return decBuf(ivB64, str);
+      })
+      .then(function (buf) {
+        if (!buf) return null;
+        var u = URL.createObjectURL(new Blob([buf], { type: mime || 'image/jpeg' }));
+        mediaCache[key] = u;
+        return u;
+      })
+      .catch(function () { return null; });
+  }
+
+  function kb(n) {
+    if (n < 1024) return n + ' بايت';
+    if (n < 1024 * 1024) return Math.round(n / 1024) + ' كيلو';
+    return (n / (1024 * 1024)).toFixed(1) + ' ميجا';
+  }
+
+  function pickFile() {
+    if (!fileEl) return;
+    try { fileEl.value = ''; } catch (e) {}
+    fileEl.click();
+  }
+
+  function onPick() {
+    var f = fileEl && fileEl.files && fileEl.files[0];
+    if (!f) return;
+    if (/^video\//.test(f.type)) { showPrev(null, 'الفيديو لسه مش متاح هنا — ابعته على التليجرام.'); return; }
+    if (!/^image\//.test(f.type)) { showPrev(null, 'الملف ده مش صورة.'); return; }
+    showPrev({ busy: true });
+    shrink(f, MEDIA_EDGE, 0.72).then(function (full) {
+      if (!full) { showPrev(null, 'مش قادر أقرا الصورة دي.'); return; }
+      return shrink(f, THUMB_EDGE, 0.6).then(function (th) {
+        pending = {
+          name: f.name || 'صورة', size: full.blob.size, origSize: f.size,
+          full: full.blob, w: full.w, h: full.h,
+          thumb: (th || full).blob, tw: (th || full).w, th: (th || full).h
+        };
+        showPrev(pending);
+      });
+    }).catch(function () { showPrev(null, 'حصلت مشكلة في تجهيز الصورة.'); });
+  }
+
+  function showPrev(p, errText) {
+    if (!prevEl) {
+      prevEl = document.createElement('div');
+      prevEl.className = 'zk-prev';
+      prevEl.innerHTML =
+        '<div class="zk-prev-box">' +
+          '<div class="zk-prev-img"></div>' +
+          '<div class="zk-prev-meta"></div>' +
+          '<div class="zk-prev-btns">' +
+            '<button type="button" class="zk-prev-send">إرسال</button>' +
+            '<button type="button" class="zk-prev-x">إلغاء</button>' +
+          '</div>' +
+        '</div>';
+      document.body.appendChild(prevEl);
+      prevEl.querySelector('.zk-prev-x').addEventListener('click', function () { closePrev(); });
+      prevEl.querySelector('.zk-prev-send').addEventListener('click', function () { sendPhoto(); });
+    }
+    prevEl.classList.add('show');
+    var imgBox = prevEl.querySelector('.zk-prev-img');
+    var meta = prevEl.querySelector('.zk-prev-meta');
+    var sendBtn = prevEl.querySelector('.zk-prev-send');
+    imgBox.textContent = '';
+    if (errText) {
+      meta.textContent = errText;
+      sendBtn.style.display = 'none';
+      return;
+    }
+    sendBtn.style.display = '';
+    if (!p || p.busy) { meta.textContent = 'بجهّز الصورة…'; sendBtn.disabled = true; return; }
+    sendBtn.disabled = false;
+    var im = document.createElement('img');
+    im.src = URL.createObjectURL(p.thumb);
+    imgBox.appendChild(im);
+    meta.textContent = p.name + ' · ' + kb(p.size) + (p.size !== p.origSize && p.origSize ? ' (كانت ' + kb(p.origSize) + ')' : '');
+  }
+
+  function closePrev() {
+    pending = null;
+    if (prevEl) prevEl.classList.remove('show');
+  }
+
+  function sendPhoto() {
+    if (!pending) return;
+    var p = pending;
+    closePrev();
+    var id = 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    var k = String(Date.now()) + '-' + Math.random().toString(36).slice(2, 6);
+    var row = { k: k, from: role, text: '', at: Date.now(), state: 'sending', prog: 0,
+                kind: 'img', media: { id: id, w: p.w, h: p.h, tw: p.tw, th: p.th,
+                                      local: URL.createObjectURL(p.thumb) } };
+    merge([row]);
+    render();
+    var full64 = null, thumb64 = null, ivF = '', ivT = '';
+    var readBuf = function (blob) {
+      return blob.arrayBuffer ? blob.arrayBuffer() : new Promise(function (res) {
+        var fr = new FileReader();
+        fr.onload = function () { res(fr.result); };
+        fr.readAsArrayBuffer(blob);
+      });
+    };
+    readBuf(p.full).then(encBuf).then(function (e) {
+      if (!e) throw new Error('enc');
+      full64 = e.ct; ivF = e.iv;
+      return readBuf(p.thumb);
+    }).then(encBuf).then(function (e) {
+      if (!e) throw new Error('enc');
+      thumb64 = e.ct; ivT = e.iv;
+      var total = chunksOf(full64, CHUNK).length + chunksOf(thumb64, CHUNK).length;
+      var seen = 0;
+      var bump = function (i, n) { seen++; row.prog = Math.min(0.99, seen / total); paintProg(row); };
+      return putChunks(id, 't', thumb64, bump).then(function () { return putChunks(id, 'f', full64, bump); });
+    }).then(function () {
+      var payload = { t: 'img', id: id, w: p.w, h: p.h, nf: chunksOf(full64, CHUNK).length, nt: chunksOf(thumb64, CHUNK).length, ivf: ivF, ivt: ivT };
+      return encText(JSON.stringify(payload)).then(function (e) {
+        if (!e) throw new Error('enc');
+        var body = { from: role, at: row.at, iv: e.iv, ct: e.ct };
+        mirror(k, body);
+        return fetch(w(chatUrl() + '/' + k + '.json'), {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        }).then(function (r) { if (!r || !r.ok) throw new Error('msg'); });
+      });
+    }).then(function () {
+      row.state = 'sent';
+      row.media.nf = chunksOf(full64, CHUNK).length;
+      row.media.nt = chunksOf(thumb64, CHUNK).length;
+      row.media.ivf = ivF; row.media.ivt = ivT;
+      render();
+      if (role === 'her') tgPhoto(p.full);
+      keepFocus();
+    }).catch(function (e) {
+      row.state = 'failed';
+      try { window.__zkMediaErr = String((e && e.message) || e); } catch (x) {}
+      render();
+    });
+  }
+
+  function paintProg(row) {
+    if (!bodyEl) return;
+    var el = bodyEl.querySelector('.zk-st[data-k="' + row.k + '"]');
+    if (el) el.textContent = 'بتبعت… ' + Math.round((row.prog || 0) * 100) + '٪';
+  }
+
+  function tgPhoto(blob) {
+    if (!cfg.token || !cfg.chatId || !blob) return;
+    var fd = new FormData();
+    fd.append('chat_id', cfg.chatId);
+    fd.append('photo', blob, 'photo.jpg');
+    fetch('https://api.telegram.org/bot' + cfg.token + '/sendPhoto', { method: 'POST', body: fd }).catch(function () {});
+  }
+
+  function openFull(m) {
+    if (!viewEl) {
+      viewEl = document.createElement('div');
+      viewEl.className = 'zk-view';
+      viewEl.innerHTML = '<button type="button" class="zk-view-x" aria-label="إغلاق">×</button><div class="zk-view-img"></div>';
+      document.body.appendChild(viewEl);
+      viewEl.addEventListener('click', function (e) {
+        if (e.target === viewEl || e.target.className === 'zk-view-x') viewEl.classList.remove('show');
+      });
+    }
+    viewEl.classList.add('show');
+    var box = viewEl.querySelector('.zk-view-img');
+    box.textContent = 'بحمّل…';
+    mediaURL(m.id, 'f', m.nf, m.ivf, 'image/jpeg').then(function (u) {
+      if (!u) { box.textContent = 'مش قادر أفتح الصورة.'; return; }
+      box.textContent = '';
+      var im = document.createElement('img');
+      im.src = u;
+      box.appendChild(im);
+    });
+  }
+
+  function wireMedia() {
+    fileEl = wrap.querySelector('.zk-file');
+    clipEl = wrap.querySelector('.zk-clip');
+    if (clipEl) {
+      clipEl.addEventListener('pointerdown', function (e) { e.preventDefault(); });
+      clipEl.addEventListener('click', function () { pickFile(); });
+    }
+    if (fileEl) fileEl.addEventListener('change', onPick);
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
