@@ -23,8 +23,9 @@
 
   var db = '', role = '', slug = '', open = false, wrap = null, bodyEl = null, inputEl = null;
   var ctx = null, typing = false, fastUntil = 0, sugEl = null, ctxEl = null;
+  var pendingNew = false, jumpEl = null;
   var FAIL_KEY = 'zk-fail-v1';
-  var DEV = '', typeTimer = null, typePingAt = 0, typeIdle = null;
+  var DEV = '', typeTimer = null, typePingAt = 0, typeIdle = null, sentAt = 0;
   var TYPE_TTL = 6000;   /* قراءة أقدم من كده بتتجاهل */
   var rows = [], lastKey = '', readAt = 0, pollTimer = null, tapped = false, muted = false;
   var lastSound = '', lastReadWrite = 0, keyObj = null, useHim = false;
@@ -223,7 +224,8 @@
       '.zk-dot{display:inline-block;width:6px;height:6px;margin:0 1px;border-radius:50%;background:#9fb3ae;animation:zkb 1.2s infinite}',
       '.zk-dot:nth-child(2){animation-delay:.2s}',
       '.zk-dot:nth-child(3){animation-delay:.4s}',
-      '@keyframes zkb{0%,60%,100%{opacity:.25}30%{opacity:1}}'
+      '@keyframes zkb{0%,60%,100%{opacity:.25}30%{opacity:1}}',
+      '.zk-jump{display:none;position:absolute;left:50%;transform:translateX(-50%);bottom:74px;z-index:5;font:inherit;font-size:12.5px;font-weight:800;color:#0d5c50;background:#fff;border:1px solid #CFE3DA;border-radius:999px;padding:6px 14px;box-shadow:0 2px 8px rgba(0,0,0,.14);cursor:pointer}'
     ].join('');
     var s = document.createElement('style');
     s.id = 'zk-style';
@@ -231,8 +233,10 @@
     document.head.appendChild(s);
   }
 
-  function render() {
+  function render(force) {
     if (!bodyEl) return;
+    var stick = force === true || nearBottom();
+    var prevTop = bodyEl.scrollTop, prevH = bodyEl.scrollHeight;
     bodyEl.textContent = '';
     var lastDay = '';
     rows.forEach(function (m) {
@@ -293,7 +297,13 @@
       tp.innerHTML = '<span class="zk-dot"></span><span class="zk-dot"></span><span class="zk-dot"></span>';
       bodyEl.appendChild(tp);
     }
-    bodyEl.scrollTop = bodyEl.scrollHeight;
+    if (stick) {
+      bodyEl.scrollTop = bodyEl.scrollHeight;
+      pendingNew = false;
+    } else {
+      bodyEl.scrollTop = prevTop + (bodyEl.scrollHeight - prevH);
+    }
+    paintJump();
   }
 
   function paintMute() {
@@ -308,9 +318,12 @@
     if (!wrap) return;
     var vv = window.visualViewport;
     if (!vv) return;
+    var stick = nearBottom();
     wrap.style.height = vv.height + 'px';
     wrap.style.top = vv.offsetTop + 'px';
     wrap.style.bottom = 'auto';
+    /* الكيبورد بيفتح ويقفل والمساحة بتتغير: خلي أحدث رسالة باينة فوق مربع الكتابة */
+    if (stick) setTimeout(function () { if (bodyEl) bodyEl.scrollTop = bodyEl.scrollHeight; }, 30);
   }
 
   function grow() {
@@ -331,13 +344,17 @@
       '</div>' +
       '<div class="zk-body"></div>' +
       '<div class="zk-foot">' +
-        '<div class="zk-ctx"><span class="zk-ctx-t"></span><button class="zk-ctx-x" type="button" aria-label="شيل">×</button></div>' +
-        '<div class="zk-sug"></div>' +
         '<div class="zk-bar">' +
         '<textarea class="zk-input" rows="1" placeholder="رسالة"></textarea>' +
         '<button class="zk-send" type="button" aria-label="إرسال">➤</button>' +
       '</div></div>';
     document.body.appendChild(wrap);
+    jumpEl = document.createElement('button');
+    jumpEl.className = 'zk-jump';
+    jumpEl.type = 'button';
+    jumpEl.textContent = 'رسالة جديدة ↓';
+    jumpEl.addEventListener('click', toBottom);
+    wrap.appendChild(jumpEl);
     bodyEl = wrap.querySelector('.zk-body');
     inputEl = wrap.querySelector('.zk-input');
     wrap.querySelector('.zk-exit').addEventListener('click', function () { closeChat(false); });
@@ -345,14 +362,12 @@
     wrap.querySelector('.zk-mute').addEventListener('click', toggleMute);
     inputEl.addEventListener('input', function () { grow(); pingType(); });
     inputEl.addEventListener('blur', clearType);
+    inputEl.addEventListener('focus', function () { setTimeout(function () { if (nearBottom()) toBottom(); }, 260); });
     bodyEl.addEventListener('scroll', function () { if (bodyEl.scrollTop < 40) loadOlder(); });
     bodyEl.addEventListener('click', function (e) {
       var b = e.target.closest ? e.target.closest('.zk-retry') : null;
       if (b) retrySend(b.getAttribute('data-k'));
     });
-    sugEl = wrap.querySelector('.zk-sug');
-    ctxEl = wrap.querySelector('.zk-ctx');
-    wrap.querySelector('.zk-ctx-x').addEventListener('click', function () { ctx = null; paintCtx(); });
     paintCtx();
     paintMute();
     fitViewport();
@@ -502,6 +517,7 @@
           var before = rows.length;
           var added = merge(list.filter(function (x) { return x; }));
           if (added) {
+            if (!nearBottom()) pendingNew = true;
             render();
             var fromOther = false;
             for (var i = before; i < rows.length; i++) { if (rows[i] && rows[i].from !== role) { fromOther = true; break; } }
@@ -570,20 +586,26 @@
     beep('out');
     lastKey = k;
     fastUntil = Date.now() + 90000;
+    sentAt = Date.now();
     clearType();
-    render();
+    setTimeout(clearType, 900);
+    render(true);
     writeOut(rec);
   }
 
   function device() {
     if (DEV) return DEV;
-    try {
-      DEV = sessionStorage.getItem('zk-dev-v1') || '';
-      if (!DEV) {
-        DEV = 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-        sessionStorage.setItem('zk-dev-v1', DEV);
-      }
-    } catch (e) { DEV = 'd' + Math.random().toString(36).slice(2, 9); }
+    var id = '';
+    try { id = localStorage.getItem('zk-device-v1') || ''; } catch (e) {}
+    if (!id) {
+      try { id = sessionStorage.getItem('zk-device-v1') || ''; } catch (e) {}
+    }
+    if (!id) {
+      id = 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+      try { localStorage.setItem('zk-device-v1', id); } catch (e) {}
+      try { sessionStorage.setItem('zk-device-v1', id); } catch (e) {}
+    }
+    DEV = id;
     return DEV;
   }
 
@@ -594,6 +616,7 @@
   function pingType() {
     if (!open || !slug || !typeUrl()) return;
     var now = Date.now();
+    if (now - sentAt < 1500) return;   /* بعد الإرسال مفيش إعلان كتابة */
     if (now - typePingAt < 1200) return;
     typePingAt = now;
     fetch(typeUrl() + '/' + device() + '.json', {
@@ -643,6 +666,23 @@
 
   function stopTypeWatch() {
     if (typeTimer) { clearTimeout(typeTimer); typeTimer = null; }
+  }
+
+  function nearBottom() {
+    if (!bodyEl) return true;
+    return (bodyEl.scrollHeight - bodyEl.scrollTop - bodyEl.clientHeight) < 80;
+  }
+
+  function toBottom() {
+    if (!bodyEl) return;
+    bodyEl.scrollTop = bodyEl.scrollHeight;
+    pendingNew = false;
+    paintJump();
+  }
+
+  function paintJump() {
+    if (!jumpEl) return;
+    jumpEl.style.display = pendingNew ? 'block' : 'none';
   }
 
   function rowByKey(k) {
@@ -706,24 +746,9 @@
     writeOut({ k: k, from: role, text: f.text, at: f.at, card: f.card, cardTitle: f.cardTitle });
   }
 
+  /* الكارت بيفضل ماشي مع الرسالة (ctx)، لكن مفيش شيب ولا أزرار على الشاشة. */
   function paintCtx() {
-    if (!wrap) return;
-    var t = wrap.querySelector('.zk-ctx-t');
-    var has = !!(ctx && ctx.title);
-    if (t) t.textContent = has ? 'عن: ' + ctx.title : '';
-    if (ctxEl) ctxEl.classList.toggle('show', has);
-    if (!sugEl) return;
-    var list = [];
-    if (has) list = ctx.answered ? ['فين غلطتي؟', 'لمّح من غير الحل'] : ['بسّطها', 'هات مثال تاني', 'ليه كده؟'];
-    sugEl.textContent = '';
-    list.forEach(function (label) {
-      var b = document.createElement('button');
-      b.type = 'button';
-      b.textContent = label;
-      b.addEventListener('click', function () { send(label); });
-      sugEl.appendChild(b);
-    });
-    sugEl.style.display = list.length ? 'flex' : 'none';
+    return;
   }
 
   function pollDelay() {
