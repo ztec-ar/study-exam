@@ -2494,9 +2494,7 @@
       '.srow.done .doneb{background:#14713d;border-color:#14713d;color:#fff}',
       '.srow.next{border-color:#14713d;box-shadow:0 0 0 2px rgba(20,113,61,.12)}',
       '.srow .nx{display:inline-block;font-size:11.5px;font-weight:800;color:#14713d;background:#eaf5ee;',
-      'border-radius:999px;padding:1px 9px;margin-left:6px;vertical-align:middle}',
-      '.ask-b{font:inherit;font-size:12px;font-weight:700;padding:6px 11px;border-radius:999px;',
-      'border:1px solid #CFE3DA;background:#F3FAF6;color:#0d5c50;cursor:pointer;margin-right:6px}'
+      'border-radius:999px;padding:1px 9px;margin-left:6px;vertical-align:middle}'
     ].join('');
     document.head.appendChild(st);
   }
@@ -2594,8 +2592,7 @@
     el.id = c.id;
     el.innerHTML =
       '<div class="card-top"><span class="chip">' + c.sec + '</span>' +
-      '<button class="say" data-id="' + c.id + '" aria-label="اسمع الكارت">🔊 اسمع الشرح</button>' +
-      '<button class="ask-b" type="button" data-id="' + c.id + '">اسأل عن ده</button></div>' +
+      '<button class="say" data-id="' + c.id + '" aria-label="اسمع الكارت">🔊 اسمع الشرح</button></div>' +
       '<h2>' + c.title + '</h2>' +
       c.body.map(function (p) { return '<p>' + p + '</p>'; }).join('') +
       (c.example && c.example.lines ? '<div class="ex"><div class="ex-h">' + (c.example.title || '') + '</div><ul>' +
@@ -2682,16 +2679,6 @@
       })();
 
       feed.addEventListener('click', function (e) {
-        var qb = e.target.closest('.ask-b');
-        if (qb) {
-          var qc = d.cards.filter(function (x) { return x.id === qb.dataset.id; })[0];
-          if (qc && window.__ziadCompose) {
-            window.__ziadCompose({ card: qc.id, title: qc.title, answered: state.answered[qc.id] !== undefined });
-          } else if (qc && window.studyAI) {
-            window.studyAI(qc.id);
-          }
-          return;
-        }
         var s = e.target.closest('.say');
         if (s) {
           var card = d.cards.filter(function (x) { return x.id === s.dataset.id; })[0];
