@@ -363,17 +363,39 @@
     b.setAttribute('aria-label', muted ? 'تشغيل الصوت' : 'كتم الصوت');
   }
 
+  /* الشاشة اللي بتشوفها فعلًا. على أندرويد الكيبورد بيفضل فوق الـlayout viewport
+     من غير ما يصغّره، فأي حاجة متعلّقة بقاعه بتختفي تحت الكيبورد. بنقيس على
+     visualViewport ونحط الشاشة كلها جواه: من فوق عند offsetTop وبطول height. */
   function fitViewport() {
-    if (!wrap) return;
     var vv = window.visualViewport;
-    var h = vv ? vv.height : window.innerHeight;
-    var t = vv ? vv.offsetTop : 0;
+    var h = vv && vv.height ? Math.round(vv.height) : 0;
+    var t = vv && typeof vv.offsetTop === 'number' ? Math.round(vv.offsetTop) : 0;
+    if (!h) { h = window.innerHeight; t = 0; }
+    if (!(h > 0)) return;
+    /* مفيش شات مفتوح؟ منسجلش القياس، عشان أول ما يفتح يتطبق عليه فورًا */
+    if (!wrap && !admEl) return;
     if (h !== lastH || t !== lastT) {
       lastH = h; lastT = t;
-      wrap.style.top = t + 'px';
-      wrap.style.height = h + 'px';
+      [wrap, admEl].forEach(function (el) {
+        if (!el) return;
+        el.style.top = t + 'px';
+        el.style.bottom = 'auto';
+        el.style.left = '0';
+        el.style.right = '0';
+        el.style.height = h + 'px';
+      });
     }
-    if (atBottom) pin();
+    if (wrap && atBottom) pin();
+  }
+
+  /* مش كل الأجهزة بتبعت resize للكيبورد في وقته: بنعيد القياس طول ما الشات مفتوح */
+  var fitTimer = null;
+  function startFitWatch() {
+    stopFitWatch();
+    fitTimer = setInterval(fitViewport, 700);
+  }
+  function stopFitWatch() {
+    if (fitTimer) { clearInterval(fitTimer); fitTimer = null; }
   }
 
   /* أندرويد ساعات بيبلّغ متأخر أو مبيبلّغش: نعيد الضبط كام مرة حوالين الفوكس */
@@ -902,12 +924,16 @@
         markRead(true);
       });
     });
+    startFitWatch();
+    settleViewport();
     setTimeout(function () { try { inputEl.focus(); } catch (e) {} }, 80);
+    setTimeout(settleViewport, 120);
   }
 
   function closeChat(fromPop) {
     if (!open) return;
     open = false;
+    stopFitWatch();
     stopPoll();
     stopTypeWatch();
     clearType();
@@ -989,6 +1015,7 @@
     admLeaves = [];
     adminRender();
     admEl.classList.add('show');
+    settleViewport();
     fetch(leaveUrl() + '.json', { cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (d) {
@@ -1131,7 +1158,10 @@
     window.__ziadCompose = function (c) { if (!open) openChat(c); else { ctx = c || ctx; paintCtx(); } };
     window.__ziadOpen = window.__ziadCompose;
     window.addEventListener('popstate', function () { if (open) closeChat(true); });
-    window.addEventListener('resize', fitViewport);
+    window.addEventListener('resize', settleViewport);
+    window.addEventListener('orientationchange', settleViewport);
+    window.addEventListener('pageshow', fitViewport);
+    document.addEventListener('focusin', settleViewport);
     if (window.visualViewport) {
       window.visualViewport.addEventListener('resize', fitViewport);
       window.visualViewport.addEventListener('scroll', fitViewport);
