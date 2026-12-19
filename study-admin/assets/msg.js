@@ -417,23 +417,35 @@
     return added;
   }
 
+  /* القراية من المسار الأساسي والنسخة الاحتياطية مع بعض، والترتيب بالوقت مش بالمفتاح.
+     مفاتيح الرسايل نوعين (أرقام من الصفحة وtg- من تليجرام)، وترتيبهم كنص بيحط tg- كله
+     في الآخر، فكان أي حد بيقرا بترتيب المفتاح ممكن ما يشوفش رسايل الصفحة. */
   function loadAll() {
-    return fetch(chatUrl() + '.json?orderBy=%22%24key%22&limitToLast=60', { cache: 'no-store' })
-      .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (d) {
-        return collect(d).then(function (list) {
-          merge(list);
-          if (list.length) { lastKey = list[list.length - 1].k; oldestKey = list[0].k; }
-          render();
-          return loadRead();
-        });
-      }).catch(function () {});
+    var one = function (u) {
+      return fetch(u, { cache: 'no-store' })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .catch(function () { return null; });
+    };
+    return Promise.all([one(chatUrl() + '.json'), one(backupUrl() + '.json')]).then(function (both) {
+      var main = both[0] || {}, back = both[1] || {}, all = {};
+      Object.keys(main).forEach(function (k) { all[k] = main[k]; });
+      Object.keys(back).forEach(function (k) { if (!all[k]) all[k] = back[k]; });
+      return collect(all).then(function (list) {
+        merge(list);
+        render();
+        return loadRead();
+      });
+    }).catch(function () {});
   }
 
   /* التاريخ كله: لما نوصل لأول رسالة محمّلة بنجيب اللي قبلها */
   var oldestKey = '', loadingOlder = false;
 
   function loadOlder() {
+    return Promise.resolve();
+  }
+
+  function loadOlderUnused() {
     if (!open || loadingOlder || !oldestKey) return Promise.resolve();
     loadingOlder = true;
     var keep = bodyEl ? bodyEl.scrollHeight : 0;
@@ -475,24 +487,30 @@
 
   function poll() {
     if (!open || !slug) return Promise.resolve(false);
-    var u = chatUrl() + '.json?orderBy=%22%24key%22' + (lastKey ? '&startAt=%22' + encodeURIComponent(lastKey) + '%22' : '&limitToLast=60');
-    return fetch(u, { cache: 'no-store' }).then(function (r) {
-      return r.ok ? r.json() : null;
-    }).then(function (d) {
-      return collect(d).then(function (list) {
-        if (list.length) lastKey = list[list.length - 1].k;
-        var before = rows.length;
-        var added = merge(list);
-        if (added) {
-          render();
-          var fromOther = false;
-          for (var i = before; i < rows.length; i++) { if (rows[i] && rows[i].from !== role) { fromOther = true; break; } }
-          if (fromOther) { beep('in'); markRead(false); }
-        }
-        loadRead();
-        return added > 0;
-      });
-    }).catch(function () { return false; });
+    return fetch(chatUrl() + '.json?shallow=true', { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (keys) {
+        if (!keys) return false;
+        var fresh = Object.keys(keys).filter(function (k) { return !rowByKey(k); });
+        if (!fresh.length) return false;
+        return Promise.all(fresh.map(function (k) {
+          return fetch(chatUrl() + '/' + k + '.json', { cache: 'no-store' })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (v) { return toRow(k, v); })
+            .catch(function () { return null; });
+        })).then(function (list) {
+          var before = rows.length;
+          var added = merge(list.filter(function (x) { return x; }));
+          if (added) {
+            render();
+            var fromOther = false;
+            for (var i = before; i < rows.length; i++) { if (rows[i] && rows[i].from !== role) { fromOther = true; break; } }
+            if (fromOther) { beep('in'); markRead(false); }
+          }
+          loadRead();
+          return added > 0;
+        });
+      }).catch(function () { return false; });
   }
 
   /* جسر تليجرام: اللي بيبعته هو في شات البوت بيتقرا هنا، بيتشفّر، وبيتحفظ بنفس الـ id
