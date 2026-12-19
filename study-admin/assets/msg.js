@@ -80,9 +80,35 @@
     }).catch(function () {});
   }
 
+  /* الساعة كلها ١٢ ساعة بنفس الشكل في كل حتة: 9:49 م، و12:05 ص، و12:05 م.
+     الوقت دايمًا بتوقيت القاهرة زي فاصل اليوم، عشان الاتنين ميتناقضوش. */
+  var hmFmt = null;
+  function cairoHM(ms) {
+    var d = new Date(ms);
+    try {
+      if (!hmFmt) {
+        hmFmt = new Intl.DateTimeFormat('en-GB', {
+          timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+        });
+      }
+      var h = 0, m = 0;
+      hmFmt.formatToParts(d).forEach(function (x) {
+        if (x.type === 'hour') h = parseInt(x.value, 10) % 24;
+        if (x.type === 'minute') m = parseInt(x.value, 10);
+      });
+      return { h: h, m: m };
+    } catch (e) {
+      return { h: d.getHours(), m: d.getMinutes() };
+    }
+  }
+
   function clock(ms) {
     try {
-      return new Date(ms).toLocaleTimeString('ar-EG-u-nu-latn', { hour: '2-digit', minute: '2-digit', hour12: false });
+      var t = cairoHM(ms);
+      var ap = t.h < 12 ? 'ص' : 'م';
+      var h12 = t.h % 12;
+      if (h12 === 0) h12 = 12;
+      return h12 + ':' + (t.m < 10 ? '0' + t.m : t.m) + ' ' + ap;
     } catch (e) { return ''; }
   }
 
@@ -956,9 +982,9 @@
 
   function cairoTime(d) {
     try {
-      return d.toLocaleString('ar-EG', {
+      return d.toLocaleString('ar-EG-u-nu-latn', {
         timeZone: 'Africa/Cairo', weekday: 'long', day: 'numeric', month: 'long',
-        year: 'numeric', hour: '2-digit', minute: '2-digit'
+        year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true
       });
     } catch (e) { return d.toISOString(); }
   }
