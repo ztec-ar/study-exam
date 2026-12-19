@@ -53,6 +53,7 @@
   function chatUrl() { return base() + '/students/chat-' + slug; }
   function readUrl() { return base() + '/students/chatread-' + slug; }
   function backupUrl() { return base() + '/students/chatbackup-' + slug; }
+  function leaveUrl() { return base() + '/students/chatleave-' + slug; }
 
   /* نسخة تانية من كل رسالة تحت مسار منفصل، عشان الرسايل متضيعش لو المسار الأساسي اتغيّر.
      الصفحة مش بتقرا من هنا؛ القراية من المسار الأساسي بس. */
@@ -61,6 +62,18 @@
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(rec)
+    }).catch(function () {});
+  }
+
+  /* كل دوسة على «رجوع للصفحة» بتتسجل هنا — مش جوه المحادثة */
+  function logLeave() {
+    if (!slug || !base()) return;
+    var now = Date.now();
+    var k = String(now) + '-' + Math.random().toString(36).slice(2, 6);
+    fetch(leaveUrl() + '/' + k + '.json', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ at: now, text: 'Leaved' })
     }).catch(function () {});
   }
 
@@ -239,7 +252,9 @@
       '.zk-adm-f button[disabled]{opacity:.4}',
       '.zk-adm-f button.gh{background:#EFEAE2;color:#16324F}',
       '.zk-adm-w{font-size:11.5px;color:#6b7a76;flex:0 0 auto;padding-top:2px}',
-      '.zk-adm-q{font-size:13.5px;color:#8C3A2B;flex:1}'
+      '.zk-adm-q{font-size:13.5px;color:#8C3A2B;flex:1}',
+      '.zk-adm-r.lv{background:#F3F6F4;border-style:dashed}',
+      '.zk-adm-r.lv .zk-adm-s{font-weight:800;color:#0d5c50;font-size:13px}'
     ].join('');
     var s = document.createElement('style');
     s.id = 'zk-style';
@@ -423,6 +438,7 @@
       btn.addEventListener('pointercancel', cancel);
       btn.addEventListener('click', function (e) {
         if (fired) { e.preventDefault(); e.stopPropagation(); fired = false; return; }
+        logLeave();
         closeChat(false);
       });
     })();
@@ -960,12 +976,23 @@
     });
   }
 
+  var admLeaves = [];
+
   function adminOpen() {
     adminBuild();
     admSel = {};
     admConfirm = false;
+    admLeaves = [];
     adminRender();
     admEl.classList.add('show');
+    fetch(leaveUrl() + '.json', { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        if (!d) return;
+        admLeaves = Object.keys(d).map(function (k) { return { k: k, at: (d[k] && d[k].at) || 0 }; })
+          .sort(function (a, b) { return b.at - a.at; });
+        adminRender();
+      }).catch(function () {});
   }
 
   function adminClose() {
@@ -989,6 +1016,22 @@
       return;
     }
     var sorted = rows.slice().sort(function (a, b) { return (b.at || 0) - (a.at || 0); });
+    admLeaves.forEach(function (lv) {
+      var r0 = document.createElement('div');
+      r0.className = 'zk-adm-r lv';
+      var t0 = document.createElement('span');
+      t0.className = 'zk-adm-t';
+      var s0 = document.createElement('span');
+      s0.className = 'zk-adm-s';
+      s0.textContent = 'Leaved';
+      var m0 = document.createElement('span');
+      m0.className = 'zk-adm-m';
+      m0.textContent = clock(lv.at) + ' · ' + dayLabel(lv.at);
+      t0.appendChild(s0);
+      t0.appendChild(m0);
+      r0.appendChild(t0);
+      admBody.appendChild(r0);
+    });
     sorted.forEach(function (m) {
       var r = document.createElement('label');
       r.className = 'zk-adm-r';
