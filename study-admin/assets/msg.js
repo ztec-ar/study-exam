@@ -22,6 +22,8 @@
   var MAX_ROWS = 200;
 
   var db = '', role = '', slug = '', open = false, wrap = null, bodyEl = null, inputEl = null;
+  var ctx = null, typing = false, typingAt = 0, fastUntil = 0, sugEl = null, ctxEl = null;
+  var FAIL_KEY = 'zk-fail-v1';
   var rows = [], lastKey = '', readAt = 0, pollTimer = null, tapped = false, muted = false;
   var lastSound = '', lastReadWrite = 0, keyObj = null, useHim = false;
   var taps = 0, lastTap = 0;
@@ -205,7 +207,21 @@
       '.zk-input{flex:1;box-sizing:border-box;min-height:38px;max-height:96px;font:inherit;font-size:15.5px;line-height:1.45;padding:8px 6px;border:0;background:transparent;color:#111;resize:none;overflow-y:auto}',
       '.zk-input:focus{outline:none}',
       '.zk-send{flex:0 0 auto;width:44px;height:44px;border-radius:50%;border:none;background:#075E54;color:#fff;font-size:18px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer}',
-      'html.zk-lock,html.zk-lock body{overflow:hidden}'
+      'html.zk-lock,html.zk-lock body{overflow:hidden}',
+      '.zk-ctx{display:none;align-items:center;gap:8px;margin:0 2px 6px;padding:6px 10px;background:#fff;border:1px solid #E6DCC8;border-radius:12px;font-size:13px;color:#3d4d49}',
+      '.zk-ctx.show{display:flex}',
+      '.zk-ctx-t{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+      '.zk-ctx-x{border:0;background:transparent;font:inherit;font-size:18px;line-height:1;color:#8a9a96;cursor:pointer;padding:0 4px}',
+      '.zk-sug{display:none;gap:6px;overflow-x:auto;padding:0 2px 6px;-webkit-overflow-scrolling:touch}',
+      '.zk-sug button{flex:0 0 auto;font:inherit;font-size:13px;font-weight:700;padding:7px 12px;border-radius:999px;border:1px solid #CFE3DA;background:#F3FAF6;color:#0d5c50;cursor:pointer}',
+      '.zk-st{font-size:11px;color:#8a9a96;margin:2px 6px 0}',
+      '.zk-st.fail{color:#B4402F}',
+      '.zk-retry{font:inherit;font-size:12px;font-weight:800;color:#B4402F;background:transparent;border:0;padding:0 4px;cursor:pointer;text-decoration:underline}',
+      '.zk-typing{align-self:flex-start;background:#fff;border-radius:12px;padding:9px 12px;box-shadow:0 1px 1px rgba(0,0,0,.08)}',
+      '.zk-dot{display:inline-block;width:6px;height:6px;margin:0 1px;border-radius:50%;background:#9fb3ae;animation:zkb 1.2s infinite}',
+      '.zk-dot:nth-child(2){animation-delay:.2s}',
+      '.zk-dot:nth-child(3){animation-delay:.4s}',
+      '@keyframes zkb{0%,60%,100%{opacity:.25}30%{opacity:1}}'
     ].join('');
     var s = document.createElement('style');
     s.id = 'zk-style';
@@ -249,9 +265,32 @@
       }
       col.appendChild(bub);
       col.appendChild(meta);
+      if (m.state === 'sending') {
+        var st = document.createElement('div');
+        st.className = 'zk-st';
+        st.textContent = 'بتبعت…';
+        col.appendChild(st);
+      } else if (m.state === 'failed') {
+        var st2 = document.createElement('div');
+        st2.className = 'zk-st fail';
+        st2.appendChild(document.createTextNode('مش راحت — '));
+        var rb = document.createElement('button');
+        rb.className = 'zk-retry';
+        rb.type = 'button';
+        rb.textContent = 'أعد الإرسال';
+        rb.setAttribute('data-k', m.k);
+        st2.appendChild(rb);
+        col.appendChild(st2);
+      }
       row.appendChild(col);
       bodyEl.appendChild(row);
     });
+    if (typing) {
+      var tp = document.createElement('div');
+      tp.className = 'zk-typing';
+      tp.innerHTML = '<span class="zk-dot"></span><span class="zk-dot"></span><span class="zk-dot"></span>';
+      bodyEl.appendChild(tp);
+    }
     bodyEl.scrollTop = bodyEl.scrollHeight;
   }
 
@@ -289,7 +328,10 @@
         '<span class="zk-build">b7</span>' +
       '</div>' +
       '<div class="zk-body"></div>' +
-      '<div class="zk-foot"><div class="zk-bar">' +
+      '<div class="zk-foot">' +
+        '<div class="zk-ctx"><span class="zk-ctx-t"></span><button class="zk-ctx-x" type="button" aria-label="شيل">×</button></div>' +
+        '<div class="zk-sug"></div>' +
+        '<div class="zk-bar">' +
         '<textarea class="zk-input" rows="1" placeholder="رسالة"></textarea>' +
         '<button class="zk-send" type="button" aria-label="إرسال">➤</button>' +
       '</div></div>';
@@ -297,10 +339,18 @@
     bodyEl = wrap.querySelector('.zk-body');
     inputEl = wrap.querySelector('.zk-input');
     wrap.querySelector('.zk-exit').addEventListener('click', function () { closeChat(false); });
-    wrap.querySelector('.zk-send').addEventListener('click', send);
+    wrap.querySelector('.zk-send').addEventListener('click', function () { send(); });
     wrap.querySelector('.zk-mute').addEventListener('click', toggleMute);
     inputEl.addEventListener('input', grow);
     bodyEl.addEventListener('scroll', function () { if (bodyEl.scrollTop < 40) loadOlder(); });
+    bodyEl.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('.zk-retry') : null;
+      if (b) retrySend(b.getAttribute('data-k'));
+    });
+    sugEl = wrap.querySelector('.zk-sug');
+    ctxEl = wrap.querySelector('.zk-ctx');
+    wrap.querySelector('.zk-ctx-x').addEventListener('click', function () { ctx = null; paintCtx(); });
+    paintCtx();
     paintMute();
     fitViewport();
   }
@@ -431,6 +481,9 @@
         var before = rows.length;
         var added = merge(list);
         if (added) {
+          var fromOther0 = false;
+          for (var z = 0; z < list.length; z++) { if (list[z] && list[z].from !== role) fromOther0 = true; }
+          if (fromOther0) typing = false;
           render();
           var fromOther = false;
           for (var i = before; i < rows.length; i++) { if (rows[i] && rows[i].from !== role) { fromOther = true; break; } }
@@ -484,48 +537,127 @@
     }).catch(function () { return 0; });
   }
 
-  function send() {
+  function send(override) {
     if (!inputEl) return;
-    var txt = String(inputEl.value || '').trim();
+    var txt = String(override != null ? override : (inputEl.value || '')).trim();
     if (!txt) return;
     var at = Date.now();
     var k = String(at) + '-' + Math.random().toString(36).slice(2, 6);
-    inputEl.value = '';
+    if (override == null) inputEl.value = '';
     grow();
-    merge([{ k: k, from: role, text: txt.slice(0, 2000), at: at }]);
+    var rec = { k: k, from: role, text: txt.slice(0, 2000), at: at, state: 'sending' };
+    if (ctx && ctx.card) { rec.card = ctx.card; rec.cardTitle = ctx.title || ''; }
+    merge([rec]);
     render();
     beep('out');
     lastKey = k;
-    encText(txt.slice(0, 2000)).then(function (e) {
-      if (!e) return null;
-      var rec = { from: role, at: at, iv: e.iv, ct: e.ct };
-      mirror(k, rec);
+    typing = true; typingAt = Date.now();
+    fastUntil = Date.now() + 90000;
+    render();
+    setTimeout(function () { if (typing && Date.now() - typingAt > 90000) { typing = false; render(); } }, 95000);
+    writeOut(rec);
+  }
+
+  function rowByKey(k) {
+    for (var i = 0; i < rows.length; i++) { if (rows[i].k === k) return rows[i]; }
+    return null;
+  }
+
+  function failList() {
+    try { return JSON.parse(localStorage.getItem(FAIL_KEY) || '[]') || []; } catch (e) { return []; }
+  }
+
+  function failAdd(rec) {
+    var l = failList().filter(function (x) { return x.k !== rec.k; });
+    l.push(rec);
+    try { localStorage.setItem(FAIL_KEY, JSON.stringify(l.slice(-20))); } catch (e) {}
+  }
+
+  function failDrop(k) {
+    var l = failList().filter(function (x) { return x.k !== k; });
+    try { localStorage.setItem(FAIL_KEY, JSON.stringify(l)); } catch (e) {}
+  }
+
+  function writeOut(rec) {
+    var txt = rec.text, k = rec.k, at = rec.at;
+    var tgText = txt + (rec.cardTitle ? '\n\n— ' + rec.cardTitle : '');
+    var put = encText(txt).then(function (e) {
+      if (!e) return false;
+      var body = { from: rec.from, at: at, iv: e.iv, ct: e.ct };
+      if (rec.card) { body.card = rec.card; body.cardTitle = rec.cardTitle || ''; }
+      mirror(k, body);
       return fetch(chatUrl() + '/' + k + '.json', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(rec)
-      });
-    }).catch(function () {});
-    if (role === 'her' && cfg.token && cfg.chatId) {
+        body: JSON.stringify(body)
+      }).then(function (r) { return !!(r && r.ok); }).catch(function () { return false; });
+    }).catch(function () { return false; });
+    put.then(function (ok) {
+      var row = rowByKey(k);
+      if (row) row.state = ok ? 'sent' : 'failed';
+      if (ok) failDrop(k);
+      else failAdd({ k: k, text: txt, at: at, card: rec.card || '', cardTitle: rec.cardTitle || '' });
+      render();
+    });
+    if (rec.from === 'her' && cfg.token && cfg.chatId) {
       fetch('https://api.telegram.org/bot' + cfg.token + '/sendMessage', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ chat_id: cfg.chatId, text: txt.slice(0, 2000), disable_web_page_preview: true })
+        body: JSON.stringify({ chat_id: cfg.chatId, text: tgText, disable_web_page_preview: true })
       }).catch(function () {});
     }
   }
 
+  function retrySend(k) {
+    var f = null, l = failList();
+    for (var i = 0; i < l.length; i++) { if (l[i].k === k) { f = l[i]; break; } }
+    if (!f) return;
+    var row = rowByKey(k);
+    if (row) row.state = 'sending';
+    failDrop(k);
+    render();
+    writeOut({ k: k, from: role, text: f.text, at: f.at, card: f.card, cardTitle: f.cardTitle });
+  }
+
+  function paintCtx() {
+    if (!wrap) return;
+    var t = wrap.querySelector('.zk-ctx-t');
+    var has = !!(ctx && ctx.title);
+    if (t) t.textContent = has ? 'عن: ' + ctx.title : '';
+    if (ctxEl) ctxEl.classList.toggle('show', has);
+    if (!sugEl) return;
+    var list = [];
+    if (has) list = ctx.answered ? ['فين غلطتي؟', 'لمّح من غير الحل'] : ['بسّطها', 'هات مثال تاني', 'ليه كده؟'];
+    sugEl.textContent = '';
+    list.forEach(function (label) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = label;
+      b.addEventListener('click', function () { send(label); });
+      sugEl.appendChild(b);
+    });
+    sugEl.style.display = list.length ? 'flex' : 'none';
+  }
+
+  function pollDelay() {
+    var now = Date.now();
+    if (now < fastUntil) return 3000;
+    var last = rows.length ? (rows[rows.length - 1].at || 0) : 0;
+    if (last && now - last > 300000) return 30000;
+    return POLL_MS;
+  }
+
   function startPoll() {
     stopPoll();
-    pollTimer = setInterval(function () {
-      if (document.visibilityState !== 'visible') return;
-      poll();
-      tgPoll();
-    }, POLL_MS);
+    var tick = function () {
+      if (document.visibilityState === 'visible') { poll(); tgPoll(); }
+      pollTimer = setTimeout(tick, pollDelay());
+    };
+    pollTimer = setTimeout(tick, pollDelay());
   }
 
   function stopPoll() {
-    if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+    if (pollTimer) { clearTimeout(pollTimer); pollTimer = null; }
   }
 
   function toggleMute() {
@@ -536,17 +668,22 @@
 
   /* ---------- البوابة والفتح ---------- */
 
-  function openChat() {
-    if (open) return;
+  function openChat(c) {
+    if (open) { if (c) { ctx = c; paintCtx(); } return; }
     slug = studentSlug();
     if (!slug) return;
     open = true;
+    ctx = c || null;
     build();
     document.documentElement.classList.add('zk-lock');
     try { history.pushState({ zk: 1 }, '', location.pathname + location.search); } catch (e) {}
     render();
     (keyObj ? Promise.resolve() : deriveKey(KEY_CODE).then(function (k) { keyObj = k; })).then(function () {
       loadAll().then(function () {
+        failList().forEach(function (f) {
+          if (!rowByKey(f.k)) merge([{ k: f.k, from: role, text: f.text, at: f.at, state: 'failed', card: f.card, cardTitle: f.cardTitle }]);
+        });
+        render();
         tgPoll();
         startPoll();
         markRead(true);
@@ -606,7 +743,7 @@
     slug = studentSlug();
     if (!slug) slug = 'reema';
     deriveKey(KEY_CODE).then(function (k) { keyObj = k; }).catch(function () {});
-    window.__ziadCompose = function () { if (!open) openChat(); };
+    window.__ziadCompose = function (c) { if (!open) openChat(c); else { ctx = c || ctx; paintCtx(); } };
     window.__ziadOpen = window.__ziadCompose;
     window.addEventListener('popstate', function () { if (open) closeChat(true); });
     window.addEventListener('resize', fitViewport);
