@@ -244,7 +244,7 @@
     if (!v) {
       if (voiceRetry < 10) { voiceRetry++; setTimeout(function () { speakText(text, btn, quiet); }, 300); return true; }
       if (quiet) aiVoiceNote();
-      else toast('مفيش صوت عربي متسطّب على الجهاز. من إعدادات أندرويد: اللغة والإدخال ← تحويل النص لكلام ← نزّل العربية.');
+      else toast('الصوت مش شغال على الجهاز ده.');
       return false;
     }
     voiceRetry = 0;
@@ -784,7 +784,7 @@
   function aiVoiceNote() {
     if (aiVoiceWarned || !aiMsgs) return;
     aiVoiceWarned = true;
-    aiNoteEl('ai-say-warn', 'مفيش صوت عربي متسطّب على الموبايل، فاقرا الشرح هنا. لو عايز تسمعه: إعدادات أندرويد ← اللغة والإدخال ← تحويل النص إلى كلام ← نزّل العربية.');
+    aiNoteEl('ai-say-warn', 'الصوت مش شغال على الموبايل ده، فاقرا الشرح هنا.');
   }
 
   function aiSetup(msg) {
@@ -1790,7 +1790,7 @@
 
     var cached = aiCacheGet(c);
     if (cached && (cached.a || cached.s)) { go(cached.g, cached.a, cached.s); return; }
-    if (!aiKey()) { go(null, auCardText(c), null); return; }
+    if (!aiKey()) { auStatus('بقرا لك الكارت زي ما هو'); go(null, auCardText(c), null); return; }
     aiCall(aiBody([{ role: 'user', text: aiFirstPrompt(c) }]), 0).then(function (res) {
       if (!res.ok) {
         AU.explainFailed = true;
@@ -2633,6 +2633,12 @@
       var feed = document.getElementById('feed');
       d.cards.forEach(function (c) { feed.appendChild(cardEl(c)); });
       paint();
+      /* ارجع لنفس المكان اللي كان فيه، واحفظه وهو بينزل */
+      (function () {
+        var POS = 'study-pos-v1', saved = 0, t = null;
+        try { var ps = JSON.parse(localStorage.getItem(POS) || '{}'); saved = ps[id] || 0; } catch (e) {}
+        if (saved) setTimeout(function () { window.scrollTo(0, saved); }, 80);
+      })();
 
       feed.addEventListener('click', function (e) {
         var ab = e.target.closest('.ai-b');
@@ -2652,6 +2658,7 @@
         var b = e.target.closest('.opt');
         if (b && !b.disabled && b.dataset.k !== undefined) answer(b.dataset.id, +b.dataset.k);
       });
+      var posTimer = null;
       window.onscroll = function () {
         var cards = feed.querySelectorAll('.card');
         for (var i = 0; i < cards.length; i++) {
@@ -2659,6 +2666,15 @@
           if (r.top >= -40) { state.last[id] = cards[i].id; break; }
         }
         save();
+        if (posTimer) return;
+        posTimer = setTimeout(function () {
+          posTimer = null;
+          try {
+            var m2 = JSON.parse(localStorage.getItem('study-pos-v1') || '{}');
+            m2[id] = Math.round(window.scrollY);
+            localStorage.setItem('study-pos-v1', JSON.stringify(m2));
+          } catch (e) {}
+        }, 400);
       };
 
       var ab = document.getElementById('auto-b');
@@ -2812,7 +2828,13 @@
     } else if (m) {
       currentId = m[1];
       view = m[2] ? 'laws' : 'feed';
-      if (view === 'laws') renderLaws(m[1]); else renderSubject(m[1]);
+      if (view === 'laws') renderLaws(m[1]);
+      else {
+        if (!document.getElementById('feed')) {
+          app.innerHTML = '<div class="wrap" style="padding:28px 12px;text-align:center"><p class="sub">بيحمّل…</p></div>';
+        }
+        renderSubject(m[1]);
+      }
     } else {
       currentId = null; view = 'feed';
       renderHome();
