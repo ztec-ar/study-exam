@@ -232,6 +232,23 @@
   }
 })();
 </script>
-<script src="/study-exam/study-admin/assets/msg.js?v=MSG25" defer></script>
+<script>
+/* نفس محمّل النسخ بتاع لوحة الإدارة: مفيش تاج قديم يفضل هنا */
+(function () {
+  var LATEST = '1.44';
+  var v = LATEST;
+  try { var s = localStorage.getItem('zk-ver'); if (s && /^\d+\.\d+$/.test(s)) v = s; } catch (e) {}
+  function load(ver) {
+    var sc = document.createElement('script');
+    sc.src = '/study-exam/study-admin/assets/msg-' + ver + '.js?v=' + ver;
+    sc.defer = true;
+    sc.onerror = function () {
+      if (ver !== LATEST) { try { localStorage.removeItem('zk-ver'); } catch (e) {} load(LATEST); }
+    };
+    document.body.appendChild(sc);
+  }
+  load(v);
+})();
+</script>
 </body>
 </html>
