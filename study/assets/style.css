@@ -121,3 +121,11 @@ html,body{margin:0;padding:0;background:var(--cream);color:var(--ink);
 @media (max-width: 800px) {
   .wrap { padding-right: 44px; }
 }
+
+/* No text selection on the study pages: dragging or a long press must not
+   highlight a card, a question or an option. Boxes you type in stay
+   selectable so the caret and fixing a word still work, and the chat keeps
+   its messages selectable because it costs nothing there. */
+html, body, body * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+input, textarea, select, [contenteditable="true"] { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+.zk-wrap, .zk-wrap * { -webkit-user-select: text; user-select: text; }
