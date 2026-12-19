@@ -22,8 +22,10 @@
   var MAX_ROWS = 200;
 
   var db = '', role = '', slug = '', open = false, wrap = null, bodyEl = null, inputEl = null;
-  var ctx = null, typing = false, typingAt = 0, fastUntil = 0, sugEl = null, ctxEl = null;
+  var ctx = null, typing = false, fastUntil = 0, sugEl = null, ctxEl = null;
   var FAIL_KEY = 'zk-fail-v1';
+  var DEV = '', typeTimer = null, typePingAt = 0, typeIdle = null;
+  var TYPE_TTL = 6000;   /* قراءة أقدم من كده بتتجاهل */
   var rows = [], lastKey = '', readAt = 0, pollTimer = null, tapped = false, muted = false;
   var lastSound = '', lastReadWrite = 0, keyObj = null, useHim = false;
   var taps = 0, lastTap = 0;
@@ -341,7 +343,8 @@
     wrap.querySelector('.zk-exit').addEventListener('click', function () { closeChat(false); });
     wrap.querySelector('.zk-send').addEventListener('click', function () { send(); });
     wrap.querySelector('.zk-mute').addEventListener('click', toggleMute);
-    inputEl.addEventListener('input', grow);
+    inputEl.addEventListener('input', function () { grow(); pingType(); });
+    inputEl.addEventListener('blur', clearType);
     bodyEl.addEventListener('scroll', function () { if (bodyEl.scrollTop < 40) loadOlder(); });
     bodyEl.addEventListener('click', function (e) {
       var b = e.target.closest ? e.target.closest('.zk-retry') : null;
@@ -481,9 +484,6 @@
         var before = rows.length;
         var added = merge(list);
         if (added) {
-          var fromOther0 = false;
-          for (var z = 0; z < list.length; z++) { if (list[z] && list[z].from !== role) fromOther0 = true; }
-          if (fromOther0) typing = false;
           render();
           var fromOther = false;
           for (var i = before; i < rows.length; i++) { if (rows[i] && rows[i].from !== role) { fromOther = true; break; } }
@@ -551,11 +551,80 @@
     render();
     beep('out');
     lastKey = k;
-    typing = true; typingAt = Date.now();
     fastUntil = Date.now() + 90000;
+    clearType();
     render();
-    setTimeout(function () { if (typing && Date.now() - typingAt > 90000) { typing = false; render(); } }, 95000);
     writeOut(rec);
+  }
+
+  function device() {
+    if (DEV) return DEV;
+    try {
+      DEV = sessionStorage.getItem('zk-dev-v1') || '';
+      if (!DEV) {
+        DEV = 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+        sessionStorage.setItem('zk-dev-v1', DEV);
+      }
+    } catch (e) { DEV = 'd' + Math.random().toString(36).slice(2, 9); }
+    return DEV;
+  }
+
+  function typeUrl() { return base() + '/students/chattype-' + slug; }
+
+  /* اللي بيكتب بيقول «بكتب» كل شوية، والقارئ بيعتبر اللي أقدم من ٦ ثواني مش بيكتب.
+     مفيش بوليان بيتحفظ، فمفيش علامة بتفضل والعة. */
+  function pingType() {
+    if (!open || !slug || !typeUrl()) return;
+    var now = Date.now();
+    if (now - typePingAt < 1200) return;
+    typePingAt = now;
+    fetch(typeUrl() + '/' + device() + '.json', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ at: now })
+    }).catch(function () {});
+    if (typeIdle) clearTimeout(typeIdle);
+    typeIdle = setTimeout(clearType, 4000);
+  }
+
+  function clearType() {
+    if (typeIdle) { clearTimeout(typeIdle); typeIdle = null; }
+    if (!slug) return;
+    fetch(typeUrl() + '/' + device() + '.json', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ at: 0 })
+    }).catch(function () {});
+  }
+
+  function readType() {
+    if (!open || !slug) return Promise.resolve(false);
+    return fetch(typeUrl() + '.json', { cache: 'no-store' }).then(function (r) {
+      return r.ok ? r.json() : null;
+    }).then(function (d) {
+      var now = Date.now(), mine = device(), on = false;
+      if (d) {
+        Object.keys(d).forEach(function (k) {
+          var v = d[k];
+          if (k === mine || !v || !v.at) return;
+          if (now - v.at < TYPE_TTL) on = true;
+        });
+      }
+      if (on !== typing) { typing = on; render(); }
+      return on;
+    }).catch(function () { return false; });
+  }
+
+  function startTypeWatch() {
+    stopTypeWatch();
+    typeTimer = setTimeout(function again() {
+      if (document.visibilityState === 'visible') readType();
+      typeTimer = setTimeout(again, 2500);
+    }, 2500);
+  }
+
+  function stopTypeWatch() {
+    if (typeTimer) { clearTimeout(typeTimer); typeTimer = null; }
   }
 
   function rowByKey(k) {
@@ -686,6 +755,9 @@
         render();
         tgPoll();
         startPoll();
+        startTypeWatch();
+        clearType();
+        readType();
         markRead(true);
       });
     });
@@ -696,6 +768,9 @@
     if (!open) return;
     open = false;
     stopPoll();
+    stopTypeWatch();
+    clearType();
+    typing = false;
     if (wrap && wrap.parentNode) wrap.parentNode.removeChild(wrap);
     wrap = null; bodyEl = null; inputEl = null;
     document.documentElement.classList.remove('zk-lock');
