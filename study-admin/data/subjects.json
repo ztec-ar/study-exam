@@ -1,5 +1,12 @@
 [
  {
+  "id": "specialized-entities",
+  "title": "منشآت متخصصة",
+  "exam": "كراسة الشرح 2027 · أ/ أمجد كمال",
+  "data": "data/specialized-entities.json",
+  "ready": true
+ },
+ {
   "id": "public-relations",
   "title": "علاقات عامة",
   "exam": "الدرس الأول",
