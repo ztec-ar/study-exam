@@ -168,7 +168,7 @@
           var isOk = idx === q.answer;
           h += '<div class="exi' + (isOk ? ' ok' : '') + '"><span class="lbl">' + 'أبجد'[idx] + '</span>' + esc(t) + (isOk ? ' ← دي الصح' : '') + '</div>';
         });
-        ex.innerHTML = h;
+        ex.innerHTML = h; ex.style.display = 'block';
       }
     }
     function choose(k, b) {
