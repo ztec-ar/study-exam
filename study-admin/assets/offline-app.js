@@ -18,6 +18,19 @@
   var dl = read(DL_KEY, {});
   var queue = [];            // items waiting to be measured
   var busy = {};
+  var netUp = navigator.onLine !== false;
+
+  /* The phone's own flag is not enough: a dropped line or a blocked DNS keeps onLine true.
+     So we ask the server for one tiny header; if it does not answer, we are offline. */
+  function probe() {
+    var u = 'assets/files-index.json?ping=' + Date.now();
+    return fetch(u, { method: 'HEAD', cache: 'no-store' }).then(function (r) {
+      netUp = !!(r && r.ok);
+    }).catch(function () { netUp = false; }).then(function () {
+      scan();
+      return netUp;
+    });
+  }
   var byId = {};
 
   function read(k, d) { try { return JSON.parse(localStorage.getItem(k) || 'null') || d; } catch (e) { return d; } }
@@ -149,6 +162,7 @@
   }
 
   function start(item, btn) {
+    if (!netUp) { toast('مفيش نت دلوقتي — نزّل لما النت يرجع.'); return; }
     btn.classList.add('work');
     btn.innerHTML = 'بنزّل… <small>0%</small>';
     filesFor(item).then(function (res) {
@@ -199,7 +213,7 @@
   }
 
   function mark(row, item) {
-    var off = !navigator.onLine;
+    var off = !netUp;
     row.classList.toggle('off-miss', off && !dl[item.id]);
   }
 
@@ -232,13 +246,13 @@
       if (anchor) home.insertBefore(el, anchor); else home.appendChild(el);
     }
     el.innerHTML = n
-      ? 'على الجهاز: <b>' + n + '</b> عنصر · <b>' + fmt(b) + '</b>' + (navigator.onLine ? '' : ' · أنت من غير نت، اللي متحمّل بس هو اللي هيفتح')
+      ? 'على الجهاز: <b>' + n + '</b> عنصر · <b>' + fmt(b) + '</b>' + (netUp ? '' : ' · أنت من غير نت، اللي متحمّل بس هو اللي هيفتح')
       : 'مفيش حاجة متحمّلة للآن — دوس «نزّل» جنب أي مادة عشان تفتح من غير نت.';
   }
 
   /* block opening what is not on the device while offline */
   document.addEventListener('click', function (e) {
-    if (navigator.onLine) return;
+    if (netUp) return;
     var a = e.target.closest ? e.target.closest('a.srow[href]') : null;
     if (!a) return;
     var href = a.getAttribute('href');
@@ -261,9 +275,12 @@
   function schedule() { clearTimeout(t); t = setTimeout(scan, 120); }
 
   if (app.childElementCount) scan();
+  probe();
   new MutationObserver(schedule).observe(app, { childList: true });
-  window.addEventListener('online', function () { schedule(); });
-  window.addEventListener('offline', function () { schedule(); });
+  window.addEventListener('online', function () { probe(); });
+  window.addEventListener('offline', function () { netUp = false; scan(); });
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') probe(); });
+  setInterval(function () { if (document.visibilityState === 'visible') probe(); }, 30000);
 
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register(SW_URL, { scope: '../' }).catch(function () {});
