@@ -90,5 +90,25 @@
    "auditing-15": "50-auditing-15.mp3",
    "auditing-16": "51-auditing-16.mp3"
   }
+ },
+ "specialized-entities": {
+  "cards": {
+   "specialized-entities-01": "118-specialized-entities-01.mp3",
+   "specialized-entities-02": "119-specialized-entities-02.mp3",
+   "specialized-entities-03": "120-specialized-entities-03.mp3",
+   "specialized-entities-04": "121-specialized-entities-04.mp3",
+   "specialized-entities-05": "122-specialized-entities-05.mp3",
+   "specialized-entities-06": "123-specialized-entities-06.mp3",
+   "specialized-entities-07": "124-specialized-entities-07.mp3",
+   "specialized-entities-08": "125-specialized-entities-08.mp3",
+   "specialized-entities-09": "126-specialized-entities-09.mp3",
+   "specialized-entities-10": "127-specialized-entities-10.mp3",
+   "specialized-entities-11": "128-specialized-entities-11.mp3",
+   "specialized-entities-12": "129-specialized-entities-12.mp3",
+   "specialized-entities-13": "130-specialized-entities-13.mp3",
+   "specialized-entities-14": "131-specialized-entities-14.mp3",
+   "specialized-entities-15": "132-specialized-entities-15.mp3",
+   "specialized-entities-16": "133-specialized-entities-16.mp3"
+  }
  }
 }
