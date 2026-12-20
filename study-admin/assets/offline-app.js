@@ -18,6 +18,7 @@
   var dl = read(DL_KEY, {});
   var queue = [];            // items waiting to be measured
   var busy = {};
+  var byId = {};
 
   function read(k, d) { try { return JSON.parse(localStorage.getItem(k) || 'null') || d; } catch (e) { return d; } }
   function write(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
@@ -111,41 +112,55 @@
     }
   }
 
+  function onSwMessage(d) {
+    d = d || {};
+    var item = byId[d.id];
+    var btn = item && item.btn;
+    if (!btn) return;
+    if (d.type === 'offline:progress') {
+      var pct = d.total ? Math.round(100 * d.done / d.total) : 0;
+      btn.innerHTML = 'بنزّل… <small>' + pct + '%</small>';
+      return;
+    }
+    if (d.type === 'offline:done') {
+      btn.classList.remove('work');
+      if (d.failed && d.failed.length) {
+        label(btn, item, sizes[item.id]);
+        toast('التنزيل ما كملش (' + d.failed.length + ' ملف) — جرّب تاني.');
+        return;
+      }
+      dl[item.id] = { title: item.title, bytes: d.bytes, files: d.total, at: Date.now() };
+      write(DL_KEY, dl);
+      label(btn, item, sizes[item.id]);
+      bar();
+      toast('اتنزّل — يفتح من غير نت');
+      return;
+    }
+    if (d.type === 'offline:error') {
+      btn.classList.remove('work');
+      label(btn, item, sizes[item.id]);
+      toast('التنزيل وقف — اتأكد من النت وجرّب تاني.');
+    }
+  }
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.addEventListener('message', function (e) { onSwMessage(e.data); });
+  }
+
   function start(item, btn) {
     btn.classList.add('work');
     btn.innerHTML = 'بنزّل… <small>0%</small>';
-    navigator.serviceWorker.ready.then(function (reg) {
-      var sw = reg.active || navigator.serviceWorker.controller;
-      if (!sw) { toast('مش قادر أبدأ التنزيل — جرّب تحديث الصفحة.'); return; }
-      var ch = new MessageChannel();
-      ch.port1.onmessage = function (e) {
-        var d = e.data || {};
-        if (d.type === 'offline:progress' && d.id === item.id) {
-          var pct = d.total ? Math.round(100 * d.done / d.total) : 0;
-          btn.innerHTML = 'بنزّل… <small>' + pct + '%</small>';
-        }
-        if (d.type === 'offline:done' && d.id === item.id && d.failed && d.failed.length) {
-          btn.classList.remove('work');
-          label(btn, item, sizes[item.id]);
-          toast('التنزيل ما كملش (' + d.failed.length + ' ملف) — جرّب تاني.');
-          return;
-        }
-        if (d.type === 'offline:done' && d.id === item.id) {
-          dl[item.id] = { title: item.title, bytes: d.bytes, files: d.total, at: Date.now() };
-          write(DL_KEY, dl);
-          btn.classList.remove('work');
-          label(btn, item, sizes[item.id]);
-          bar();
-          toast(d.failed && d.failed.length ? 'اتنزّل، فيه ' + d.failed.length + ' ملف مشي معاه' : 'اتنزّل — يفتح من غير نت');
-        }
-        if (d.type === 'offline:error' && d.id === item.id) {
-          btn.classList.remove('work');
-          label(btn, item, sizes[item.id]);
-          toast('التنزيل وقف — اتأكد من النت وجرّب تاني.');
-        }
-      };
-      filesFor(item).then(function (res) {
-        sw.postMessage({ type: 'offline:add', id: item.id, urls: res.files }, [ch.port2]);
+    filesFor(item).then(function (res) {
+      if (!res || !res.files || !res.files.length) {
+        btn.classList.remove('work');
+        label(btn, item, sizes[item.id]);
+        toast('مش لاقي ملفات العنصر ده — جرّب تحديث الصفحة.');
+        return;
+      }
+      navigator.serviceWorker.ready.then(function (reg) {
+        var sw = reg.active || navigator.serviceWorker.controller;
+        if (!sw) { toast('مش قادر أبدأ التنزيل — جرّب تحديث الصفحة.'); return; }
+        sw.postMessage({ type: 'offline:add', id: item.id, urls: res.files });
       });
     });
   }
@@ -177,6 +192,7 @@
       else start(item, btn);
     });
     row.appendChild(btn);
+    byId[item.id] = { item: item, btn: btn, row: row };
     if (!sizes[item.id]) measure(item).then(function (s) { if (s) label(btn, item, s); });
     mark(row, item);
   }
