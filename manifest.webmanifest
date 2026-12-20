@@ -1,0 +1,16 @@
+{
+  "name": "منهج الترم — كارت كارت",
+  "short_name": "منهج الترم",
+  "description": "مواد الترم كروت كروت، مع امتحانات ومراجعة صوتية، تشتغل من غير نت بعد التنزيل.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/study-exam/study-admin/",
+  "scope": "/study-exam/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F7F2E6",
+  "theme_color": "#F7F2E6",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
