@@ -8,7 +8,7 @@ var ID_KEY = 'study-admin-student-v1';
 var KEY_CODE = '61' + '49';
 var SALT = 'zk-chat-salt-v1';
 var MAX_ROWS = 600;
-var VER = '1.66';
+var VER = '1.67';
 var db = '', role = '', slug = '', open = false, wrap = null, bodyEl = null, inputEl = null;
 var ctx = null, typing = false, sugEl = null, ctxEl = null;
 var pendingNew = false, jumpEl = null;
@@ -793,7 +793,12 @@ return Promise.resolve(null);
 function collect(d) {
 if (!d) return Promise.resolve([]);
 var keys = Object.keys(d).sort();
-return Promise.all(keys.map(function (k) { return toRow(k, d[k]); })).then(function (list) {
+return Promise.all(keys.map(function (k) {
+return rowGet(k).then(function (hit) {
+if (hit) return hit;
+return toRow(k, d[k]).then(function (row) { rowPut(k, row); return row; });
+});
+})).then(function (list) {
 return list.filter(function (x) { return x; });
 });
 }
@@ -1626,6 +1631,14 @@ document.documentElement.classList.add('zk-lock');
 try { history.pushState({ zk: 1 }, '', location.pathname + location.search); } catch (e) {}
 restoreRows();
 render();
+if (!rows.length && bodyEl) {
+bodyEl.textContent = '';
+var ph = document.createElement('div');
+ph.className = 'zk-loading';
+ph.style.cssText = 'text-align:center;font-size:13px;opacity:.6;padding:26px 10px';
+ph.textContent = 'بجيب الرسايل…';
+bodyEl.appendChild(ph);
+}
 (keyObj ? Promise.resolve() : deriveKey(KEY_CODE).then(function (k) { keyObj = k; })).then(function () {
 startStream();
 startTypeWatch();
@@ -1959,6 +1972,26 @@ r.onsuccess = function () { idbConn = r.result; res(idbConn); };
 r.onerror = function () { res(null); };
 } catch (e) { res(null); }
 });
+}
+function rowGet(k) {
+return idbOpen().then(function (db) {
+return new Promise(function (res) {
+if (!db) return res(null);
+try {
+var st = db.transaction('b', 'readonly').objectStore('b');
+var t = st.get('r:' + slug + ':' + k);
+t.onsuccess = function () { var v = t.result; res(v && v.row ? v.row : null); };
+t.onerror = function () { res(null); };
+} catch (e) { res(null); }
+});
+}).catch(function () { return null; });
+}
+function rowPut(k, row) {
+if (!row) return;
+idbOpen().then(function (db) {
+if (!db) return;
+try { db.transaction('b', 'readwrite').objectStore('b').put({ row: row, at: Date.now() }, 'r:' + slug + ':' + k); } catch (e) {}
+}).catch(function () {});
 }
 function idbGet(k) {
 return idbOpen().then(function (db) {
