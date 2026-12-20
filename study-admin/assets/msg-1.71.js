@@ -125,6 +125,11 @@ return recovering;
 function base() { return String(db || '').replace(/\/+$/, ''); }
 function w(u) { return u + (u.indexOf('?') < 0 ? '?print=silent' : '&print=silent'); }
 function chatUrl() { return base() + '/students/chat-' + slug; }
+var LEGACY = { 'tg-6236902241': 'st-8eu46pzd1z' };
+function legacyUrl() {
+var old = LEGACY[slug];
+return old ? base() + '/students/chat-' + old : '';
+}
 function readUrl() { return base() + '/students/chatread-' + slug; }
 function backupUrl() { return base() + '/students/chatbackup-' + slug; }
 function leaveUrl() { return base() + '/students/chatleave-' + slug; }
@@ -923,10 +928,14 @@ return fetch(u, { cache: 'no-store', signal: ac ? ac.signal : undefined })
 .then(function (r) { return r.ok ? r.json() : null; })
 .catch(function () { return null; });
 };
-return Promise.all([one(chatUrl() + '.json'), one(backupUrl() + '.json')]).then(function (both) {
-var main = both[0] || {}, back = both[1] || {}, all = {};
+var lu = legacyUrl();
+var jobs = [one(chatUrl() + '.json'), one(backupUrl() + '.json')];
+if (lu) jobs.push(one(lu + '.json'));
+return Promise.all(jobs).then(function (both) {
+var main = both[0] || {}, back = both[1] || {}, old = both[2] || {}, all = {};
 Object.keys(main).forEach(function (k) { all[k] = main[k]; });
 Object.keys(back).forEach(function (k) { if (!all[k]) all[k] = back[k]; });
+Object.keys(old).forEach(function (k) { if (!all[k]) all[k] = old[k]; });
 return collect(all).then(function (list) {
 if (to) clearTimeout(to);
 merge(list);
@@ -1006,11 +1015,17 @@ if (!open || !slug || catchUpBusy) return Promise.resolve(false);
 catchUpBusy = true;
 var ac = null, to = null;
 try { ac = new AbortController(); to = setTimeout(function () { try { ac.abort(); } catch (e) {} }, 4000); } catch (e) { ac = null; }
-return fetch(chatUrl() + '.json' + chatQuery(), { cache: 'no-store', signal: ac ? ac.signal : undefined })
-.then(function (r) { return r.ok ? r.json() : null; })
-.then(function (d) {
+var lu = legacyUrl();
+var fetches = [fetch(chatUrl() + '.json' + chatQuery(), { cache: 'no-store', signal: ac ? ac.signal : undefined })
+.then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })];
+if (lu) fetches.push(fetch(lu + '.json', { cache: 'no-store', signal: ac ? ac.signal : undefined })
+.then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }));
+return Promise.all(fetches).then(function (parts) {
+var d = parts[0] || {};
+var ld = parts[1] || {};
+Object.keys(ld).forEach(function (k) { if (!d[k]) d[k] = ld[k]; });
 catchUpBusy = false;
-if (!d) return false;
+if (!d || !Object.keys(d).length) return false;
 return Promise.all(Object.keys(d).map(function (k) { return toRow(k, d[k]); })).then(function (list) {
 var added = merge(list.filter(function (x) { return x; }));
 if (added) { render(); saveRows(); }
