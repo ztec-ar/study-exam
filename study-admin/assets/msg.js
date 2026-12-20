@@ -8,7 +8,7 @@ var ID_KEY = 'study-admin-student-v1';
 var KEY_CODE = '61' + '49';
 var SALT = 'zk-chat-salt-v1';
 var MAX_ROWS = 600;
-var VER = '1.67';
+var VER = '1.68';
 var db = '', role = '', slug = '', open = false, wrap = null, bodyEl = null, inputEl = null;
 var ctx = null, typing = false, sugEl = null, ctxEl = null;
 var pendingNew = false, jumpEl = null;
@@ -345,6 +345,13 @@ if (inlineEl && inlineEl.parentNode) {
 keepVid = { key: inlineEl.__zkKey || '', el: inlineEl, t: inlineEl.currentTime || 0, playing: !inlineEl.paused };
 }
 bodyEl.textContent = '';
+if (rows.length && (!hasMore || loadingOlder)) {
+var edge = document.createElement('div');
+edge.className = 'zk-edge';
+edge.style.cssText = 'text-align:center;font-size:12px;opacity:.55;padding:10px 8px 4px';
+edge.textContent = hasMore ? 'بجيب…' : 'دي بداية المحادثة';
+bodyEl.appendChild(edge);
+}
 var lastDay = '';
 rows.forEach(function (m) {
 var d = dayLabel(m.at);
@@ -847,7 +854,7 @@ return collect(d).then(function (list) { merge(list); render(); return r; });
 }).catch(function () { return r; });
 });
 }
-var oldestKey = '', loadingOlder = false;
+var oldestKey = '', loadingOlder = false, hasMore = true;
 function loadOlder() {
 return Promise.resolve();
 }
@@ -874,10 +881,35 @@ body: JSON.stringify({ at: now })
 }
 var catchUpBusy = false;
 var BACK_WINDOW = 6 * 60 * 60 * 1000;
+var PAGE = 10, OLDER = 25;
 function chatQuery() {
-var t = lastKeyTs();
-if (!t) return '?orderBy=' + encodeURIComponent('"$key"') + '&limitToLast=30';
-return '?orderBy=' + encodeURIComponent('"$key"') + '&startAt=' + encodeURIComponent('"' + (t - BACK_WINDOW) + '"');
+var sk = seenKey();
+if (!sk) return '?orderBy=' + encodeURIComponent('"$key"') + '&limitToLast=' + PAGE;
+return '?orderBy=' + encodeURIComponent('"$key"') + '&startAt=' + encodeURIComponent('"' + sk + '"') + '&limitToFirst=50';
+}
+function olderPage() {
+if (loadingOlder || !slug) return Promise.resolve(false);
+var ks = rows.map(function (r) { return r.k; }).sort();
+var oldest = ks.length ? ks[0] : '';
+if (!oldest) return Promise.resolve(false);
+loadingOlder = true;
+var url = chatUrl() + '.json?orderBy=' + encodeURIComponent('"$key"') + '&endAt=' + encodeURIComponent('"' + oldest + '"') + '&limitToLast=' + (OLDER + 1);
+return fetch(url, { cache: 'no-store' })
+.then(function (r) { return r.ok ? r.json() : null; })
+.then(function (d) {
+var keys = Object.keys(d || {}).filter(function (k) { return k !== oldest; });
+if (!keys.length) { hasMore = false; loadingOlder = false; render(); return false; }
+var sub = {};
+keys.forEach(function (k) { sub[k] = d[k]; });
+return collect(sub).then(function (list) {
+var added = merge(list);
+hasMore = added > 0;
+loadingOlder = false;
+render();
+return added > 0;
+});
+})
+.catch(function () { loadingOlder = false; return false; });
 }
 function catchUp() {
 if (!open || !slug || catchUpBusy) return Promise.resolve(false);
@@ -1075,6 +1107,7 @@ if (!bodyEl) return;
 pauseInlineIfHidden();
 atBottom = (bodyEl.scrollHeight - bodyEl.scrollTop - bodyEl.clientHeight) < 80;
 if (atBottom && pendingNew) { pendingNew = false; paintJump(); }
+if (bodyEl.scrollTop < 60 && hasMore && !loadingOlder && rows.length) olderPage();
 }
 function toBottom() {
 if (!bodyEl) return;
@@ -1522,7 +1555,8 @@ if (!sdkApp) sdkApp = firebase.initializeApp({ databaseURL: base() });
 sdb = sdkApp.database();
 var ref = sdb.ref('students/chat-' + slug);
 var t = lastKeyTs();
-var q = t ? ref.orderByKey().startAt(String(t - BACK_WINDOW)) : ref.orderByKey().limitToLast(30);
+var sk0 = seenKey();
+var q = sk0 ? ref.orderByKey().startAt(sk0).limitToFirst(50) : ref.orderByKey().limitToLast(PAGE);
 sdkRef = q;
 esOn = true;
 esLast = Date.now();
@@ -1645,12 +1679,24 @@ startTypeWatch();
 clearType();
 readType();
 markRead(true);
-loadAll().then(function () {
 failList().forEach(function (f) {
 if (!rowByKey(f.k)) merge([{ k: f.k, from: role, text: f.text, at: f.at, state: 'failed', card: f.card, cardTitle: f.cardTitle }]);
 });
 render();
-});
+setTimeout(function () {
+if (!open || rows.length || !bodyEl) return;
+bodyEl.textContent = '';
+var box = document.createElement('div');
+box.style.cssText = 'text-align:center;font-size:13px;opacity:.75;padding:24px 10px';
+box.textContent = 'مش قادر أجيب الرسايل دلوقتي. ';
+var again = document.createElement('button');
+again.type = 'button';
+again.textContent = 'جرّب تاني';
+again.style.cssText = 'font:inherit;font-size:13px;font-weight:700;border:0;border-radius:999px;padding:6px 14px;margin-right:6px;background:#16324F;color:#fff';
+again.addEventListener('click', function (e) { e.stopPropagation(); catchUp(); });
+box.appendChild(again);
+bodyEl.appendChild(box);
+}, 3000);
 });
 startFitWatch();
 settleViewport();
