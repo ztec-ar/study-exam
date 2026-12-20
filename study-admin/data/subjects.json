@@ -1,12 +1,5 @@
 [
  {
-  "id": "specialized-entities",
-  "title": "منشآت متخصصة",
-  "exam": "كراسة الشرح 2027 · أ/ أمجد كمال",
-  "data": "data/specialized-entities.json",
-  "ready": true
- },
- {
   "id": "public-relations",
   "title": "علاقات عامة",
   "exam": "الدرس الأول",
@@ -44,5 +37,12 @@
   "title": "مراجعة — المراجعة النهائية MOGA",
   "exam": "مراجعة نهائية · 25 صفحة",
   "href": "../booklets/moga-auditing/"
+ },
+ {
+  "id": "auditing-revision",
+  "title": "مراجعة — المراجعة النهائية",
+  "exam": "مبادئ المراجعة · 43 كارت",
+  "data": "data/auditing-revision.json",
+  "ready": true
  }
 ]
