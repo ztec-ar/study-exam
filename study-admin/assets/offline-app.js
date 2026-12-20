@@ -79,7 +79,7 @@
     return indexLoad().then(function (ix) {
       var rec = ix.items[item.id];
       if (rec && rec.files && rec.files.length) {
-        return { files: rec.files.map(function (f) { return new URL(f[0], BASE).href; }), bytes: rec.bytes };
+        return { files: rec.files.map(function (f) { return new URL(String(f[0]).replace(/^\//, ''), BASE).href; }), bytes: rec.bytes };
       }
       return { files: [abs(item.href || ('data/' + item.id + '.json'))], bytes: 0 };
     });
@@ -124,8 +124,14 @@
           var pct = d.total ? Math.round(100 * d.done / d.total) : 0;
           btn.innerHTML = 'بنزّل… <small>' + pct + '%</small>';
         }
+        if (d.type === 'offline:done' && d.id === item.id && d.failed && d.failed.length) {
+          btn.classList.remove('work');
+          label(btn, item, sizes[item.id]);
+          toast('التنزيل ما كملش (' + d.failed.length + ' ملف) — جرّب تاني.');
+          return;
+        }
         if (d.type === 'offline:done' && d.id === item.id) {
-          dl[item.id] = { title: item.title, bytes: d.bytes, files: d.total - (d.failed || []).length, at: Date.now() };
+          dl[item.id] = { title: item.title, bytes: d.bytes, files: d.total, at: Date.now() };
           write(DL_KEY, dl);
           btn.classList.remove('work');
           label(btn, item, sizes[item.id]);
