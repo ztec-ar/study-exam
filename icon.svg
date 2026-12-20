@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="منهج الترم">
+  <rect width="512" height="512" rx="96" fill="#F7F2E6"/>
+  <rect x="96" y="120" width="320" height="272" rx="28" fill="#fff" stroke="#16324F" stroke-width="14"/>
+  <path d="M148 196h216M148 252h216M148 308h140" stroke="#16324F" stroke-width="18" stroke-linecap="round"/>
+  <circle cx="352" cy="318" r="46" fill="#14713d"/>
+  <path d="M332 318l14 16 26-30" stroke="#fff" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</svg>
