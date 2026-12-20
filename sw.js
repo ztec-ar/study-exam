@@ -15,7 +15,13 @@ var ITEM = 'ztec-off-item-';
 var PRECACHE = [
   './study-admin/',
   './study-admin/index.html',
-  './study-admin/idx.html'
+  './study-admin/idx.html',
+  './study-admin/data/subjects.json',
+  './study-admin/assets/app.js',
+  './study-admin/assets/style.css',
+  './study-admin/assets/sync.js',
+  './study-admin/assets/audio-map.json',
+  './study-admin/assets/files-index.json'
 ];
 
 self.addEventListener('install', function (e) {
@@ -73,6 +79,9 @@ self.addEventListener('fetch', function (e) {
         return res;
       }).catch(function () {
         return caches.match(req).then(function (c) {
+          if (c) return c;
+          return caches.match(req, { ignoreSearch: true });
+        }).then(function (c) {
           if (c) return c;
           if (nav) {
             return caches.match('./study-admin/index.html').then(function (home) {
