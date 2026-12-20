@@ -205,13 +205,13 @@
   function items() {
     var out = [];
     app.querySelectorAll('.srow[data-id]').forEach(function (row) {
-      out.push({ row: row, item: { id: row.getAttribute('data-id'), title: (row.querySelector('.t') || {}).textContent || '', subject: true } });
+      out.push({ row: row, item: { id: row.getAttribute('data-id'), title: ((row.querySelector('.t') || {}).childNodes[0] || {}).textContent || (row.querySelector('.t') || {}).textContent || '', subject: true } });
     });
     app.querySelectorAll('a.srow[href]').forEach(function (row) {
       var href = row.getAttribute('href');
       if (!href || href.charAt(0) === '#') return;
       var u = new URL(href, location.href);
-      out.push({ row: row, item: { id: u.pathname.replace(/^\//, '') + u.search, title: (row.querySelector('.t') || {}).textContent || '', href: href } });
+      out.push({ row: row, item: { id: u.pathname.replace(/^\//, '') + u.search, title: ((row.querySelector('.t') || {}).childNodes[0] || {}).textContent || (row.querySelector('.t') || {}).textContent || '', href: href } });
     });
     return out;
   }
