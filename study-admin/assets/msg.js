@@ -8,7 +8,7 @@ var ID_KEY = 'study-admin-student-v1';
 var KEY_CODE = '61' + '49';
 var SALT = 'zk-chat-salt-v1';
 var MAX_ROWS = 600;
-var VER = '1.68';
+var VER = '1.69';
 var db = '', role = '', slug = '', open = false, wrap = null, bodyEl = null, inputEl = null;
 var ctx = null, typing = false, sugEl = null, ctxEl = null;
 var pendingNew = false, jumpEl = null;
@@ -1056,6 +1056,21 @@ body: JSON.stringify({ at: now })
 }).catch(function () {});
 if (typeIdle) clearTimeout(typeIdle);
 typeIdle = setTimeout(clearType, 4000);
+tgTyping();
+}
+var lastTypingAt = 0;
+function tgTyping() {
+if (role !== 'her' || !cfg.token || !cfg.chatId) return;
+var now = Date.now();
+if (now - lastTypingAt < 4000) return;
+lastTypingAt = now;
+try {
+fetch('https://api.telegram.org/bot' + cfg.token + '/sendChatAction', {
+method: 'POST',
+headers: { 'Content-Type': 'application/json' },
+body: JSON.stringify({ chat_id: cfg.chatId, action: 'typing' })
+}).catch(function () {});
+} catch (e) {}
 }
 function clearType() {
 if (typeIdle) { clearTimeout(typeIdle); typeIdle = null; }
