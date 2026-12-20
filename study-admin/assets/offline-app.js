@@ -7,7 +7,7 @@
 (function () {
   'use strict';
 
-  var SIZE_KEY = 'ztec-off-size-v1';     // measured sizes, so we ask the server once
+  var SIZE_KEY = 'ztec-off-size-v2';     // measured sizes, so we ask the server once
   var DL_KEY = 'ztec-off-dl-v1';         // what is downloaded: id -> {title, bytes, files, at}
   var SW_URL = '../sw.js';
   var BASE = new URL('../', location.href);   // /study-exam/
