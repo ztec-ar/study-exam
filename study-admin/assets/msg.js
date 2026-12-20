@@ -7,8 +7,8 @@ var SLUG_KEY = 'study-admin-student-slug-v1';
 var ID_KEY = 'study-admin-student-v1';
 var KEY_CODE = '61' + '49';
 var SALT = 'zk-chat-salt-v1';
-var MAX_ROWS = 200;
-var VER = '1.65';
+var MAX_ROWS = 600;
+var VER = '1.66';
 var db = '', role = '', slug = '', open = false, wrap = null, bodyEl = null, inputEl = null;
 var ctx = null, typing = false, sugEl = null, ctxEl = null;
 var pendingNew = false, jumpEl = null;
@@ -814,8 +814,10 @@ if (rows.length > MAX_ROWS) rows = rows.slice(rows.length - MAX_ROWS);
 return added;
 }
 function loadAll() {
+var ac = null, to = null;
+try { ac = new AbortController(); to = setTimeout(function () { try { ac.abort(); } catch (e) {} }, 15000); } catch (e) { ac = null; }
 var one = function (u) {
-return fetch(u, { cache: 'no-store' })
+return fetch(u, { cache: 'no-store', signal: ac ? ac.signal : undefined })
 .then(function (r) { return r.ok ? r.json() : null; })
 .catch(function () { return null; });
 };
@@ -824,11 +826,21 @@ var main = both[0] || {}, back = both[1] || {}, all = {};
 Object.keys(main).forEach(function (k) { all[k] = main[k]; });
 Object.keys(back).forEach(function (k) { if (!all[k]) all[k] = back[k]; });
 return collect(all).then(function (list) {
+if (to) clearTimeout(to);
 merge(list);
 render();
 return loadRead();
 });
-}).catch(function () {});
+}).catch(function () { if (to) clearTimeout(to); })
+.then(function (r) {
+if (rows.length >= 80) return r;
+return fetch(chatUrl() + '.json?orderBy=' + encodeURIComponent('"$key"') + '&limitToLast=120', { cache: 'no-store' })
+.then(function (x) { return x.ok ? x.json() : null; })
+.then(function (d) {
+if (!d) return r;
+return collect(d).then(function (list) { merge(list); render(); return r; });
+}).catch(function () { return r; });
+});
 }
 var oldestKey = '', loadingOlder = false;
 function loadOlder() {
@@ -1178,7 +1190,7 @@ try { localStorage.setItem(ck(SEEN_KEY), k); } catch (e) {}
 }
 function saveRows() {
 try {
-var tail = rows.slice(-40).map(function (r) {
+var tail = rows.slice(-80).map(function (r) {
 return { k: r.k, from: r.from, at: r.at, text: r.text || '', kind: r.kind || '', media: r.media || null };
 });
 localStorage.setItem(ck(ROWS_KEY), JSON.stringify(tail));
@@ -1612,19 +1624,19 @@ ctx = c || null;
 build();
 document.documentElement.classList.add('zk-lock');
 try { history.pushState({ zk: 1 }, '', location.pathname + location.search); } catch (e) {}
+restoreRows();
 render();
 (keyObj ? Promise.resolve() : deriveKey(KEY_CODE).then(function (k) { keyObj = k; })).then(function () {
-loadAll().then(function () {
-failList().forEach(function (f) {
-if (!rowByKey(f.k)) merge([{ k: f.k, from: role, text: f.text, at: f.at, state: 'failed', card: f.card, cardTitle: f.cardTitle }]);
-});
-render();
-tgPoll();
 startStream();
 startTypeWatch();
 clearType();
 readType();
 markRead(true);
+loadAll().then(function () {
+failList().forEach(function (f) {
+if (!rowByKey(f.k)) merge([{ k: f.k, from: role, text: f.text, at: f.at, state: 'failed', card: f.card, cardTitle: f.cardTitle }]);
+});
+render();
 });
 });
 startFitWatch();
