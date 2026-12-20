@@ -255,7 +255,8 @@
     if (netUp) return;
     var a = e.target.closest ? e.target.closest('a.srow[href]') : null;
     if (!a) return;
-    var href = a.getAttribute('href');
+    var href = a.getAttribute('href') || '';
+    if (href.charAt(0) === '#') return;          // an in-app route, never a download
     var u = new URL(href, location.href);
     var id = u.pathname.replace(/^\//, '') + u.search;
     if (dl[id]) return;
