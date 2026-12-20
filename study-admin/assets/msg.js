@@ -8,7 +8,7 @@ var ID_KEY = 'study-admin-student-v1';
 var KEY_CODE = '61' + '49';
 var SALT = 'zk-chat-salt-v1';
 var MAX_ROWS = 200;
-var VER = '1.63';
+var VER = '1.64';
 var db = '', role = '', slug = '', open = false, wrap = null, bodyEl = null, inputEl = null;
 var ctx = null, typing = false, sugEl = null, ctxEl = null;
 var pendingNew = false, jumpEl = null;
@@ -842,10 +842,11 @@ body: JSON.stringify({ at: now })
 }).catch(function () {});
 }
 var catchUpBusy = false;
+var BACK_WINDOW = 6 * 60 * 60 * 1000;
 function chatQuery() {
 var t = lastKeyTs();
 if (!t) return '?orderBy=' + encodeURIComponent('"$key"') + '&limitToLast=30';
-return '?orderBy=' + encodeURIComponent('"$key"') + '&startAt=' + encodeURIComponent('"' + (t - 900000) + '"');
+return '?orderBy=' + encodeURIComponent('"$key"') + '&startAt=' + encodeURIComponent('"' + (t - BACK_WINDOW) + '"');
 }
 function catchUp() {
 if (!open || !slug || catchUpBusy) return Promise.resolve(false);
@@ -1242,7 +1243,7 @@ var v = (parseInt(localStorage.getItem('zk_bytes') || '0', 10) || 0) + (n || 0);
 localStorage.setItem('zk_bytes', String(v));
 } catch (e) {}
 }
-var sdkApp = null, sdkRef = null, sdkLoading = false;
+var sdkApp = null, sdkRef = null, sdkLoading = false, sdkTry = 0, sdkTimer = null;
 function loadScriptOnce(src) {
 return new Promise(function (res, rej) {
 var sc = document.createElement('script');
@@ -1280,15 +1281,22 @@ if (!open || !slug || !base() || sdkRef) return;
 if (document.visibilityState === 'hidden' || !navigator.onLine) return;
 sdkLoad().then(function (ok) {
 if (!ok) {
-try { console.log('[zk] firebase sdk unavailable; no listener until next wake'); } catch (e) {}
+if (sdkTry < 3 && open) {
+var waitSdk = [2000, 8000, 30000][sdkTry];
+sdkTry++;
+if (sdkTimer) clearTimeout(sdkTimer);
+sdkTimer = setTimeout(function () { sdkTimer = null; openChatStream(); }, waitSdk);
+}
+try { console.log('[zk] firebase sdk unavailable; retry ' + sdkTry); } catch (e) {}
 return;
 }
+sdkTry = 0;
 if (!open || sdkRef) return;
 try {
 if (!sdkApp) sdkApp = firebase.initializeApp({ databaseURL: base() });
 var ref = sdkApp.database().ref('students/chat-' + slug);
 var t = lastKeyTs();
-var q = t ? ref.orderByKey().startAt(String(t - 900000)) : ref.orderByKey().limitToLast(30);
+var q = t ? ref.orderByKey().startAt(String(t - BACK_WINDOW)) : ref.orderByKey().limitToLast(30);
 sdkRef = q;
 esOn = true;
 esLast = Date.now();
@@ -1307,8 +1315,20 @@ try { console.log('[zk] sdk attach failed: ' + e); } catch (x) {}
 }
 });
 }
+function reportVer() {
+if (!slug || !base()) return;
+var tag = device() + '-v' + String(VER).replace(/\./g, '_');
+try {
+fetch(w(typeUrl() + '/' + tag + '.json'), {
+method: 'PUT',
+headers: { 'Content-Type': 'application/json' },
+body: JSON.stringify({ at: 0 })
+}).catch(function () {});
+} catch (e) {}
+}
 function startStream() {
 restoreRows();
+reportVer();
 catchUp();
 openChatStream();
 startTgWatch();
@@ -1443,14 +1463,14 @@ verMsg('بجرّب ' + v + '…');
 fetch('assets/msg-' + v + '.js', { method: 'HEAD', cache: 'no-store' })
 .then(function (r) {
 if (!r || !r.ok) { verMsg('النسخة دي مش موجودة'); return; }
-try { localStorage.setItem('zk-ver', v); } catch (e) {}
+try { localStorage.setItem('zk-ver', v); localStorage.setItem('zk-ver-at', String(Date.now())); } catch (e) {}
 verMsg('رجعت للنسخة ' + v + ' — بيعيد التحميل…');
 setTimeout(function () { location.reload(); }, 600);
 })
 .catch(function () { verMsg('مش قادر أوصل للنسخة دي'); });
 }
 function restoreLatest() {
-try { localStorage.removeItem('zk-ver'); } catch (e) {}
+try { localStorage.removeItem('zk-ver'); localStorage.removeItem('zk-ver-at'); } catch (e) {}
 verMsg('رجعت للنسخة الأخيرة — بيعيد التحميل…');
 setTimeout(function () { location.reload(); }, 600);
 }
