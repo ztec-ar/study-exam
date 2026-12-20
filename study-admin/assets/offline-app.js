@@ -273,6 +273,9 @@
     var list = items();
     if (!list.length) return;
     list.forEach(function (x) { attach(x.row, x.item); });
+    /* re-mark every row on each scan, not only when its button is first added,
+       so a network change shows up without a reload */
+    Object.keys(byId).forEach(function (k) { mark(byId[k].row, byId[k].item); });
     bar();
   }
 
