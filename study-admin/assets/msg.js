@@ -8,7 +8,7 @@ var ID_KEY = 'study-admin-student-v1';
 var KEY_CODE = '61' + '49';
 var SALT = 'zk-chat-salt-v1';
 var MAX_ROWS = 600;
-var VER = '1.69';
+var VER = '1.70';
 var db = '', role = '', slug = '', open = false, wrap = null, bodyEl = null, inputEl = null;
 var ctx = null, typing = false, sugEl = null, ctxEl = null;
 var pendingNew = false, jumpEl = null;
@@ -23,14 +23,70 @@ var cfg = { token: '', chatId: '' };
 function clean(v) {
 return String(v == null ? '' : v).trim().toLowerCase().replace(/[^a-z0-9._-]+/g, '-').slice(0, 40);
 }
+function cookieSlug() {
+try {
+var m = document.cookie.match(new RegExp('(?:^|; )' + SLUG_KEY + '=([^;]*)'));
+return m ? decodeURIComponent(m[1]) : '';
+} catch (e) { return ''; }
+}
+function setSlugEverywhere(v) {
+v = clean(v);
+if (!v) return '';
+try { localStorage.setItem(SLUG_KEY, v); } catch (e) {}
+try { sessionStorage.setItem(SLUG_KEY, v); } catch (e) {}
+try { document.cookie = SLUG_KEY + '=' + encodeURIComponent(v) + ';path=/;max-age=31536000;SameSite=Lax'; } catch (e) {}
+try {
+var u = new URL(location.href);
+if (u.searchParams.get('student') !== v) {
+u.searchParams.set('student', v);
+history.replaceState(history.state, '', u.toString());
+}
+} catch (e) {}
+return v;
+}
 function studentSlug() {
 var s = '';
-try { s = localStorage.getItem(SLUG_KEY) || localStorage.getItem(ID_KEY) || ''; } catch (e) {}
 try {
 var p = new URLSearchParams(location.search).get('student');
 if (p) s = p;
 } catch (e) {}
-return clean(s);
+if (!s) { try { s = localStorage.getItem(SLUG_KEY) || ''; } catch (e) {} }
+if (!s) { try { s = sessionStorage.getItem(SLUG_KEY) || ''; } catch (e) {} }
+if (!s) s = cookieSlug();
+if (!s) { try { s = localStorage.getItem(ID_KEY) || ''; } catch (e) {} }
+s = clean(s);
+if (s) setSlugEverywhere(s);
+return s;
+}
+var recovering = null, slugMissing = false;
+function recoverSlug() {
+if (recovering) return recovering;
+var root = base();
+if (!root) { recovering = Promise.resolve(''); return recovering; }
+recovering = fetch(root + '/students.json?print=silent&shallow=true', { cache: 'no-store' })
+.then(function (r) { return r.ok ? r.json() : null; })
+.then(function (d) {
+if (!d || typeof d !== 'object') return '';
+var names = Object.keys(d).filter(function (k) { return k.indexOf('chat-') === 0; })
+.map(function (k) { return k.slice(5); })
+.filter(function (s) { return s && s !== 'reema' && s !== 'ztest'; });
+if (!names.length) return '';
+return Promise.all(names.map(function (sg) {
+return fetch(root + '/students/chat-' + sg + '.json?print=silent&shallow=true', { cache: 'no-store' })
+.then(function (r) { return r.ok ? r.json() : null; })
+.then(function (o) { return { s: sg, n: o && typeof o === 'object' ? Object.keys(o).length : 0 }; })
+.catch(function () { return { s: sg, n: 0 }; });
+})).then(function (list) {
+list.sort(function (a, b) { return b.n - a.n; });
+var top = list[0], next = list[1] || { n: 0 };
+if (!top || top.n < 10) return '';
+if (next.n && top.n < next.n * 3) return '';
+return top.s;
+});
+})
+.catch(function () { return ''; })
+.then(function (s) { if (s) setSlugEverywhere(s); else slugMissing = true; recovering = null; return s; });
+return recovering;
 }
 function base() { return String(db || '').replace(/\/+$/, ''); }
 function w(u) { return u + (u.indexOf('?') < 0 ? '?print=silent' : '&print=silent'); }
@@ -737,7 +793,7 @@ sb.addEventListener('click', function () { send(); });
 wrap.querySelector('.zk-mute').addEventListener('click', toggleMute);
 var rf = wrap.querySelector('.zk-refresh');
 if (rf) rf.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); refreshChat(); });
-inputEl.addEventListener('input', function () { grow(); typed(); pingType(); if (atBottom) pin(); });
+inputEl.addEventListener('input', function () { grow(); typed(); noteTyping(); pingType(); if (atBottom) pin(); });
 typed();
 inputEl.addEventListener('blur', function () { clearType(); settleViewport(); });
 inputEl.addEventListener('focus', settleViewport);
@@ -1058,11 +1114,96 @@ if (typeIdle) clearTimeout(typeIdle);
 typeIdle = setTimeout(clearType, 4000);
 tgTyping();
 }
-var lastTypingAt = 0;
+var lastTypingAt = 0, lastTypeInput = 0, typeKeep = null;
+function typeKeepTick() {
+if (!open || role !== 'her') { if (typeKeep) { clearInterval(typeKeep); typeKeep = null; } return; }
+if (Date.now() - lastTypeInput < 5000) tgTyping();
+else if (typeKeep) { clearInterval(typeKeep); typeKeep = null; }
+}
+function noteTyping() {
+if (role !== 'her') return;
+lastTypeInput = Date.now();
+tgTyping();
+tgTypeBubble();
+if (!typeKeep) typeKeep = setInterval(typeKeepTick, 3000);
+}
+var typeMsgId = 0, typeMsgAt = 0, typeDelTimer = null;
+function tgTypeBubble() {
+if (role !== 'her' || !cfg.token || !cfg.chatId) return;
+var api = 'https://api.telegram.org/bot' + cfg.token;
+if (typeDelTimer) { clearTimeout(typeDelTimer); typeDelTimer = null; }
+if (!typeMsgId) {
+fetch(api + '/sendMessage', {
+method: 'POST', headers: { 'Content-Type': 'application/json' },
+body: JSON.stringify({ chat_id: cfg.chatId, text: '✍️ بتكتب…', disable_notification: true })
+}).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+if (j && j.ok && j.result) { typeMsgId = j.result.message_id; typeMsgAt = Date.now(); }
+}).catch(function () {});
+} else if (Date.now() - typeMsgAt > 4000) {
+typeMsgAt = Date.now();
+fetch(api + '/editMessageText', {
+method: 'POST', headers: { 'Content-Type': 'application/json' },
+body: JSON.stringify({ chat_id: cfg.chatId, message_id: typeMsgId, text: '✍️ بتكتب…', disable_notification: true })
+}).catch(function () {});
+}
+typeDelTimer = setTimeout(tgTypeClear, 8000);
+}
+function tgTypeClear() {
+if (!typeMsgId || !cfg.token || !cfg.chatId) { typeMsgId = 0; return; }
+var id = typeMsgId;
+typeMsgId = 0;
+if (typeDelTimer) { clearTimeout(typeDelTimer); typeDelTimer = null; }
+fetch('https://api.telegram.org/bot' + cfg.token + '/deleteMessage', {
+method: 'POST', headers: { 'Content-Type': 'application/json' },
+body: JSON.stringify({ chat_id: cfg.chatId, message_id: id })
+}).catch(function () {});
+}
+var PRES_STATE = 'zk-pres-state-v1', PRES_MSG = 'zk-pres-msg-v1', presOff = null;
+function tgStatus(on) {
+if (role !== 'her' || !cfg.token || !cfg.chatId) return;
+var want = on ? 'on' : 'off', last = '';
+try { last = localStorage.getItem(PRES_STATE) || ''; } catch (e) {}
+if (last === want) return;
+try { localStorage.setItem(PRES_STATE, want); } catch (e) {}
+var text = on ? '🟢 متواجدة دلوقتي' : '⚪ مش متواجدة';
+var mid = 0;
+try { mid = parseInt(localStorage.getItem(PRES_MSG) || '0', 10) || 0; } catch (e) { mid = 0; }
+var api = 'https://api.telegram.org/bot' + cfg.token;
+var post = function () {
+fetch(api + '/sendMessage', {
+method: 'POST', headers: { 'Content-Type': 'application/json' },
+body: JSON.stringify({ chat_id: cfg.chatId, text: text, disable_notification: true })
+}).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+if (!j || !j.ok || !j.result) return;
+try { localStorage.setItem(PRES_MSG, String(j.result.message_id)); } catch (e) {}
+fetch(api + '/pinChatMessage', {
+method: 'POST', headers: { 'Content-Type': 'application/json' },
+body: JSON.stringify({ chat_id: cfg.chatId, message_id: j.result.message_id, disable_notification: true })
+}).catch(function () {});
+}).catch(function () {});
+};
+if (!mid) { post(); return; }
+fetch(api + '/editMessageText', {
+method: 'POST', headers: { 'Content-Type': 'application/json' },
+body: JSON.stringify({ chat_id: cfg.chatId, message_id: mid, text: text, disable_notification: true })
+}).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+if (j && j.ok) return;
+try { localStorage.removeItem(PRES_MSG); } catch (e) {}
+post();
+}).catch(function () {});
+}
+function presShow() {
+if (presOff) { clearTimeout(presOff); presOff = null; }
+tgStatus(true);
+}
+function presHide() {
+if (presOff) clearTimeout(presOff);
+presOff = setTimeout(function () { presOff = null; tgStatus(false); }, 120000);
+}
 function tgTyping() {
 if (role !== 'her' || !cfg.token || !cfg.chatId) return;
 var now = Date.now();
-if (now - lastTypingAt < 4000) return;
+if (now - lastTypingAt < 3000) return;
 lastTypingAt = now;
 try {
 fetch('https://api.telegram.org/bot' + cfg.token + '/sendChatAction', {
@@ -1158,6 +1299,7 @@ try { localStorage.setItem(FAIL_KEY, JSON.stringify(l)); } catch (e) {}
 }
 function writeOut(rec, quiet) {
 var txt = rec.text, k = rec.k, at = rec.at;
+if (rec.from === 'her') tgTypeClear();
 var tgText = txt + (rec.cardTitle ? '\n\n— ' + rec.cardTitle : '');
 var put = encText(txt).then(function (e) {
 if (!e) return false;
@@ -1609,6 +1751,7 @@ function startStream() {
 restoreRows();
 reportVer();
 paintDiag();
+presShow();
 catchUp();
 openChatStream();
 startTgWatch();
@@ -1618,16 +1761,18 @@ document.addEventListener('visibilitychange', function () {
 if (document.visibilityState === 'hidden') {
 window.__zkHiddenAt = Date.now();
 diagEv('hidden');
+presHide();
 if (hideTimer) clearTimeout(hideTimer);
 hideTimer = setTimeout(function () { hideTimer = null; goIdle('hidden180'); }, 180000);
 } else {
 if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
+presShow();
 wake('visible');
 }
 });
 document.addEventListener('freeze', function () { diagEv('freeze'); goIdle('freeze'); });
 document.addEventListener('resume', function () { wake('resume'); });
-window.addEventListener('pagehide', function () { diagEv('pagehide'); goIdle('pagehide'); });
+window.addEventListener('pagehide', function () { diagEv('pagehide'); tgStatus(false); goIdle('pagehide'); });
 window.addEventListener('pageshow', function () { wake('pageshow'); });
 window.addEventListener('online', function () { diagEv('online'); wake('online'); retryStep = 0; scheduleRetry(); });
 window.addEventListener('offline', function () { diagEv('offline'); goIdle('offline'); });
@@ -1669,10 +1814,31 @@ muted = !muted;
 try { localStorage.setItem(MUTE_KEY, muted ? '1' : '0'); } catch (e) {}
 paintMute();
 }
+function slugLoading(c) {
+var css = 'position:fixed;left:0;right:0;bottom:0;z-index:2147483000;background:#fff;color:#111;font:14px/1.7 system-ui,-apple-system,Segoe UI,Tahoma;padding:14px 16px;text-align:center;box-shadow:0 -6px 24px rgba(0,0,0,.16)';
+var el = document.createElement('div');
+el.id = 'zk-slug-note';
+el.style.cssText = css;
+el.textContent = 'بجيب المحادثة…';
+document.body.appendChild(el);
+recoverSlug().then(function (s) {
+try { el.remove(); } catch (e) {}
+if (s) { slug = s; openChat(c); return; }
+var e2 = document.createElement('div');
+e2.id = 'zk-slug-note';
+e2.style.cssText = css + ';color:#b00020';
+e2.textContent = 'مش لاقي المحادثة. افتح اللينك اللي فيه ?student= مرة واحدة وهتتحفظ لوحدها.';
+document.body.appendChild(e2);
+setTimeout(function () { try { e2.remove(); } catch (e) {} }, 9000);
+});
+}
 function openChat(c) {
 if (open) { if (c) { ctx = c; paintCtx(); } return; }
 slug = studentSlug();
-if (!slug) return;
+if (!slug) {
+slugLoading(c);
+return;
+}
 open = true;
 ctx = c || null;
 build();
@@ -1987,7 +2153,9 @@ document.head.appendChild(l);
 } catch (e) {}
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { sdkLoad(); });
 else sdkLoad();
-if (!slug) slug = 'reema';
+if (!slug) {
+recoverSlug().then(function (s) { if (s) { slug = s; if (open) openChat(); } });
+}
 deriveKey(KEY_CODE).then(function (k) { keyObj = k; }).catch(function () {});
 window.__ziadCompose = function (c) { if (!open) openChat(c); else { ctx = c || ctx; paintCtx(); } };
 window.__ziadOpen = window.__ziadCompose;
@@ -2742,6 +2910,7 @@ tgTimers = [];
 }
 function sendPhoto() {
 if (!pending) return;
+tgTypeClear();
 var p = pending;
 closePrev();
 var id = 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
