@@ -365,7 +365,8 @@
 '.card-top .chip{max-width:40%;line-height:1.35}',
 '.card-top .say,.card-top .ai-b{white-space:nowrap;flex:0 0 auto;font-size:11.5px;padding:3px 9px}',
 '.card-top .ai-b{margin-right:0;background:#FBF0DC;border:1px solid #EADFC2;color:#8A6A12;border-radius:99px;font:inherit;font-size:12.5px;padding:4px 11px;cursor:pointer;font-weight:700}',
-'.card-top .ai-b:active{background:#F5E6C8}'
+'.card-top .ai-b:active{background:#F5E6C8}',
+'.card-top .aud-lsa{margin-right:0;flex:0 0 auto;font-size:11px;color:#8C8676;background:#F3F0E8;border:1px solid #E6DCC8;border-radius:99px;padding:3px 9px;white-space:nowrap}'
   ].join('\n');
 
   var aiEl = null, aiMsgs = null, aiQ = null, aiFoot = null, aiSub = null;
@@ -2592,7 +2593,8 @@
     el.id = c.id;
     el.innerHTML =
       '<div class="card-top"><span class="chip">' + c.sec + '</span>' +
-      '<button class="say" data-id="' + c.id + '" aria-label="اسمع الكارت">🔊 اسمع الشرح</button></div>' +
+      '<button class="say" data-id="' + c.id + '" aria-label="اسمع الكارت">🔊 اسمع الشرح</button>' +
+      (c.audioPending ? '<span class="aud-lsa">الصوت لسه</span>' : '') + '</div>' +
       '<h2>' + c.title + '</h2>' +
       c.body.map(function (p) { return '<p>' + p + '</p>'; }).join('') +
       (c.example && c.example.lines ? '<div class="ex"><div class="ex-h">' + (c.example.title || '') + '</div><ul>' +
