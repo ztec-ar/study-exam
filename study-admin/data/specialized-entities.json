@@ -6,7 +6,6 @@
  "cards": [
   {
    "id": "specialized-entities-01",
-   "audioPending": true,
    "sec": "الموضوع الأول · الأساس",
    "title": "الفرع غير المستقل: الدفاتر في المركز بس",
    "body": [
@@ -27,7 +26,6 @@
   },
   {
    "id": "specialized-entities-02",
-   "audioPending": true,
    "sec": "الموضوع الأول · إنشاء فرع",
    "title": "قيد إنشاء الفرع: شراء أو استئجار",
    "body": [
@@ -48,7 +46,6 @@
   },
   {
    "id": "specialized-entities-03",
-   "audioPending": true,
    "sec": "الموضوع الأول · تجهيز الفرع",
    "title": "تجهيز الفرع بالأثاث والديكور",
    "body": [
@@ -69,7 +66,6 @@
   },
   {
    "id": "specialized-entities-04",
-   "audioPending": true,
    "sec": "الموضوع الأول · بضاعة الفرع",
    "title": "إرسال البضاعة للفرع بالتكلفة",
    "body": [
@@ -90,7 +86,6 @@
   },
   {
    "id": "specialized-entities-05",
-   "audioPending": true,
    "sec": "الموضوع الأول · مبيعات الفرع",
    "title": "مبيعات الفرع: نقدي وآجل وتحصيل ورد",
    "body": [
@@ -111,7 +106,6 @@
   },
   {
    "id": "specialized-entities-06",
-   "audioPending": true,
    "sec": "الموضوع الأول · العجز الطبيعي",
    "title": "العجز الطبيعي: النقص المسموح بيه",
    "body": [
@@ -132,7 +126,6 @@
   },
   {
    "id": "specialized-entities-07",
-   "audioPending": true,
    "sec": "الموضوع الأول · العجز غير الطبيعي",
    "title": "العجز غير الطبيعي: مين يتحمله؟",
    "body": [
@@ -153,7 +146,6 @@
   },
   {
    "id": "specialized-entities-08",
-   "audioPending": true,
    "sec": "الموضوع الأول · الزيادة",
    "title": "زيادة المخزون وإزاي تتلغي",
    "body": [
@@ -173,7 +165,6 @@
   },
   {
    "id": "specialized-entities-09",
-   "audioPending": true,
    "sec": "الموضوع الأول · مصروفات الفرع",
    "title": "مصروفات وخسائر الفرع",
    "body": [
@@ -194,7 +185,6 @@
   },
   {
    "id": "specialized-entities-10",
-   "audioPending": true,
    "sec": "الموضوع الأول · مقدمة ومستحقة",
    "title": "مصروفات مقدمة ومستحقة على الفرع",
    "body": [
@@ -214,7 +204,6 @@
   },
   {
    "id": "specialized-entities-11",
-   "audioPending": true,
    "sec": "الموضوع الثاني · الأصول الثابتة",
    "title": "الأصول الثابتة بين المركز والفرع المستقل",
    "body": [
@@ -234,7 +223,6 @@
   },
   {
    "id": "specialized-entities-12",
-   "audioPending": true,
    "sec": "الموضوع الثاني · البضاعة",
    "title": "البضاعة المرسلة للفرع المستقل ومردوداتها",
    "body": [
@@ -255,7 +243,6 @@
   },
   {
    "id": "specialized-entities-13",
-   "audioPending": true,
    "sec": "الموضوع الثاني · النقدية",
    "title": "النقدية بين المركز والفرع",
    "body": [
@@ -276,7 +263,6 @@
   },
   {
    "id": "specialized-entities-14",
-   "audioPending": true,
    "sec": "الموضوع الثاني · بين الفروع",
    "title": "توسيط حساب الفروع بين فرعين",
    "body": [
@@ -297,7 +283,6 @@
   },
   {
    "id": "specialized-entities-15",
-   "audioPending": true,
    "sec": "الموضوع الثالث · قطاع الأعمال",
    "title": "شراء الخامات والأدوات في قطاع الأعمال العام",
    "body": [
@@ -317,7 +302,6 @@
   },
   {
    "id": "specialized-entities-16",
-   "audioPending": true,
    "sec": "الموضوع الثالث · المخزن",
    "title": "عجز وزيادة المخزن في قطاع الأعمال",
    "body": [
