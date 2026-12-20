@@ -8,7 +8,7 @@ var ID_KEY = 'study-admin-student-v1';
 var KEY_CODE = '61' + '49';
 var SALT = 'zk-chat-salt-v1';
 var MAX_ROWS = 200;
-var VER = '1.62';
+var VER = '1.63';
 var db = '', role = '', slug = '', open = false, wrap = null, bodyEl = null, inputEl = null;
 var ctx = null, typing = false, sugEl = null, ctxEl = null;
 var pendingNew = false, jumpEl = null;
@@ -447,7 +447,16 @@ var have = md.id ? mediaCache[md.id + ':t'] : '';
 if (have) { im.src = have; return; }
 if (md.local) { im.src = md.local; return; }
 var pick = (md.id && md.nt) ? mediaURL(md.id, 't', md.nt, md.ivt, 'image/jpeg') : imageSrc(md);
+var wait = null;
+if (!md.nt && /^image\/hei/i.test(String(md.mime || ''))) {
+wait = document.createElement('span');
+wait.className = 'zk-heic-wait';
+wait.style.cssText = 'display:block;font-size:12px;opacity:.65;padding:6px 2px';
+wait.textContent = 'بيفتح…';
+bub.appendChild(wait);
+}
 pick.then(function (u) {
+if (wait && wait.parentNode) wait.parentNode.removeChild(wait);
 if (u) im.src = u;
 else { bub.textContent = '📷 صورة مش مقروءة'; }
 });
@@ -1838,6 +1847,100 @@ return '';
 function isImageMime(m) {
 return /^image\//i.test(String(m || ''));
 }
+var HEIC_CDN = 'https://cdn.jsdelivr.net/npm/libheif-js@1.18.2/libheif-wasm/';
+var HEIC_CACHE = 'zk-heic-v1';
+var heicMod = null, heicBusy = null;
+function heicBytes(name) {
+var url = HEIC_CDN + name;
+var plain = function () {
+return fetch(url, { mode: 'cors' }).then(function (r) {
+if (!r || !r.ok) throw new Error('heic ' + name);
+return r.arrayBuffer();
+});
+};
+if (!window.caches) return plain();
+return caches.open(HEIC_CACHE).then(function (c) {
+return c.match(url).then(function (hit) {
+if (hit) return hit.arrayBuffer();
+return plain().then(function (buf) {
+var ct = name.indexOf('.wasm') > 0 ? 'application/wasm' : 'text/javascript';
+try { c.put(url, new Response(buf.slice(0), { headers: { 'Content-Type': ct } })); } catch (e) {}
+return buf;
+});
+});
+}).catch(plain);
+}
+function heicLoad() {
+if (heicMod) return Promise.resolve(heicMod);
+if (heicBusy) return heicBusy;
+heicBusy = Promise.all([heicBytes('libheif.js'), heicBytes('libheif.wasm')]).then(function (p) {
+var code = new TextDecoder().decode(p[0]);
+(0, eval)(code + '\n;window.__libheifFactory = (typeof libheif !== "undefined") ? libheif : window.libheif;');
+var fac = window.__libheifFactory;
+if (!fac) throw new Error('libheif');
+return fac({ wasmBinary: p[1] });
+}).then(function (m) {
+heicMod = m;
+heicBusy = null;
+return m;
+}).catch(function () { heicBusy = null; return null; });
+return heicBusy;
+}
+function asBuf(src) {
+if (!src) return Promise.resolve(null);
+if (src.arrayBuffer) return src.arrayBuffer();
+return Promise.resolve(src);
+}
+function heicPreview(buf) {
+var b = new Uint8Array(buf), n = b.length, best = null, i, j;
+for (i = 0; i + 3 < n; i++) {
+if (b[i] === 0xFF && b[i + 1] === 0xD8 && b[i + 2] === 0xFF) {
+for (j = i + 3; j + 1 < n; j++) {
+if (b[j] === 0xFF && b[j + 1] === 0xD9) {
+var len = j + 2 - i;
+if (len > 512 && (!best || len > best.len)) best = { at: i, len: len };
+i = j + 1;
+break;
+}
+}
+}
+}
+if (!best) return null;
+return new Blob([b.subarray(best.at, best.at + best.len)], { type: 'image/jpeg' });
+}
+function heicDecode(src) {
+return asBuf(src).then(function (buf) {
+if (!buf) return null;
+return heicLoad().then(function (m) {
+if (!m) return null;
+var imgs = new m.HeifDecoder().decode(new Uint8Array(buf));
+if (!imgs || !imgs.length) return null;
+var img = imgs[0], w = img.get_width(), h = img.get_height();
+if (!w || !h) return null;
+var cv = document.createElement('canvas');
+cv.width = w; cv.height = h;
+var cx = cv.getContext('2d');
+var idata = cx.createImageData(w, h);
+return new Promise(function (res) {
+var done = false;
+var out = function () {
+if (done) return;
+done = true;
+try { cx.putImageData(idata, 0, 0); } catch (e) {}
+if (cv.toBlob) cv.toBlob(function (bl) { res(bl || null); }, 'image/webp', 0.9);
+else res(null);
+};
+try { img.display(idata, out); } catch (e) { res(null); }
+setTimeout(out, 4000);
+});
+});
+}).catch(function () { return null; });
+}
+function heicConvert(buf) {
+var pv = heicPreview(buf);
+if (pv) return Promise.resolve(pv);
+return heicDecode(buf);
+}
 function mediaURL(id, tag, count, ivB64, mime) {
 var key = id + ':' + tag;
 if (mediaCache[key]) return Promise.resolve(mediaCache[key]);
@@ -1863,6 +1966,15 @@ return decBuf(ivB64, str);
 .then(function (buf) {
 if (!buf) return null;
 var t = sniffType(buf) || mime || '';
+if (t === 'image/heic') {
+return heicConvert(buf).then(function (cb) {
+if (!cb) return null;
+idbPut(key, cb);
+var u1 = URL.createObjectURL(cb);
+mediaCache[key] = u1;
+return u1;
+});
+}
 var blob = new Blob([buf], { type: t });
 idbPut(key, blob);
 var u = URL.createObjectURL(blob);
@@ -1983,6 +2095,19 @@ if (fmt === 'gif' || fmt === 'svg') {
 passPhoto(f, fmt === 'svg' ? 'image/svg+xml' : (f.type || 'image/gif'));
 return;
 }
+if (fmt === 'heic') {
+return heicDecode(f).then(function (b) {
+if (!b) {
+toast('صورة HEIC دي مش عارف أفتحها — اتبعتت كملف.');
+pickFile(f);
+return;
+}
+var nm = String(f.name || 'صورة').replace(/\.[^.]+$/, '') + '.webp';
+var nf = new File([b], nm, { type: 'image/webp' });
+nf.__origSize = f.size;
+return pickPhoto(nf);
+});
+}
 var keepAlpha = (fmt === 'png' || fmt === 'webp' || fmt === 'avif' || fmt === 'bmp');
 var outMime = keepAlpha ? 'image/webp' : 'image/jpeg';
 var q = keepAlpha ? 0.85 : 0.7;
@@ -1994,7 +2119,7 @@ return;
 }
 return shrink(f, THUMB_EDGE, 0.6, 'image/jpeg').then(function (th) {
 pending = {
-kind: 'img', name: f.name || 'صورة', size: full.blob.size, origSize: f.size,
+kind: 'img', name: f.name || 'صورة', size: full.blob.size, origSize: f.__origSize || f.size,
 full: full.blob, w: full.w, h: full.h,
 thumb: (th || full).blob, tw: (th || full).w, th: (th || full).h,
 mime: full.blob.type || outMime
