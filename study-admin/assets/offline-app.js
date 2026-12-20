@@ -114,8 +114,9 @@
 
   function onSwMessage(d) {
     d = d || {};
-    var item = byId[d.id];
-    var btn = item && item.btn;
+    var rec = byId[d.id];
+    var item = rec && rec.item;
+    var btn = rec && rec.btn;
     if (!btn) return;
     if (d.type === 'offline:progress') {
       var pct = d.total ? Math.round(100 * d.done / d.total) : 0;
