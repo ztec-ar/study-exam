@@ -1,0 +1,248 @@
+/* Offline downloads for the study home.
+   Every row on the home gets its own download control: it shows the size before it is
+   tapped, stores exactly that item and nothing else, and says what is already on the
+   device. The service worker (../sw.js) does the storing; this file only drives it.
+
+   Nothing here is downloaded automatically: an item is fetched when the reader taps it. */
+(function () {
+  'use strict';
+
+  var SIZE_KEY = 'ztec-off-size-v1';     // measured sizes, so we ask the server once
+  var DL_KEY = 'ztec-off-dl-v1';         // what is downloaded: id -> {title, bytes, files, at}
+  var SW_URL = '../sw.js';
+  var BASE = new URL('../', location.href);   // /study-exam/
+  var app = document.getElementById('app');
+  if (!app) return;
+
+  var sizes = read(SIZE_KEY, {});
+  var dl = read(DL_KEY, {});
+  var queue = [];            // items waiting to be measured
+  var busy = {};
+
+  function read(k, d) { try { return JSON.parse(localStorage.getItem(k) || 'null') || d; } catch (e) { return d; } }
+  function write(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+
+  function abs(u) { return new URL(u, location.href).href; }
+  function rel(u) { return new URL(u, BASE).href; }
+
+  function fmt(b) {
+    if (!b && b !== 0) return '';
+    if (b < 1024) return b + ' بايت';
+    if (b < 1024 * 1024) return (b / 1024).toFixed(0) + ' كيلو';
+    return (b / 1048576).toFixed(1) + ' ميجا';
+  }
+
+  function style() {
+    if (document.getElementById('off-style')) return;
+    var st = document.createElement('style');
+    st.id = 'off-style';
+    st.textContent = [
+      '.srow .offb{position:absolute;left:10px;bottom:9px;font:600 11.5px/1.4 system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;',
+      'border:1px solid var(--line);background:#fff;color:#16324F;border-radius:999px;padding:3px 9px;cursor:pointer;z-index:3;',
+      'display:inline-flex;align-items:center;gap:4px;max-width:calc(100% - 20px)}',
+      '.srow .offb.on{background:#eaf5ee;border-color:#14713d;color:#14713d}',
+      '.srow .offb.work{background:#fff8e6;border-color:#d8b25a;color:#8a6a12}',
+      '.srow .offb small{opacity:.75;font-weight:500}',
+      '.srow.off-miss{opacity:.62}',
+      '.srow.off-miss .t::after{content:" · مش متحمّل";font-size:11px;font-weight:600;color:#a4522a}',
+      '.off-bar{margin:10px 0 0;font-size:12.5px;color:var(--ink2);display:flex;align-items:center;gap:8px;flex-wrap:wrap}',
+      '.off-bar b{color:var(--ink)}',
+      '.off-toast{position:fixed;inset-inline:0;bottom:16px;margin:auto;width:max-content;max-width:90vw;background:#16324F;color:#fff;',
+      'border-radius:12px;padding:9px 14px;font:14px/1.6 system-ui,Tahoma,sans-serif;z-index:99;box-shadow:0 6px 24px rgba(0,0,0,.25)}'
+    ].join('');
+    document.head.appendChild(st);
+  }
+
+  function toast(t) {
+    var el = document.createElement('div');
+    el.className = 'off-toast';
+    el.textContent = t;
+    document.body.appendChild(el);
+    setTimeout(function () { el.remove(); }, 2600);
+  }
+
+  /* ---------- what files an item needs (from assets/files-index.json) ---------- */
+  var INDEX = null;
+  function indexLoad() {
+    if (INDEX) return Promise.resolve(INDEX);
+    var cached = read('ztec-off-index-v1', null);
+    return fetch('assets/files-index.json', { cache: 'no-cache' }).then(function (r) {
+      return r && r.ok ? r.json() : cached || { items: {} };
+    }).catch(function () { return cached || { items: {} }; }).then(function (j) {
+      INDEX = j || { items: {} };
+      write('ztec-off-index-v1', INDEX);
+      return INDEX;
+    });
+  }
+
+  function filesFor(item) {
+    return indexLoad().then(function (ix) {
+      var rec = ix.items[item.id];
+      if (rec && rec.files && rec.files.length) {
+        return { files: rec.files.map(function (f) { return new URL(f[0], BASE).href; }), bytes: rec.bytes };
+      }
+      return { files: [abs(item.href || ('data/' + item.id + '.json'))], bytes: 0 };
+    });
+  }
+
+  function measure(item) {
+    if (sizes[item.id]) return Promise.resolve(sizes[item.id]);
+    return filesFor(item).then(function (res) {
+      sizes[item.id] = { bytes: res.bytes, files: res.files.length, at: Date.now() };
+      write(SIZE_KEY, sizes);
+      return sizes[item.id];
+    });
+  }
+
+  /* ---------- the control ---------- */
+  function label(btn, item, size) {
+    var got = dl[item.id];
+    btn.classList.toggle('on', !!got);
+    if (got) {
+      btn.innerHTML = '✓ متاح أوفلاين <small>' + fmt(got.bytes || (size && size.bytes) || 0) + '</small>';
+      btn.title = 'دوس تشيله من الجهاز';
+      return;
+    }
+    if (size) {
+      btn.innerHTML = '⤓ نزّل <small>' + fmt(size.bytes) + '</small>';
+      btn.title = 'نزّل العنصر ده عشان يفتح من غير نت';
+    } else {
+      btn.innerHTML = '⤓ نزّل <small>…</small>';
+    }
+  }
+
+  function start(item, btn) {
+    btn.classList.add('work');
+    btn.innerHTML = 'بنزّل… <small>0%</small>';
+    navigator.serviceWorker.ready.then(function (reg) {
+      var sw = reg.active || navigator.serviceWorker.controller;
+      if (!sw) { toast('مش قادر أبدأ التنزيل — جرّب تحديث الصفحة.'); return; }
+      var ch = new MessageChannel();
+      ch.port1.onmessage = function (e) {
+        var d = e.data || {};
+        if (d.type === 'offline:progress' && d.id === item.id) {
+          var pct = d.total ? Math.round(100 * d.done / d.total) : 0;
+          btn.innerHTML = 'بنزّل… <small>' + pct + '%</small>';
+        }
+        if (d.type === 'offline:done' && d.id === item.id) {
+          dl[item.id] = { title: item.title, bytes: d.bytes, files: d.total - (d.failed || []).length, at: Date.now() };
+          write(DL_KEY, dl);
+          btn.classList.remove('work');
+          label(btn, item, sizes[item.id]);
+          bar();
+          toast(d.failed && d.failed.length ? 'اتنزّل، فيه ' + d.failed.length + ' ملف مشي معاه' : 'اتنزّل — يفتح من غير نت');
+        }
+        if (d.type === 'offline:error' && d.id === item.id) {
+          btn.classList.remove('work');
+          label(btn, item, sizes[item.id]);
+          toast('التنزيل وقف — اتأكد من النت وجرّب تاني.');
+        }
+      };
+      filesFor(item).then(function (res) {
+        sw.postMessage({ type: 'offline:add', id: item.id, urls: res.files }, [ch.port2]);
+      });
+    });
+  }
+
+  function remove(item, btn) {
+    navigator.serviceWorker.ready.then(function (reg) {
+      var sw = reg.active || navigator.serviceWorker.controller;
+      if (sw) sw.postMessage({ type: 'offline:remove', id: item.id });
+      delete dl[item.id];
+      write(DL_KEY, dl);
+      label(btn, item, sizes[item.id]);
+      bar();
+      toast('اتشال من الجهاز');
+    });
+  }
+
+  function attach(row, item) {
+    if (row.querySelector('.offb')) return;
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'offb';
+    btn.setAttribute('data-off', item.id);
+    label(btn, item, sizes[item.id]);
+    btn.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (btn.classList.contains('work')) return;
+      if (dl[item.id]) remove(item, btn);
+      else start(item, btn);
+    });
+    row.appendChild(btn);
+    if (!sizes[item.id]) measure(item).then(function (s) { if (s) label(btn, item, s); });
+    mark(row, item);
+  }
+
+  function mark(row, item) {
+    var off = !navigator.onLine;
+    row.classList.toggle('off-miss', off && !dl[item.id]);
+  }
+
+  function items() {
+    var out = [];
+    app.querySelectorAll('.srow[data-id]').forEach(function (row) {
+      out.push({ row: row, item: { id: row.getAttribute('data-id'), title: (row.querySelector('.t') || {}).textContent || '', subject: true } });
+    });
+    app.querySelectorAll('a.srow[href]').forEach(function (row) {
+      var href = row.getAttribute('href');
+      if (!href || href.charAt(0) === '#') return;
+      var u = new URL(href, location.href);
+      out.push({ row: row, item: { id: u.pathname.replace(/^\//, '') + u.search, title: (row.querySelector('.t') || {}).textContent || '', href: href } });
+    });
+    return out;
+  }
+
+  function bar() {
+    var el = document.getElementById('off-bar');
+    var n = Object.keys(dl).length;
+    var b = 0;
+    Object.keys(dl).forEach(function (k) { b += dl[k].bytes || 0; });
+    if (!el) {
+      var home = app.querySelector('.home');
+      if (!home) return;
+      el = document.createElement('p');
+      el.id = 'off-bar';
+      el.className = 'off-bar';
+      var anchor = home.querySelector('.bk');
+      if (anchor) home.insertBefore(el, anchor); else home.appendChild(el);
+    }
+    el.innerHTML = n
+      ? 'على الجهاز: <b>' + n + '</b> عنصر · <b>' + fmt(b) + '</b>' + (navigator.onLine ? '' : ' · أنت من غير نت، اللي متحمّل بس هو اللي هيفتح')
+      : 'مفيش حاجة متحمّلة للآن — دوس «نزّل» جنب أي مادة عشان تفتح من غير نت.';
+  }
+
+  /* block opening what is not on the device while offline */
+  document.addEventListener('click', function (e) {
+    if (navigator.onLine) return;
+    var a = e.target.closest ? e.target.closest('a.srow[href]') : null;
+    if (!a) return;
+    var href = a.getAttribute('href');
+    var u = new URL(href, location.href);
+    var id = u.pathname.replace(/^\//, '') + u.search;
+    if (dl[id]) return;
+    e.preventDefault();
+    toast('العنصر ده مش متحمّل — نزّله الأول وأنت متصل.');
+  }, true);
+
+  function scan() {
+    style();
+    var list = items();
+    if (!list.length) return;
+    list.forEach(function (x) { attach(x.row, x.item); });
+    bar();
+  }
+
+  var t = null;
+  function schedule() { clearTimeout(t); t = setTimeout(scan, 120); }
+
+  if (app.childElementCount) scan();
+  new MutationObserver(schedule).observe(app, { childList: true });
+  window.addEventListener('online', function () { schedule(); });
+  window.addEventListener('offline', function () { schedule(); });
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register(SW_URL, { scope: '../' }).catch(function () {});
+  }
+})();
