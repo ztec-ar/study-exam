@@ -84,14 +84,29 @@
 /* النسخ: لو في نسخة مثبّتة بنحمّلها، وبنحط شريط صغير فوق بيقول هو على أنهي نسخة
    وفيه زر «آخر نسخة» بيمسح التثبيت ويرجّعه للأخيرة. الصندوق الفاضي = آخر نسخة. */
 (function () {
-  var LATEST = '1.63';
+  var LATEST = '1.64';
   var PFX = 'assets/msg-';
+  /* التثبيت على نسخة قديمة كان بيفضل للأبد من غير ما حد ياخد باله: الجهاز يفضل
+     شغّال على build قديم مهما نزل. بقى ليه مدة صلاحية ٦ ساعات، ولو النسخة
+     المثبتة هي آخر نسخة مفيش داعي للتثبيت أصلًا. */
+  var PIN_TTL = 6 * 60 * 60 * 1000;
   var pin = '';
-  try { var s = localStorage.getItem('zk-ver'); if (s && /^\d+\.\d+$/.test(s)) pin = s; } catch (e) {}
+  try {
+    var s = localStorage.getItem('zk-ver');
+    var pat = parseInt(localStorage.getItem('zk-ver-at') || '0', 10) || 0;
+    if (s && /^\d+\.\d+$/.test(s)) {
+      if (!pat || (Date.now() - pat) > PIN_TTL || s === LATEST) {
+        localStorage.removeItem('zk-ver');
+        localStorage.removeItem('zk-ver-at');
+      } else {
+        pin = s;
+      }
+    }
+  } catch (e) {}
   window.__zkLatest = LATEST;
   window.__zkPinned = function () { try { return localStorage.getItem('zk-ver') || ''; } catch (e) { return ''; } };
   window.__zkClearPin = function () {
-    try { localStorage.removeItem('zk-ver'); } catch (e) {}
+    try { localStorage.removeItem('zk-ver'); localStorage.removeItem('zk-ver-at'); } catch (e) {}
     location.reload();
   };
   function dropPin() {
@@ -112,7 +127,7 @@
     var bar = document.createElement('div');
     bar.id = 'zk-pinbar';
     var t = document.createElement('span');
-    t.appendChild(document.createTextNode('نسخة '));
+    t.appendChild(document.createTextNode(pin === LATEST ? 'نسخة ' : 'نسخة قديمة '));
     var b = document.createElement('b');
     b.textContent = pin;
     t.appendChild(b);
