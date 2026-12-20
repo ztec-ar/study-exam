@@ -2474,9 +2474,41 @@
   /* ---------- home ---------- */
   function doneMap() { if (!state.done) state.done = {}; return state.done; }
 
+  /* exam dates: subjects whose exam is still ahead stay on top, nearest exam first */
+  function todayKey() {
+    var d = new Date();
+    return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+  }
+  function examKey(s) {
+    var m = (s && s.date) ? String(s.date).match(/^(\d{4})-(\d{2})-(\d{2})/) : null;
+    if (!m) return null;
+    return Number(m[1]) * 10000 + Number(m[2]) * 100 + Number(m[3]);
+  }
+  function dateLabel(s) {
+    var m = (s && s.date) ? String(s.date).match(/^(\d{4})-(\d{2})-(\d{2})/) : null;
+    if (!m) return '';
+    var names = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+    return Number(m[3]) + ' ' + names[Number(m[2]) - 1];
+  }
+  function orderedSubjects() {
+    var t = todayKey(), up = [], past = [], none = [], links = [];
+    subjects.forEach(function (s) {
+      if (s.href) { links.push(s); return; }
+      var k = examKey(s);
+      if (k == null) { none.push(s); return; }
+      (k >= t ? up : past).push(s);
+    });
+    var byDate = function (a, b) { return examKey(a) - examKey(b); };
+    up.sort(byDate); past.sort(byDate);
+    return up.concat(past, none, links);
+  }
   function nextSubject() {
     var d = doneMap();
-    var open = subjects.filter(function (s) { return s.ready && !s.href && !d[s.id]; });
+    var t = todayKey();
+    var open = orderedSubjects().filter(function (s) {
+      var k = examKey(s);
+      return s.ready && !s.href && !d[s.id] && k != null && k >= t;
+    });
     return open.length ? open[0].id : '';
   }
 
@@ -2520,7 +2552,7 @@
     doneStyle();
     var dm = doneMap();
     var nx = nextSubject();
-    var rows = subjects.map(function (s) {
+    var rows = orderedSubjects().map(function (s) {
       if (s.href) {
         return '<a class="srow" href="' + s.href + '"><p class="t">' + s.title + '</p>' +
                '<p class="m">' + s.exam + '</p></a>';
@@ -2533,7 +2565,7 @@
       return '<a class="' + cls + '" href="#/' + s.id + '" data-id="' + s.id + '">' +
              '<span class="doneb" data-done="' + s.id + '" role="button" aria-label="المادة خلصت">✓</span>' +
              '<p class="t">' + s.title + (s.id === nx ? '<span class="nx">الجاي</span>' : '') + '</p>' +
-             '<p class="m">' + s.exam + '</p>' +
+             '<p class="m">' + s.exam + (dateLabel(s) ? ' · ' + dateLabel(s) : '') + '</p>' +
              '<div class="p"><i style="width:0%"></i></div>' +
              '<p class="n">0 / 0</p></a>';
     }).join('');
