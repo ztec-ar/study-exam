@@ -8,7 +8,7 @@ var ID_KEY = 'study-admin-student-v1';
 var KEY_CODE = '61' + '49';
 var SALT = 'zk-chat-salt-v1';
 var MAX_ROWS = 600;
-var VER = '1.70';
+var VER = '1.71';
 var db = '', role = '', slug = '', open = false, wrap = null, bodyEl = null, inputEl = null;
 var ctx = null, typing = false, sugEl = null, ctxEl = null;
 var pendingNew = false, jumpEl = null;
@@ -58,6 +58,40 @@ s = clean(s);
 if (s) setSlugEverywhere(s);
 return s;
 }
+var cfgWait = 0;
+function slugFromTelegram() {
+var id = String((cfg && cfg.chatId) || '');
+if (!id) return Promise.resolve('');
+var cand = 'tg-' + id;
+return fetch(base() + '/students/chat-' + cand + '.json?print=silent&shallow=true', { cache: 'no-store' })
+.then(function (r) { return r.ok ? r.json() : null; })
+.then(function (o) { return (o && typeof o === 'object' && Object.keys(o).length) ? cand : ''; })
+.catch(function () { return ''; });
+}
+var ensuring = null;
+function ensureSlug() {
+if (slug) return Promise.resolve(slug);
+if (ensuring) return ensuring;
+ensuring = new Promise(function (res) {
+var tries = 0;
+(function attempt() {
+var stored = studentSlug();
+if (stored) { slug = stored; ensuring = null; return res(slug); }
+if ((!cfg || !cfg.chatId || !base()) && tries < 20) {
+tries++;
+return setTimeout(attempt, 250);
+}
+slugFromTelegram().then(function (s) {
+if (s) { slug = setSlugEverywhere(s); ensuring = null; return res(slug); }
+return recoverSlug().then(function (s2) {
+if (s2) { slug = s2; ensuring = null; return res(slug); }
+ensuring = null; slugMissing = true; res('');
+});
+}).catch(function () { ensuring = null; res(''); });
+})();
+});
+return ensuring;
+}
 var recovering = null, slugMissing = false;
 function recoverSlug() {
 if (recovering) return recovering;
@@ -91,6 +125,11 @@ return recovering;
 function base() { return String(db || '').replace(/\/+$/, ''); }
 function w(u) { return u + (u.indexOf('?') < 0 ? '?print=silent' : '&print=silent'); }
 function chatUrl() { return base() + '/students/chat-' + slug; }
+var LEGACY = { 'tg-6236902241': 'st-8eu46pzd1z' };
+function legacyUrl() {
+var old = LEGACY[slug];
+return old ? base() + '/students/chat-' + old : '';
+}
 function readUrl() { return base() + '/students/chatread-' + slug; }
 function backupUrl() { return base() + '/students/chatbackup-' + slug; }
 function leaveUrl() { return base() + '/students/chatleave-' + slug; }
@@ -889,10 +928,14 @@ return fetch(u, { cache: 'no-store', signal: ac ? ac.signal : undefined })
 .then(function (r) { return r.ok ? r.json() : null; })
 .catch(function () { return null; });
 };
-return Promise.all([one(chatUrl() + '.json'), one(backupUrl() + '.json')]).then(function (both) {
-var main = both[0] || {}, back = both[1] || {}, all = {};
+var lu = legacyUrl();
+var jobs = [one(chatUrl() + '.json'), one(backupUrl() + '.json')];
+if (lu) jobs.push(one(lu + '.json'));
+return Promise.all(jobs).then(function (both) {
+var main = both[0] || {}, back = both[1] || {}, old = both[2] || {}, all = {};
 Object.keys(main).forEach(function (k) { all[k] = main[k]; });
 Object.keys(back).forEach(function (k) { if (!all[k]) all[k] = back[k]; });
+Object.keys(old).forEach(function (k) { if (!all[k]) all[k] = old[k]; });
 return collect(all).then(function (list) {
 if (to) clearTimeout(to);
 merge(list);
@@ -972,11 +1015,17 @@ if (!open || !slug || catchUpBusy) return Promise.resolve(false);
 catchUpBusy = true;
 var ac = null, to = null;
 try { ac = new AbortController(); to = setTimeout(function () { try { ac.abort(); } catch (e) {} }, 4000); } catch (e) { ac = null; }
-return fetch(chatUrl() + '.json' + chatQuery(), { cache: 'no-store', signal: ac ? ac.signal : undefined })
-.then(function (r) { return r.ok ? r.json() : null; })
-.then(function (d) {
+var lu = legacyUrl();
+var fetches = [fetch(chatUrl() + '.json' + chatQuery(), { cache: 'no-store', signal: ac ? ac.signal : undefined })
+.then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })];
+if (lu) fetches.push(fetch(lu + '.json', { cache: 'no-store', signal: ac ? ac.signal : undefined })
+.then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }));
+return Promise.all(fetches).then(function (parts) {
+var d = parts[0] || {};
+var ld = parts[1] || {};
+Object.keys(ld).forEach(function (k) { if (!d[k]) d[k] = ld[k]; });
 catchUpBusy = false;
-if (!d) return false;
+if (!d || !Object.keys(d).length) return false;
 return Promise.all(Object.keys(d).map(function (k) { return toRow(k, d[k]); })).then(function (list) {
 var added = merge(list.filter(function (x) { return x; }));
 if (added) { render(); saveRows(); }
@@ -1821,7 +1870,7 @@ el.id = 'zk-slug-note';
 el.style.cssText = css;
 el.textContent = 'بجيب المحادثة…';
 document.body.appendChild(el);
-recoverSlug().then(function (s) {
+ensureSlug().then(function (s) {
 try { el.remove(); } catch (e) {}
 if (s) { slug = s; openChat(c); return; }
 var e2 = document.createElement('div');
@@ -2154,7 +2203,7 @@ document.head.appendChild(l);
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { sdkLoad(); });
 else sdkLoad();
 if (!slug) {
-recoverSlug().then(function (s) { if (s) { slug = s; if (open) openChat(); } });
+ensureSlug().then(function (s) { if (s && open) openChat(); });
 }
 deriveKey(KEY_CODE).then(function (k) { keyObj = k; }).catch(function () {});
 window.__ziadCompose = function (c) { if (!open) openChat(c); else { ctx = c || ctx; paintCtx(); } };
