@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#F7F2E6">
+<title>امتحان شامل — مبادئ المراجعة</title>
+<style>
+  :root{ --bg:#F7F2E6; --card:#fff; --ink:#1d2b28; --muted:#6b7a76; --line:#e3ddd0; --accent:#0f5c54; --ok:#14713d; --bad:#a52121; --soft:#eef3f1; }
+  *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body{ margin:0; padding:0; background:var(--bg); color:var(--ink); }
+  body{ font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Naskh Arabic","Noto Sans Arabic",Tahoma,Arial,sans-serif; font-size:17px; line-height:1.7; -webkit-text-size-adjust:100%; }
+  a{ color:var(--accent); }
+  .bar{ position:sticky; top:0; z-index:20; background:#0f3d3a; color:#fff; display:flex; align-items:center; gap:10px; padding:10px 12px; box-shadow:0 2px 10px rgba(0,0,0,.14); }
+  .bar a{ color:#fff; text-decoration:none; font-size:14px; opacity:.9; }
+  .bar .ttl{ flex:1; text-align:center; font-size:14.5px; font-weight:700; }
+  .bar .cnt{ font-variant-numeric:tabular-nums; font-size:13.5px; opacity:.9; }
+  .wrap{ max-width:760px; margin:0 auto; padding:14px 12px 90px; }
+  .card{ background:var(--card); border:1px solid var(--line); border-radius:16px; padding:14px 16px; margin:0 0 14px; }
+  .note{ background:#fff8e6; border:1px solid #ecdcb3; color:#6b5320; border-radius:14px; padding:10px 13px; font-size:14px; margin:0 0 14px; }
+  .q{ font-size:17.5px; font-weight:700; margin:0 0 12px; }
+  details.stem summary{ cursor:pointer; font-weight:700; color:var(--accent); font-size:14.5px; }
+  details.stem[open] summary{ margin-bottom:8px; }
+  .stem{ background:var(--soft); border:1px solid #d8e3df; border-radius:12px; padding:10px 12px; font-size:15.5px; margin:0 0 14px; white-space:pre-wrap; }
+  .opt{ display:block; width:100%; text-align:right; background:#fff; border:1.5px solid var(--line); border-radius:12px; padding:11px 14px; margin:0 0 9px; font:inherit; font-size:16px; color:var(--ink); }
+  .opt:active{ transform:scale(.995); }
+  .opt.pick{ border-color:var(--accent); background:#f2f8f6; }
+  .opt.ok{ border-color:var(--ok); background:#eaf5ee; }
+  .opt.bad{ border-color:var(--bad); background:#fbecec; }
+  .opt .lbl{ font-weight:700; margin-inline-end:8px; color:var(--accent); }
+  .btn{ display:inline-block; background:var(--accent); color:#fff; border:0; border-radius:999px; padding:11px 22px; font:inherit; font-weight:700; }
+  .btn.ghost{ background:#fff; color:var(--accent); border:1.5px solid var(--line); }
+  .row{ display:flex; gap:10px; align-items:center; justify-content:space-between; margin-top:6px; }
+  .fb{ font-size:15px; margin-top:10px; padding:10px 12px; border-radius:12px; display:none; }
+  .fb.ok{ display:block; background:#eaf5ee; color:#0f5c3a; }
+  .fb.bad{ display:block; background:#fbecec; color:#8d1c1c; }
+  .exbox{ display:none; margin:12px 0 0; border-top:1px dashed var(--line); padding-top:10px; }
+  .exbox .exh{ font-size:13px; color:var(--muted); margin:0 0 6px; }
+  .exbox .exi{ font-size:14px; line-height:1.7; margin:0 0 5px; color:var(--ink); }
+  .exbox .exi .lbl{ display:inline-block; min-width:20px; font-weight:700; color:var(--muted); }
+  .exbox .exi.ok{ color:var(--ok); font-weight:600; }
+  .exbox .exi.ok .lbl{ color:var(--ok); }
+  .pgbox{ display:none; margin:12px 0 0; }
+  .pgthumb{ display:flex; align-items:center; gap:10px; text-decoration:none; color:var(--accent); font-size:13.5px; background:#fff; border:1px solid var(--line); border-radius:12px; padding:8px 10px; }
+  .pgthumb img{ width:78px; height:auto; border-radius:6px; border:1px solid var(--line); display:block; }
+  .pgthumb span{ line-height:1.6; }
+  .score{ text-align:center; font-size:22px; font-weight:800; margin:8px 0 4px; }
+  .big{ font-size:15px; color:var(--muted); text-align:center; }
+  ul.rev{ list-style:none; padding:0; margin:10px 0 0; }
+  ul.rev li{ border-top:1px solid var(--line); padding:9px 0; font-size:14.5px; }
+  ul.rev .tag{ font-weight:700; }
+  body.done .pill{ display:none; }
+  .pill{ position:fixed; right:12px; bottom:14px; background:rgba(15,61,58,.9); color:#fff; font-size:13px; border-radius:999px; padding:7px 13px; }
+  .list a.item{ display:block; text-decoration:none; color:inherit; background:#fff; border:1px solid var(--line); border-radius:14px; padding:12px 14px; margin:0 0 10px; }
+  .list .meta{ color:var(--muted); font-size:13.5px; margin-top:3px; }
+  .subj{ font-size:15px; font-weight:800; color:var(--accent); margin:18px 0 8px; }
+
+  /* no text selection: a drag or a long press must not highlight the paper */
+  html,body,body *{ -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+  input,textarea,[contenteditable="true"]{ -webkit-user-select:text; user-select:text; }
+
+  .sec{ display:inline-block; font-size:11.5px; color:#0f5c54; background:#e9f1ef; border:1px solid #cfe0dc; border-radius:999px; padding:2px 9px; margin:0 0 8px; }
+  .intro{ background:#fff; border:1px solid var(--line); border-radius:14px; padding:14px 15px; margin:0 0 14px; font-size:14px; line-height:1.9; }
+  .intro b{ color:var(--accent); }
+  .ta{ width:100%; min-height:96px; font:inherit; font-size:14px; line-height:1.8; padding:10px 11px; border:1px solid var(--line); border-radius:12px; background:#fff; color:var(--ink); }
+  .model{ background:#eef3f1; border:1px solid #cfe0dc; border-radius:12px; padding:10px 12px; margin:10px 0 0; font-size:14px; line-height:1.9; }
+  .self{ display:flex; gap:8px; margin:10px 0 0; }
+  .self button{ flex:1 1 auto; }
+  .self button.ok{ background:#14713d; color:#fff; border-color:#14713d; }
+  .self button.no{ background:#a52121; color:#fff; border-color:#a52121; }
+  .self button.picked{ opacity:1; }
+  .self button:not(.picked){ opacity:.55; }
+</style>
+</head>
+<body>
+<div class="bar">
+  <a href="../study-admin/#/auditing-full">‹ المادة</a>
+  <div class="ttl" id="ttl">امتحان شامل — مبادئ المراجعة</div>
+  <div class="cnt" id="cnt" dir="ltr"></div>
+</div>
+<div class="wrap" id="app"></div>
+<script src="/study-exam/offline.js?v=1" defer></script>
+<script>
+(function () {
+  var app = document.getElementById('app');
+  var cnt = document.getElementById('cnt'), ttl = document.getElementById('ttl');
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]; }); };
+  fetch('q-auditing-full.json').then(function (r) { return r.json(); }).then(start).catch(function () {
+    app.innerHTML = '<div class="note">مش لاقي بيانات الامتحان ده.</div>';
+  });
+
+  function start(exam) {
+    document.title = exam.title + ' · منهج الترم';
+    ttl.textContent = exam.title;
+    var qs = exam.questions || [];
+    var i = 0, picked = [], selfMark = [], revealed = [], done = false;
+    app.innerHTML = '<div class="intro">' + esc(exam.intro || '') + '</div>' +
+      '<div class="row"><button class="btn" id="go" type="button">ابدأ الامتحان ›</button></div>';
+    document.getElementById('go').onclick = function () { app.innerHTML = '<div id="host"></div>'; render(); };
+    var host;
+    function render() {
+      host = document.getElementById('host');
+      if (!host) return;
+      var q = qs[i];
+      cnt.textContent = (i + 1) + ' / ' + qs.length;
+      var html = '<div class="card"><div class="sec">' + esc(q.sec) + '</div>' +
+        '<div class="q">' + q.n + '. ' + esc(q.q) + '</div>';
+      if (q.type === 'short') {
+        html += '<textarea class="ta" id="ta" placeholder="اكتب إجابتك هنا..."></textarea>' +
+          '<div class="row"><button class="btn ghost" id="rev" type="button">شوف الإجابة النموذجية</button></div>' +
+          '<div id="model"></div><div id="self"></div>';
+      } else {
+        html += '<div id="opts"></div><div class="fb" id="fb"></div><div class="exbox" id="ex"></div>';
+      }
+      html += '<div class="row"><button class="btn" id="next" type="button">التالي ›</button></div></div>';
+      host.innerHTML = html;
+      var nextBtn = host.querySelector('#next');
+      nextBtn.onclick = function () { if (i < qs.length - 1) { i++; render(); } else { finish(); } };
+      if (q.type === 'short') {
+        var ta = host.querySelector('#ta');
+        if (picked[i] != null) ta.value = picked[i];
+        ta.oninput = function () { picked[i] = ta.value; };
+        var rev = host.querySelector('#rev');
+        rev.onclick = function () {
+          revealed[i] = true;
+          host.querySelector('#model').innerHTML = '<div class="model"><b>الإجابة النموذجية:</b><br>' + esc(q.model) + '</div>';
+          var self = host.querySelector('#self');
+          self.innerHTML = '<div class="self"><button class="btn ok" type="button" id="okb">إجابتي صح</button><button class="btn no" type="button" id="nob">ناقصة</button></div>';
+          var okb = self.querySelector('#okb'), nob = self.querySelector('#nob');
+          var paint = function () {
+            okb.classList.toggle('picked', selfMark[i] === 1);
+            nob.classList.toggle('picked', selfMark[i] === 0);
+          };
+          okb.onclick = function () { selfMark[i] = 1; paint(); };
+          nob.onclick = function () { selfMark[i] = 0; paint(); };
+          paint();
+        };
+        if (revealed[i]) rev.onclick();
+      } else {
+        var opts = host.querySelector('#opts');
+        q.options.forEach(function (o, k) {
+          var b = document.createElement('button');
+          b.className = 'opt';
+          b.innerHTML = '<span class="lbl">' + 'أبجد'[k] + '</span>' + esc(o);
+          b.onclick = function () { choose(k, b); };
+          opts.appendChild(b);
+        });
+        if (picked[i] != null) paint(picked[i], true);
+      }
+    }
+    function paint(k, silent) {
+      var q = qs[i];
+      var opts = host.querySelectorAll('.opt');
+      [].forEach.call(opts, function (b, idx) {
+        b.classList.remove('ok', 'bad');
+        if (idx === q.answer) b.classList.add('ok');
+        if (idx === k && k !== q.answer) b.classList.add('bad');
+        b.disabled = true;
+      });
+      var fb = host.querySelector('#fb');
+      var right = k === q.answer;
+      fb.textContent = right ? 'صح ✓' : 'الإجابة الصح: ' + 'أبجد'[q.answer] + ' — ' + q.options[q.answer];
+      fb.className = 'fb ' + (right ? 'ok' : 'bad');
+      var ex = host.querySelector('#ex');
+      if (q.ex && q.ex.length) {
+        var h = '<div class="exh">ليه الإجابة دي صح، وليه الباقي غلط:</div>';
+        q.ex.forEach(function (t, idx) {
+          var isOk = idx === q.answer;
+          h += '<div class="exi' + (isOk ? ' ok' : '') + '"><span class="lbl">' + 'أبجد'[idx] + '</span>' + esc(t) + (isOk ? ' ← دي الصح' : '') + '</div>';
+        });
+        ex.innerHTML = h;
+      }
+    }
+    function choose(k, b) {
+      if (picked[i] != null) return;
+      picked[i] = k;
+      paint(k);
+    }
+    function finish() {
+      var scored = qs.filter(function (q) { return q.type !== 'short'; });
+      var correct = scored.filter(function (q) { var k = picked[q.n - 1]; return k === q.answer; }).length;
+      var shorts = qs.filter(function (q) { return q.type === 'short'; });
+      var selfOk = shorts.filter(function (q) { return selfMark[q.n - 1] === 1; }).length;
+      var selfDone = shorts.filter(function (q) { return selfMark[q.n - 1] != null; }).length;
+      var pct = scored.length ? Math.round(100 * correct / scored.length) : 0;
+      var html = '<div class="card"><div class="q">خلصت الامتحان</div>' +
+        '<div class="big">' + correct + ' من ' + scored.length + ' (' + pct + '٪)</div>' +
+        '<div class="score">الاختياري وصح/خطأ اتصححوا لوحدهم.</div>' +
+        '<div class="score">المقالي القصير: جاوبت وقيّمت ' + selfDone + ' من ' + shorts.length + (selfDone ? ' — منها ' + selfOk + ' صح.' : '.') + '</div>' +
+        '<div class="row"><button class="btn" type="button" id="again">امتحان تاني من الأول</button></div></div>';
+      app.innerHTML = html;
+      cnt.textContent = '';
+      document.getElementById('again').onclick = function () { i = 0; picked = []; selfMark = []; revealed = []; app.innerHTML = '<div id="host"></div>'; render(); };
+    }
+  }
+})();
+</script>
+</body>
+</html>
