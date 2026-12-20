@@ -2494,7 +2494,7 @@
     var t = todayKey(), up = [], past = [], none = [], links = [];
     subjects.forEach(function (s) {
       if (s.hidden) return;              /* hidden: stays in subjects.json, never renders */
-      if (s.href) { links.push(s); return; }
+      if (s.href && !s.inline) { links.push(s); return; }   /* inline links sit with the subjects */
       var k = examKey(s);
       if (k == null) { none.push(s); return; }
       (k >= t ? up : past).push(s);
