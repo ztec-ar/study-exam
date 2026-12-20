@@ -256,9 +256,13 @@
     var a = e.target.closest ? e.target.closest('a.srow[href]') : null;
     if (!a) return;
     var href = a.getAttribute('href') || '';
-    if (href.charAt(0) === '#') return;          // an in-app route, never a download
-    var u = new URL(href, location.href);
-    var id = u.pathname.replace(/^\//, '') + u.search;
+    var id;
+    if (href.charAt(0) === '#') {
+      id = href.slice(2);                        // an in-app route: the subject's own id
+    } else {
+      var u = new URL(href, location.href);
+      id = u.pathname.replace(/^\//, '') + u.search;
+    }
     if (dl[id]) return;
     e.preventDefault();
     toast('العنصر ده مش متحمّل — نزّله الأول وأنت متصل.');
