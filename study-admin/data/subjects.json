@@ -30,6 +30,13 @@
   "ready": true
  },
  {
+  "id": "auditing-full-exam",
+  "title": "امتحان شامل — المنهج كامل",
+  "exam": "٦٢ سؤال · اختياري وصح/خطأ ومقالي · ٩٠ دقيقة",
+  "href": "../exams/auditing-full.html",
+  "inline": true
+ },
+ {
   "id": "moga-cost",
   "title": "محاسبة التكاليف — ملزمة MOGA",
   "exam": "مراجعة نهائية · 25 صفحة",
