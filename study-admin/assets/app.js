@@ -2493,6 +2493,7 @@
   function orderedSubjects() {
     var t = todayKey(), up = [], past = [], none = [], links = [];
     subjects.forEach(function (s) {
+      if (s.hidden) return;              /* hidden: stays in subjects.json, never renders */
       if (s.href) { links.push(s); return; }
       var k = examKey(s);
       if (k == null) { none.push(s); return; }
@@ -2580,7 +2581,7 @@
       '<div id="bk-box"></div></div></div>';
     wireBackup();
     wireDone();
-    subjects.filter(function (s) { return s.ready && !s.href; }).forEach(function (s) {
+    subjects.filter(function (s) { return s.ready && !s.href && !s.hidden; }).forEach(function (s) {
       getSubject(s.id).then(function (d) {
         var a = answeredCount(d), n = d.cards.length;
         var el = app.querySelector('[data-id="' + s.id + '"]');
