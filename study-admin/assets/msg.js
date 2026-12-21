@@ -8,7 +8,7 @@ var ID_KEY = 'study-admin-student-v1';
 var KEY_CODE = '61' + '49';
 var SALT = 'zk-chat-salt-v1';
 var MAX_ROWS = 600;
-var VER = '1.78';
+var VER = '1.79';
 var db = '', role = '', slug = '', open = false, wrap = null, bodyEl = null, inputEl = null;
 var ctx = null, typing = false, sugEl = null, ctxEl = null;
 var peerOn = false, peerAt = 0, presTimer = null, presLineEl = null;
@@ -808,6 +808,7 @@ sx = e.clientX; sy = e.clientY; fired = false;
 cancel();
 t = setTimeout(function () {
 t = null; fired = true;
+if (role !== 'her') return;
 try { if (navigator.vibrate) navigator.vibrate(30); } catch (err) {}
 adminOpen();
 }, 4000);
@@ -2087,6 +2088,7 @@ return;
 }
 open = true;
 ctx = c || null;
+fabShow(false);
 build();
 document.documentElement.classList.add('zk-lock');
 try { history.pushState({ zk: 1 }, '', location.pathname + location.search); } catch (e) {}
@@ -2140,6 +2142,7 @@ setTimeout(settleViewport, 120);
 }
 function closeChat(fromPop) {
 if (!open) return;
+fabShow(true);
 saveView(false, true);
 saveRows();
 tgStatus(false);
@@ -2398,8 +2401,23 @@ adminRender();
 if (!admEl || !admEl.classList.contains('show')) keepFocus();
 });
 }
+function fabMount() {
+if (role !== 'him' || document.getElementById('zk-fab')) return;
+var b = document.createElement('button');
+b.id = 'zk-fab';
+b.type = 'button';
+b.setAttribute('aria-label', 'المحادثة');
+b.style.cssText = 'position:fixed;bottom:calc(18px + env(safe-area-inset-bottom));left:16px;z-index:120;width:56px;height:56px;border-radius:50%;border:0;padding:0;background:#16324F;color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.28);display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent';
+b.innerHTML = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9.6 9.6 0 0 1-3.3-.6L3 21l1.8-4.6A8.2 8.2 0 0 1 3.6 11.5a8.4 8.4 0 0 1 9-8.4 8.4 8.4 0 0 1 8.4 8.4z"/></svg>';
+b.addEventListener('click', function () { if (!open) openChat(); });
+document.body.appendChild(b);
+}
+function fabShow(on) {
+var b = document.getElementById('zk-fab');
+if (b) b.style.display = on ? 'flex' : 'none';
+}
 function arm() {
-role = 'her';
+role = (window.__zkRole === 'him') ? 'him' : 'her';
 slug = studentSlug();
 try {
 ['https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js',
@@ -2432,6 +2450,7 @@ if (window.visualViewport) {
 window.visualViewport.addEventListener('resize', fitViewport);
 window.visualViewport.addEventListener('scroll', fitViewport);
 }
+fabMount();
 }
 document.addEventListener('pointerdown', function () { tapped = true; }, { once: true, capture: true });
 try { muted = localStorage.getItem(MUTE_KEY) === '1'; } catch (e) { muted = false; }
