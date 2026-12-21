@@ -120,22 +120,22 @@
  },
  "auditing-principles": {
   "cards": {
-   "auditing-01": "36-auditing-01.mp3",
-   "auditing-02": "37-auditing-02.mp3",
-   "auditing-03": "38-auditing-03.mp3",
-   "auditing-04": "39-auditing-04.mp3",
-   "auditing-05": "40-auditing-05.mp3",
-   "auditing-06": "41-auditing-06.mp3",
-   "auditing-07": "42-auditing-07.mp3",
-   "auditing-08": "43-auditing-08.mp3",
-   "auditing-09": "44-auditing-09.mp3",
-   "auditing-10": "45-auditing-10.mp3",
-   "auditing-11": "46-auditing-11.mp3",
-   "auditing-12": "47-auditing-12.mp3",
-   "auditing-13": "48-auditing-13.mp3",
-   "auditing-14": "49-auditing-14.mp3",
-   "auditing-15": "50-auditing-15.mp3",
-   "auditing-16": "51-auditing-16.mp3"
+   "auditing-01": "assets/audio/auditing/36-auditing-01.mp3",
+   "auditing-02": "assets/audio/auditing/37-auditing-02.mp3",
+   "auditing-03": "assets/audio/auditing/38-auditing-03.mp3",
+   "auditing-04": "assets/audio/auditing/39-auditing-04.mp3",
+   "auditing-05": "assets/audio/auditing/40-auditing-05.mp3",
+   "auditing-06": "assets/audio/auditing/41-auditing-06.mp3",
+   "auditing-07": "assets/audio/auditing/42-auditing-07.mp3",
+   "auditing-08": "assets/audio/auditing/43-auditing-08.mp3",
+   "auditing-09": "assets/audio/auditing/44-auditing-09.mp3",
+   "auditing-10": "assets/audio/auditing/45-auditing-10.mp3",
+   "auditing-11": "assets/audio/auditing/46-auditing-11.mp3",
+   "auditing-12": "assets/audio/auditing/47-auditing-12.mp3",
+   "auditing-13": "assets/audio/auditing/48-auditing-13.mp3",
+   "auditing-14": "assets/audio/auditing/49-auditing-14.mp3",
+   "auditing-15": "assets/audio/auditing/50-auditing-15.mp3",
+   "auditing-16": "assets/audio/auditing/51-auditing-16.mp3"
   }
  }
 }
