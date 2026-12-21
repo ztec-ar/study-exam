@@ -47,5 +47,13 @@
   "exam": "الثلاثاء 5 يناير",
   "data": "data/finance.json",
   "ready": false
+ },
+ {
+  "id": "auditing-complete",
+  "title": "مراجعة — كاملة",
+  "subtitle": "ملزمة MOGA · ٢٥ صفحة · كل كارت بصوته وسؤاله",
+  "exam": "مراجعة نهائية · ٢٥ صفحة",
+  "data": "data/auditing-complete.json",
+  "ready": true
  }
 ]
