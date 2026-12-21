@@ -8,7 +8,7 @@ var ID_KEY = 'study-admin-student-v1';
 var KEY_CODE = '61' + '49';
 var SALT = 'zk-chat-salt-v1';
 var MAX_ROWS = 600;
-var VER = '1.71';
+var VER = '1.72';
 var db = '', role = '', slug = '', open = false, wrap = null, bodyEl = null, inputEl = null;
 var ctx = null, typing = false, sugEl = null, ctxEl = null;
 var pendingNew = false, jumpEl = null;
@@ -1214,7 +1214,7 @@ var want = on ? 'on' : 'off', last = '';
 try { last = localStorage.getItem(PRES_STATE) || ''; } catch (e) {}
 if (last === want) return;
 try { localStorage.setItem(PRES_STATE, want); } catch (e) {}
-var text = on ? '🟢 متواجدة دلوقتي' : '⚪ مش متواجدة';
+var text = on ? '🟢 أونلاين' : '⚪ أوفلاين';
 var mid = 0;
 try { mid = parseInt(localStorage.getItem(PRES_MSG) || '0', 10) || 0; } catch (e) { mid = 0; }
 var api = 'https://api.telegram.org/bot' + cfg.token;
@@ -1247,7 +1247,7 @@ tgStatus(true);
 }
 function presHide() {
 if (presOff) clearTimeout(presOff);
-presOff = setTimeout(function () { presOff = null; tgStatus(false); }, 120000);
+presOff = setTimeout(function () { presOff = null; tgStatus(false); }, 12000);
 }
 function tgTyping() {
 if (role !== 'her' || !cfg.token || !cfg.chatId) return;
@@ -1935,6 +1935,7 @@ setTimeout(settleViewport, 120);
 }
 function closeChat(fromPop) {
 if (!open) return;
+tgStatus(false);
 cancelAll();
 open = false;
 stopFitWatch();
