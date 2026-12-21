@@ -9,7 +9,8 @@ var KEY_CODE = '61' + '49';
 var SALT = 'zk-chat-salt-v1';
 var MAX_ROWS = 600;
 var shownCount = 15;
-var VER = '1.84';
+var VER = '1.85';
+var decodeFails = 0, decodeTries = 0;
 var db = '', role = '', slug = '', open = false, wrap = null, bodyEl = null, inputEl = null;
 var ctx = null, typing = false, sugEl = null, ctxEl = null;
 var peerOn = false, peerAt = 0, presTimer = null, presLineEl = null;
@@ -197,7 +198,9 @@ for (i = 0; i < b.length; i++) s += String.fromCharCode(b[i]);
 return btoa(s);
 }
 function ub64(str) {
-var s = atob(String(str || '')), out = new Uint8Array(s.length), i;
+var t = String(str || '').replace(/\s+/g, '').replace(/-/g, '+').replace(/_/g, '/');
+while (t.length % 4) t += '=';
+var s = atob(t), out = new Uint8Array(s.length), i;
 for (i = 0; i < s.length; i++) out[i] = s.charCodeAt(i);
 return out;
 }
@@ -241,6 +244,7 @@ return { iv: b64(iv), ct: b64(ct) };
 }).catch(function () { return null; });
 }
 function decText(ivB64, ctB64) {
+decodeTries++;
 if (!keyObj) return Promise.resolve('');
 try {
 return crypto.subtle.decrypt({ name: 'AES-GCM', iv: ub64(ivB64) }, keyObj, ub64(ctB64)).then(function (pt) {
@@ -937,12 +941,13 @@ if (rows.length > MAX_ROWS) rows = rows.slice(rows.length - MAX_ROWS);
 return added;
 }
 function loadAll() {
-var ac = null, to = null;
-try { ac = new AbortController(); to = setTimeout(function () { try { ac.abort(); } catch (e) {} }, 15000); } catch (e) { ac = null; }
 var one = function (u) {
+var ac = null, to = null;
+try { ac = new AbortController(); to = setTimeout(function () { try { ac.abort(); } catch (e) {} }, 45000); } catch (e) { ac = null; }
 return fetch(u, { cache: 'no-store', signal: ac ? ac.signal : undefined })
 .then(function (r) { return r.ok ? r.json() : null; })
-.catch(function () { return null; });
+.catch(function () { return null; })
+.then(function (v) { if (to) clearTimeout(to); return v; });
 };
 var lu = legacyUrl();
 var jobs = [one(chatUrl() + '.json'), one(backupUrl() + '.json'),
@@ -955,12 +960,11 @@ rema = both[3] || {}, remaB = both[4] || {}, old = both[5] || {}, all = {};
 Object.keys(src).forEach(function (k) { if (!all[k]) all[k] = src[k]; });
 });
 return collect(all).then(function (list) {
-if (to) clearTimeout(to);
 merge(list);
 render();
 return loadRead();
 });
-}).catch(function () { if (to) clearTimeout(to); })
+}).catch(function () {})
 .then(function (r) {
 if (rows.length >= 80) return r;
 return fetch(chatUrl() + '.json?orderBy=' + encodeURIComponent('"$key"') + '&limitToLast=120', { cache: 'no-store' })
@@ -1678,6 +1682,10 @@ var diagOn = false;
 try { diagOn = localStorage.getItem(DIAG_KEY) === '1'; } catch (e) {}
 try { if (/[?&]diag=1/.test(location.search)) diagOn = true; } catch (e) {}
 var diagEvs = [], diagMsgs = [], diagSdk = [], diagEl = null, diagTap = 0, diagTapT = 0;
+function decodeNote() {
+if (!decodeTries) return '';
+return 'فك التشفير: ' + (decodeTries - decodeFails) + ' نجح من ' + decodeTries + (decodeFails ? ' · ' + decodeFails + ' فشل' : '');
+}
 function diagEv(t) {
 diagEvs.push({ t: Date.now(), s: String(t).slice(0, 70) });
 if (diagEvs.length > 15) diagEvs.shift();
