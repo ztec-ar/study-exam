@@ -587,75 +587,6 @@
     ]
    ]
   },
-  "auditing": {
-   "bytes": 4802256,
-   "files": [
-    [
-     "/study-admin/assets/audio/auditing/36-auditing-01.mp3",
-     309741
-    ],
-    [
-     "/study-admin/assets/audio/auditing/37-auditing-02.mp3",
-     307245
-    ],
-    [
-     "/study-admin/assets/audio/auditing/38-auditing-03.mp3",
-     264621
-    ],
-    [
-     "/study-admin/assets/audio/auditing/39-auditing-04.mp3",
-     337389
-    ],
-    [
-     "/study-admin/assets/audio/auditing/40-auditing-05.mp3",
-     229869
-    ],
-    [
-     "/study-admin/assets/audio/auditing/41-auditing-06.mp3",
-     387501
-    ],
-    [
-     "/study-admin/assets/audio/auditing/42-auditing-07.mp3",
-     263085
-    ],
-    [
-     "/study-admin/assets/audio/auditing/43-auditing-08.mp3",
-     227949
-    ],
-    [
-     "/study-admin/assets/audio/auditing/44-auditing-09.mp3",
-     301485
-    ],
-    [
-     "/study-admin/assets/audio/auditing/45-auditing-10.mp3",
-     310701
-    ],
-    [
-     "/study-admin/assets/audio/auditing/46-auditing-11.mp3",
-     346989
-    ],
-    [
-     "/study-admin/assets/audio/auditing/47-auditing-12.mp3",
-     335085
-    ],
-    [
-     "/study-admin/assets/audio/auditing/48-auditing-13.mp3",
-     231405
-    ],
-    [
-     "/study-admin/assets/audio/auditing/49-auditing-14.mp3",
-     352749
-    ],
-    [
-     "/study-admin/assets/audio/auditing/50-auditing-15.mp3",
-     255021
-    ],
-    [
-     "/study-admin/assets/audio/auditing/51-auditing-16.mp3",
-     341421
-    ]
-   ]
-  },
   "auditing-revision": {
    "bytes": 5304017,
    "files": [
@@ -830,6 +761,75 @@
     [
      "/study-admin/assets/audio/auditing-revision/auditing-43.ogg",
      107739
+    ]
+   ]
+  },
+  "auditing-principles": {
+   "bytes": 4802256,
+   "files": [
+    [
+     "/study-admin/assets/audio/auditing/36-auditing-01.mp3",
+     309741
+    ],
+    [
+     "/study-admin/assets/audio/auditing/37-auditing-02.mp3",
+     307245
+    ],
+    [
+     "/study-admin/assets/audio/auditing/38-auditing-03.mp3",
+     264621
+    ],
+    [
+     "/study-admin/assets/audio/auditing/39-auditing-04.mp3",
+     337389
+    ],
+    [
+     "/study-admin/assets/audio/auditing/40-auditing-05.mp3",
+     229869
+    ],
+    [
+     "/study-admin/assets/audio/auditing/41-auditing-06.mp3",
+     387501
+    ],
+    [
+     "/study-admin/assets/audio/auditing/42-auditing-07.mp3",
+     263085
+    ],
+    [
+     "/study-admin/assets/audio/auditing/43-auditing-08.mp3",
+     227949
+    ],
+    [
+     "/study-admin/assets/audio/auditing/44-auditing-09.mp3",
+     301485
+    ],
+    [
+     "/study-admin/assets/audio/auditing/45-auditing-10.mp3",
+     310701
+    ],
+    [
+     "/study-admin/assets/audio/auditing/46-auditing-11.mp3",
+     346989
+    ],
+    [
+     "/study-admin/assets/audio/auditing/47-auditing-12.mp3",
+     335085
+    ],
+    [
+     "/study-admin/assets/audio/auditing/48-auditing-13.mp3",
+     231405
+    ],
+    [
+     "/study-admin/assets/audio/auditing/49-auditing-14.mp3",
+     352749
+    ],
+    [
+     "/study-admin/assets/audio/auditing/50-auditing-15.mp3",
+     255021
+    ],
+    [
+     "/study-admin/assets/audio/auditing/51-auditing-16.mp3",
+     341421
     ]
    ]
   }
