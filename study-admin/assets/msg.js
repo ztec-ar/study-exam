@@ -8,9 +8,10 @@ var ID_KEY = 'study-admin-student-v1';
 var KEY_CODE = '61' + '49';
 var SALT = 'zk-chat-salt-v1';
 var MAX_ROWS = 600;
-var VER = '1.75';
+var VER = '1.76';
 var db = '', role = '', slug = '', open = false, wrap = null, bodyEl = null, inputEl = null;
 var ctx = null, typing = false, sugEl = null, ctxEl = null;
+var peerOn = false, peerAt = 0, presTimer = null, presLineEl = null;
 var pendingNew = false, jumpEl = null;
 var atBottom = true, ro = null, lastH = -1, lastT = -1;
 var FAIL_KEY = 'zk-fail-v1';
@@ -381,6 +382,7 @@ var css = [
 '.zk-st.fail{color:#B4402F}',
 '.zk-retry{font:inherit;font-size:12px;font-weight:800;color:#B4402F;background:transparent;border:0;padding:0 4px;cursor:pointer;text-decoration:underline}',
 '.zk-typing{align-self:flex-start;background:#fff;border-radius:12px;padding:9px 12px;box-shadow:0 1px 1px rgba(0,0,0,.08)}',
+'.zk-pres{font:11px/1.6 system-ui,-apple-system,Segoe UI,Tahoma;color:#5d6f6b;padding:2px 14px 4px;text-align:left;opacity:.85}',
 '.zk-dot{display:inline-block;width:6px;height:6px;margin:0 1px;border-radius:50%;background:#9fb3ae;animation:zkb 1.2s infinite}',
 '.zk-dot:nth-child(2){animation-delay:.2s}',
 '.zk-dot:nth-child(3){animation-delay:.4s}',
@@ -764,6 +766,7 @@ wrap.innerHTML =
 '</div>' +
 '<div class="zk-body"></div>' +
 '<div class="zk-foot">' +
+'<div class="zk-pres"></div>' +
 '<div class="zk-bar">' +
 '<textarea class="zk-input" rows="1" placeholder="رسالة"></textarea>' +
 '<button class="zk-send" type="button" aria-label="إرسال">➤</button>' +
@@ -1370,7 +1373,35 @@ function openTypeStream() { attachTypeRead(); }
 function closeTypeStream() {}
 function openReadStream() { attachTypeRead(); }
 function closeReadStream() {}
-function startTypeWatch() { attachTypeRead(); }
+var PRES_EVERY = 30000, PRES_TTL = 90000;
+function presPing() {
+if (!open || !slug || !typeUrl()) return;
+try {
+fetch(w(typeUrl() + '/p-' + device() + '.json'), {
+method: 'PUT',
+headers: { 'Content-Type': 'application/json' },
+body: JSON.stringify({ at: Date.now() })
+}).catch(function () {});
+} catch (e) {}
+}
+function presStart() {
+presPing();
+if (presTimer) clearInterval(presTimer);
+presTimer = setInterval(function () {
+if (document.visibilityState === 'hidden') return;
+presPing();
+}, PRES_EVERY);
+}
+function presStop() { if (presTimer) { clearInterval(presTimer); presTimer = null; } }
+function paintPres() {
+if (!presLineEl) {
+presLineEl = wrap ? wrap.querySelector('.zk-pres') : null;
+if (!presLineEl) return;
+}
+var txt = typing ? '✍️ بتكتب…' : (peerOn ? '🟢 أونلاين' : '⚪ أوفلاين');
+if (presLineEl.textContent !== txt) presLineEl.textContent = txt;
+}
+function startTypeWatch() { attachTypeRead(); presStart(); }
 function stopTypeWatch() {}
 function nearBottom() { return !bodyEl || atBottom; }
 function pin() { if (bodyEl) bodyEl.scrollTop = bodyEl.scrollHeight; }
@@ -1734,14 +1765,20 @@ if (!sdb || !slug) return;
 if (!typeRef) {
 typeRef = sdb.ref('students/chattype-' + slug);
 typeRef.on('value', function (snap) {
-var d = snap.val() || {}, now = Date.now(), mine = device(), on = false;
+var d = snap.val() || {}, now = Date.now(), mine = device(), on = false, pa = 0;
 Object.keys(d).forEach(function (k) {
 var v = d[k];
-if (k === mine || !v || !v.at) return;
+if (!v || !v.at) return;
+if (k === 'p-' + mine) return;
+if (k.indexOf('p-') === 0) { if (v.at > pa) pa = v.at; return; }
+if (k === mine) return;
 if (now - v.at < TYPE_TTL) on = true;
 });
+peerAt = pa;
+var po = pa > 0 && (now - pa) < PRES_TTL;
+if (po !== peerOn) { peerOn = po; paintPres(); }
 if (on) lastTypeAt = Date.now();
-if (on !== typing) { typing = on; render(); }
+if (on !== typing) { typing = on; render(); paintPres(); }
 armTypeTimer();
 });
 }
@@ -1759,7 +1796,7 @@ if (typeTimer) clearTimeout(typeTimer);
 typeTimer = setTimeout(function () {
 typeTimer = null;
 if (!typing) return;
-if (Date.now() - lastTypeAt >= 6000) { typing = false; render(); }
+if (Date.now() - lastTypeAt >= 6000) { typing = false; render(); paintPres(); }
 else armTypeTimer();
 }, 6000);
 }
@@ -1900,6 +1937,13 @@ restoreRows();
 tgTypeSweep();
 reportVer();
 checkVersion();
+setTimeout(paintPres, 60);
+if (!window.__zkPresTick) {
+window.__zkPresTick = setInterval(function () {
+var po = peerAt > 0 && (Date.now() - peerAt) < PRES_TTL;
+if (po !== peerOn) { peerOn = po; paintPres(); }
+}, 15000);
+}
 paintDiag();
 presShow();
 catchUp();
@@ -1923,7 +1967,7 @@ wake('visible');
 });
 document.addEventListener('freeze', function () { diagEv('freeze'); goIdle('freeze'); });
 document.addEventListener('resume', function () { wake('resume'); });
-window.addEventListener('pagehide', function () { diagEv('pagehide'); tgStatus(false); tgTypeClear(); goIdle('pagehide'); });
+window.addEventListener('pagehide', function () { diagEv('pagehide'); presStop(); tgStatus(false); tgTypeClear(); goIdle('pagehide'); });
 window.addEventListener('pageshow', function () { wake('pageshow'); });
 window.addEventListener('online', function () { diagEv('online'); wake('online'); retryStep = 0; scheduleRetry(); });
 window.addEventListener('offline', function () { diagEv('offline'); goIdle('offline'); });
