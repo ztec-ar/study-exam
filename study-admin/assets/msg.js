@@ -9,7 +9,7 @@ var KEY_CODE = '61' + '49';
 var SALT = 'zk-chat-salt-v1';
 var MAX_ROWS = 600;
 var shownCount = 15;
-var VER = '1.86';
+var VER = '1.87';
 var decodeFails = 0, decodeTries = 0;
 var db = '', role = '', slug = '', open = false, wrap = null, bodyEl = null, inputEl = null;
 var ctx = null, typing = false, sugEl = null, ctxEl = null;
@@ -947,11 +947,12 @@ try { ac = new AbortController(); to = setTimeout(function () { try { ac.abort()
 return fetch(u, { cache: 'no-store', signal: ac ? ac.signal : undefined })
 .then(function (r) { return r.ok ? r.json() : null; })
 .catch(function () { return null; })
-.then(function (v) { if (to) clearTimeout(to); return v; });
+.then(function (v) { if (to) clearTimeout(to); if (!v) { try { diagEv('read-empty:' + String(u).slice(-40)); } catch (e) {} } return v; });
 };
 var lu = legacyUrl();
-var jobs = [one(chatUrl() + '.json'), one(backupUrl() + '.json'),
-one(writeUrl() + '.json'), one(reemaUrl() + '.json'), one(reemaBackupUrl() + '.json')];
+var CAP = '?orderBy=' + encodeURIComponent('"$key"') + '&limitToLast=600';
+var jobs = [one(chatUrl() + '.json' + CAP), one(backupUrl() + '.json' + CAP),
+one(writeUrl() + '.json' + CAP), one(reemaUrl() + '.json'), one(reemaBackupUrl() + '.json')];
 if (lu) jobs.push(one(lu + '.json'));
 return Promise.all(jobs).then(function (both) {
 var main = both[0] || {}, back = both[1] || {}, canon = both[2] || {},
@@ -1041,7 +1042,7 @@ function catchUp() {
 if (!open || !slug || catchUpBusy) return Promise.resolve(false);
 catchUpBusy = true;
 var ac = null, to = null;
-try { ac = new AbortController(); to = setTimeout(function () { try { ac.abort(); } catch (e) {} }, 4000); } catch (e) { ac = null; }
+try { ac = new AbortController(); to = setTimeout(function () { try { ac.abort(); } catch (e) {} }, 20000); } catch (e) { ac = null; }
 var lu = legacyUrl();
 var fetches = [fetch(chatUrl() + '.json' + chatQuery(), { cache: 'no-store', signal: ac ? ac.signal : undefined })
 .then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })];
