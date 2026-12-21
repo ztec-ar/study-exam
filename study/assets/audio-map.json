@@ -1,469 +1,599 @@
 {
-  "v": 1,
-  "subjects": {
-    "cost": {
-      "cards": {
-        "cost-001": {
-          "src": "2-cost-001.mp3"
-        },
-        "cost-002": {
-          "src": "3-cost-002.mp3"
-        },
-        "cost-003": {
-          "src": "4-cost-003.mp3"
-        },
-        "cost-004": {
-          "src": "5-cost-004.mp3"
-        },
-        "cost-005": {
-          "src": "6-cost-005.mp3"
-        },
-        "cost-006": {
-          "src": "7-cost-006.mp3"
-        },
-        "cost-007": {
-          "src": "8-cost-007.mp3"
-        },
-        "cost-008": {
-          "src": "9-cost-008.mp3"
-        },
-        "cost-009": {
-          "src": "10-cost-009.mp3"
-        },
-        "cost-010": {
-          "src": "1-cost-010-v2.mp3"
-        },
-        "cost-011": {
-          "src": "12-cost-011.mp3"
-        },
-        "cost-012": {
-          "src": "13-cost-012-v2.mp3"
-        },
-        "cost-013": {
-          "src": "14-cost-013.mp3"
-        },
-        "cost-014": {
-          "src": "15-cost-014.mp3"
-        },
-        "cost-015": {
-          "src": "16-cost-015.mp3"
-        },
-        "cost-016": {
-          "src": "17-cost-016.mp3"
-        },
-        "cost-017": {
-          "src": "18-cost-017.mp3"
-        },
-        "cost-018": {
-          "src": "19-cost-018.mp3"
-        },
-        "cost-019": {
-          "src": "20-cost-019.mp3"
-        },
-        "cost-020": {
-          "src": "21-cost-020.mp3"
-        },
-        "cost-021": {
-          "src": "22-cost-021.mp3"
-        },
-        "cost-022": {
-          "src": "23-cost-022.mp3"
-        },
-        "cost-023": {
-          "src": "24-cost-023.mp3"
-        },
-        "cost-024": {
-          "src": "25-cost-024.mp3"
-        },
-        "cost-025": {
-          "src": "14-cost-025-v2.mp3"
-        },
-        "cost-026": {
-          "src": "27-cost-026.mp3"
-        },
-        "cost-027": {
-          "src": "28-cost-027.mp3"
-        },
-        "cost-028": {
-          "src": "1-cost-028-v2.mp3"
-        },
-        "cost-029": {
-          "src": "15-cost-029-v2.mp3"
-        },
-        "cost-030": {
-          "src": "31-cost-030.mp3"
-        },
-        "cost-031": {
-          "src": "32-cost-031.mp3"
-        },
-        "cost-032": {
-          "src": "33-cost-032.mp3"
-        },
-        "cost-033": {
-          "src": "34-cost-033.mp3"
-        },
-        "cost-034": {
-          "src": "2-cost-034-v2.mp3"
-        },
-        "cost-035": {
-          "src": "36-cost-035.mp3"
-        },
-        "cost-036": {
-          "src": "37-cost-036.mp3"
-        },
-        "cost-037": {
-          "src": "38-cost-037.mp3"
-        },
-        "cost-038": {
-          "src": "39-cost-038.mp3"
-        },
-        "cost-039": {
-          "src": "40-cost-039.mp3"
-        },
-        "cost-040": {
-          "src": "41-cost-040.mp3"
-        },
-        "cost-041": {
-          "src": "42-cost-041.mp3"
-        },
-        "cost-042": {
-          "src": "43-cost-042.mp3"
-        },
-        "cost-043": {
-          "src": "44-cost-043.mp3"
-        },
-        "cost-044": {
-          "src": "45-cost-044.mp3"
-        },
-        "cost-045": {
-          "src": "46-cost-045.mp3"
-        },
-        "cost-046": {
-          "src": "47-cost-046.mp3"
-        },
-        "cost-047": {
-          "src": "48-cost-047.mp3"
-        },
-        "cost-048": {
-          "src": "49-cost-048.mp3"
-        },
-        "cost-049": {
-          "src": "50-cost-049.mp3"
-        },
-        "cost-050": {
-          "src": "3-cost-050-v2.mp3"
-        },
-        "cost-051": {
-          "src": "52-cost-051.mp3"
-        },
-        "cost-052": {
-          "src": "53-cost-052.mp3"
-        },
-        "cost-053": {
-          "src": "54-cost-053.mp3"
-        },
-        "cost-054": {
-          "src": "55-cost-054.mp3"
-        },
-        "cost-055": {
-          "src": "56-cost-055.mp3"
-        },
-        "cost-056": {
-          "src": "57-cost-056.mp3"
-        },
-        "cost-057": {
-          "src": "58-cost-057.mp3"
-        },
-        "cost-058": {
-          "src": "59-cost-058.mp3"
-        },
-        "cost-059": {
-          "src": "60-cost-059.mp3"
-        },
-        "cost-101": {
-          "src": "61-cost-101.mp3"
-        },
-        "cost-102": {
-          "src": "62-cost-102.mp3"
-        },
-        "cost-103": {
-          "src": "63-cost-103.mp3"
-        },
-        "cost-104": {
-          "src": "64-cost-104.mp3"
-        },
-        "cost-105": {
-          "src": "65-cost-105.mp3"
-        },
-        "cost-106": {
-          "src": "66-cost-106.mp3"
-        },
-        "cost-107": {
-          "src": "67-cost-107.mp3"
-        },
-        "cost-108": {
-          "src": "68-cost-108.mp3"
-        },
-        "cost-109": {
-          "src": "69-cost-109.mp3"
-        },
-        "cost-110": {
-          "src": "70-cost-110.mp3"
-        },
-        "cost-111": {
-          "src": "2-cost-111-v2.mp3"
-        },
-        "cost-112": {
-          "src": "72-cost-112.mp3"
-        },
-        "cost-113": {
-          "src": "73-cost-113.mp3"
-        },
-        "cost-114": {
-          "src": "74-cost-114.mp3"
-        },
-        "cost-115": {
-          "src": "75-cost-115.mp3"
-        },
-        "cost-116": {
-          "src": "76-cost-116.mp3"
-        },
-        "cost-117": {
-          "src": "77-cost-117.mp3"
-        },
-        "cost-118": {
-          "src": "78-cost-118.mp3"
-        },
-        "cost-119": {
-          "src": "79-cost-119.mp3"
-        },
-        "cost-120": {
-          "src": "80-cost-120.mp3"
-        },
-        "cost-121": {
-          "src": "81-cost-121.mp3"
-        },
-        "cost-122": {
-          "src": "82-cost-122.mp3"
-        },
-        "cost-123": {
-          "src": "83-cost-123.mp3"
-        },
-        "cost-124": {
-          "src": "84-cost-124.mp3"
-        },
-        "cost-125": {
-          "src": "85-cost-125.mp3"
-        },
-        "cost-126": {
-          "src": "86-cost-126.mp3"
-        },
-        "cost-127": {
-          "src": "3-cost-127-v2.mp3"
-        },
-        "cost-128": {
-          "src": "4-cost-128-v2.mp3"
-        },
-        "cost-129": {
-          "src": "89-cost-129.mp3"
-        },
-        "cost-130": {
-          "src": "90-cost-130.mp3"
-        },
-        "cost-131": {
-          "src": "91-cost-131.mp3"
-        },
-        "cost-132": {
-          "src": "92-cost-132.mp3"
-        },
-        "cost-133": {
-          "src": "93-cost-133.mp3"
-        },
-        "cost-134": {
-          "src": "94-cost-134.mp3"
-        },
-        "cost-135": {
-          "src": "95-cost-135.mp3"
-        },
-        "cost-136": {
-          "src": "96-cost-136.mp3"
-        },
-        "cost-137": {
-          "src": "97-cost-137.mp3"
-        },
-        "cost-138": {
-          "src": "98-cost-138.mp3"
-        },
-        "cost-139": {
-          "src": "99-cost-139.mp3"
-        },
-        "cost-140": {
-          "src": "100-cost-140.mp3"
-        },
-        "cost-141": {
-          "src": "101-cost-141.mp3"
-        },
-        "cost-142": {
-          "src": "149-cost-142.mp3"
-        },
-        "cost-143": {
-          "src": "150-cost-143.mp3"
-        },
-        "cost-144": {
-          "src": "151-cost-144.mp3"
-        },
-        "cost-145": {
-          "src": "152-cost-145.mp3"
-        },
-        "cost-146": {
-          "src": "153-cost-146.mp3"
-        },
-        "cost-147": {
-          "src": "154-cost-147.mp3"
-        },
-        "cost-148": {
-          "src": "155-cost-148.mp3"
-        },
-        "cost-149": {
-          "src": "156-cost-149.mp3"
-        },
-        "cost-150": {
-          "src": "157-cost-150.mp3"
-        },
-        "cost-151": {
-          "src": "158-cost-151.mp3"
-        },
-        "cost-152": {
-          "src": "159-cost-152.mp3"
-        },
-        "cost-153": {
-          "src": "160-cost-153.mp3"
-        },
-        "cost-154": {
-          "src": "161-cost-154.mp3"
-        },
-        "cost-155": {
-          "src": "162-cost-155.mp3"
-        },
-        "cost-156": {
-          "src": "163-cost-156.mp3"
-        },
-        "cost-157": {
-          "src": "164-cost-157.mp3"
-        },
-        "cost-158": {
-          "src": "165-cost-158.mp3"
-        },
-        "cost-159": {
-          "src": "166-cost-159.mp3"
-        },
-        "cost-160": {
-          "src": "167-cost-160.mp3"
-        },
-        "cost-161": {
-          "src": "168-cost-161.mp3"
-        },
-        "cost-162": {
-          "src": "169-cost-162.mp3"
-        },
-        "cost-163": {
-          "src": "170-cost-163.mp3"
-        },
-        "cost-164": {
-          "src": "171-cost-164.mp3"
-        },
-        "cost-165": {
-          "src": "172-cost-165.mp3"
-        },
-        "cost-166": {
-          "src": "173-cost-166.mp3"
-        },
-        "cost-167": {
-          "src": "174-cost-167.mp3"
-        },
-        "cost-168": {
-          "src": "175-cost-168.mp3"
-        },
-        "cost-169": {
-          "src": "176-cost-169.mp3"
-        },
-        "cost-170": {
-          "src": "177-cost-170.mp3"
-        },
-        "cost-171": {
-          "src": "178-cost-171.mp3"
-        },
-        "cost-172": {
-          "src": "179-cost-172.mp3"
-        },
-        "cost-173": {
-          "src": "180-cost-173.mp3"
-        },
-        "cost-174": {
-          "src": "181-cost-174.mp3"
-        },
-        "cost-175": {
-          "src": "182-cost-175.mp3"
-        },
-        "cost-176": {
-          "src": "183-cost-176.mp3"
-        },
-        "cost-177": {
-          "src": "184-cost-177.mp3"
-        },
-        "cost-178": {
-          "src": "185-cost-178.mp3"
-        },
-        "cost-179": {
-          "src": "186-cost-179.mp3"
-        },
-        "cost-180": {
-          "src": "187-cost-180.mp3"
-        },
-        "cost-181": {
-          "src": "188-cost-181.mp3"
-        },
-        "cost-182": {
-          "src": "189-cost-182.mp3"
-        },
-        "cost-183": {
-          "src": "190-cost-183.mp3"
-        },
-        "cost-184": {
-          "src": "191-cost-184.mp3"
-        },
-        "cost-185": {
-          "src": "4-cost-185-v2.mp3"
-        },
-        "cost-186": {
-          "src": "16-cost-186-v2.mp3"
-        },
-        "cost-187": {
-          "src": "1-cost-187-v2.mp3"
-        },
-        "cost-188": {
-          "src": "195-cost-188.mp3"
-        }
-      }
+ "v": 1,
+ "subjects": {
+  "cost": {
+   "cards": {
+    "cost-001": {
+     "src": "2-cost-001.mp3"
     },
-    "cost-exams": {
-      "cards": {
-        "cost-exams-2019c-00": "5-cost-exams-2019c-00.mp3",
-        "cost-exams-m2-00": "6-cost-exams-m2-00.mp3",
-        "cost-exams-m2f-00": "7-cost-exams-m2f-00.mp3",
-        "cost-exams-m2f-52": "8-cost-exams-m2f-52.mp3",
-        "cost-exams-m2f-53": "9-cost-exams-m2f-53.mp3",
-        "cost-exams-m2f-54": "10-cost-exams-m2f-54.mp3",
-        "cost-exams-m2f-55": "11-cost-exams-m2f-55.mp3",
-        "cost-exams-m2f-56": "12-cost-exams-m2f-56.mp3",
-        "cost-exams-m2f-57": "13-cost-exams-m2f-57.mp3",
-        "cost-exams-m2w-00": "14-cost-exams-m2w-00.mp3",
-        "cost-exams-m2x-00": "15-cost-exams-m2x-00.mp3",
-        "cost-exams-m3-08": "16-cost-exams-m3-08.mp3",
-        "cost-exams-m3-36": "17-cost-exams-m3-36.mp3",
-        "cost-exams-m3tf-00": "18-cost-exams-m3tf-00.mp3",
-        "cost-exams-00": "cost-exams-00.mp3"
-      }
+    "cost-002": {
+     "src": "3-cost-002.mp3"
+    },
+    "cost-003": {
+     "src": "4-cost-003.mp3"
+    },
+    "cost-004": {
+     "src": "5-cost-004.mp3"
+    },
+    "cost-005": {
+     "src": "6-cost-005.mp3"
+    },
+    "cost-006": {
+     "src": "7-cost-006.mp3"
+    },
+    "cost-007": {
+     "src": "8-cost-007.mp3"
+    },
+    "cost-008": {
+     "src": "9-cost-008.mp3"
+    },
+    "cost-009": {
+     "src": "10-cost-009.mp3"
+    },
+    "cost-010": {
+     "src": "1-cost-010-v2.mp3"
+    },
+    "cost-011": {
+     "src": "12-cost-011.mp3"
+    },
+    "cost-012": {
+     "src": "13-cost-012-v2.mp3"
+    },
+    "cost-013": {
+     "src": "14-cost-013.mp3"
+    },
+    "cost-014": {
+     "src": "15-cost-014.mp3"
+    },
+    "cost-015": {
+     "src": "16-cost-015.mp3"
+    },
+    "cost-016": {
+     "src": "17-cost-016.mp3"
+    },
+    "cost-017": {
+     "src": "18-cost-017.mp3"
+    },
+    "cost-018": {
+     "src": "19-cost-018.mp3"
+    },
+    "cost-019": {
+     "src": "20-cost-019.mp3"
+    },
+    "cost-020": {
+     "src": "21-cost-020.mp3"
+    },
+    "cost-021": {
+     "src": "22-cost-021.mp3"
+    },
+    "cost-022": {
+     "src": "23-cost-022.mp3"
+    },
+    "cost-023": {
+     "src": "24-cost-023.mp3"
+    },
+    "cost-024": {
+     "src": "25-cost-024.mp3"
+    },
+    "cost-025": {
+     "src": "14-cost-025-v2.mp3"
+    },
+    "cost-026": {
+     "src": "27-cost-026.mp3"
+    },
+    "cost-027": {
+     "src": "28-cost-027.mp3"
+    },
+    "cost-028": {
+     "src": "1-cost-028-v2.mp3"
+    },
+    "cost-029": {
+     "src": "15-cost-029-v2.mp3"
+    },
+    "cost-030": {
+     "src": "31-cost-030.mp3"
+    },
+    "cost-031": {
+     "src": "32-cost-031.mp3"
+    },
+    "cost-032": {
+     "src": "33-cost-032.mp3"
+    },
+    "cost-033": {
+     "src": "34-cost-033.mp3"
+    },
+    "cost-034": {
+     "src": "2-cost-034-v2.mp3"
+    },
+    "cost-035": {
+     "src": "36-cost-035.mp3"
+    },
+    "cost-036": {
+     "src": "37-cost-036.mp3"
+    },
+    "cost-037": {
+     "src": "38-cost-037.mp3"
+    },
+    "cost-038": {
+     "src": "39-cost-038.mp3"
+    },
+    "cost-039": {
+     "src": "40-cost-039.mp3"
+    },
+    "cost-040": {
+     "src": "41-cost-040.mp3"
+    },
+    "cost-041": {
+     "src": "42-cost-041.mp3"
+    },
+    "cost-042": {
+     "src": "43-cost-042.mp3"
+    },
+    "cost-043": {
+     "src": "44-cost-043.mp3"
+    },
+    "cost-044": {
+     "src": "45-cost-044.mp3"
+    },
+    "cost-045": {
+     "src": "46-cost-045.mp3"
+    },
+    "cost-046": {
+     "src": "47-cost-046.mp3"
+    },
+    "cost-047": {
+     "src": "48-cost-047.mp3"
+    },
+    "cost-048": {
+     "src": "49-cost-048.mp3"
+    },
+    "cost-049": {
+     "src": "50-cost-049.mp3"
+    },
+    "cost-050": {
+     "src": "3-cost-050-v2.mp3"
+    },
+    "cost-051": {
+     "src": "52-cost-051.mp3"
+    },
+    "cost-052": {
+     "src": "53-cost-052.mp3"
+    },
+    "cost-053": {
+     "src": "54-cost-053.mp3"
+    },
+    "cost-054": {
+     "src": "55-cost-054.mp3"
+    },
+    "cost-055": {
+     "src": "56-cost-055.mp3"
+    },
+    "cost-056": {
+     "src": "57-cost-056.mp3"
+    },
+    "cost-057": {
+     "src": "58-cost-057.mp3"
+    },
+    "cost-058": {
+     "src": "59-cost-058.mp3"
+    },
+    "cost-059": {
+     "src": "60-cost-059.mp3"
+    },
+    "cost-101": {
+     "src": "61-cost-101.mp3"
+    },
+    "cost-102": {
+     "src": "62-cost-102.mp3"
+    },
+    "cost-103": {
+     "src": "63-cost-103.mp3"
+    },
+    "cost-104": {
+     "src": "64-cost-104.mp3"
+    },
+    "cost-105": {
+     "src": "65-cost-105.mp3"
+    },
+    "cost-106": {
+     "src": "66-cost-106.mp3"
+    },
+    "cost-107": {
+     "src": "67-cost-107.mp3"
+    },
+    "cost-108": {
+     "src": "68-cost-108.mp3"
+    },
+    "cost-109": {
+     "src": "69-cost-109.mp3"
+    },
+    "cost-110": {
+     "src": "70-cost-110.mp3"
+    },
+    "cost-111": {
+     "src": "2-cost-111-v2.mp3"
+    },
+    "cost-112": {
+     "src": "72-cost-112.mp3"
+    },
+    "cost-113": {
+     "src": "73-cost-113.mp3"
+    },
+    "cost-114": {
+     "src": "74-cost-114.mp3"
+    },
+    "cost-115": {
+     "src": "75-cost-115.mp3"
+    },
+    "cost-116": {
+     "src": "76-cost-116.mp3"
+    },
+    "cost-117": {
+     "src": "77-cost-117.mp3"
+    },
+    "cost-118": {
+     "src": "78-cost-118.mp3"
+    },
+    "cost-119": {
+     "src": "79-cost-119.mp3"
+    },
+    "cost-120": {
+     "src": "80-cost-120.mp3"
+    },
+    "cost-121": {
+     "src": "81-cost-121.mp3"
+    },
+    "cost-122": {
+     "src": "82-cost-122.mp3"
+    },
+    "cost-123": {
+     "src": "83-cost-123.mp3"
+    },
+    "cost-124": {
+     "src": "84-cost-124.mp3"
+    },
+    "cost-125": {
+     "src": "85-cost-125.mp3"
+    },
+    "cost-126": {
+     "src": "86-cost-126.mp3"
+    },
+    "cost-127": {
+     "src": "3-cost-127-v2.mp3"
+    },
+    "cost-128": {
+     "src": "4-cost-128-v2.mp3"
+    },
+    "cost-129": {
+     "src": "89-cost-129.mp3"
+    },
+    "cost-130": {
+     "src": "90-cost-130.mp3"
+    },
+    "cost-131": {
+     "src": "91-cost-131.mp3"
+    },
+    "cost-132": {
+     "src": "92-cost-132.mp3"
+    },
+    "cost-133": {
+     "src": "93-cost-133.mp3"
+    },
+    "cost-134": {
+     "src": "94-cost-134.mp3"
+    },
+    "cost-135": {
+     "src": "95-cost-135.mp3"
+    },
+    "cost-136": {
+     "src": "96-cost-136.mp3"
+    },
+    "cost-137": {
+     "src": "97-cost-137.mp3"
+    },
+    "cost-138": {
+     "src": "98-cost-138.mp3"
+    },
+    "cost-139": {
+     "src": "99-cost-139.mp3"
+    },
+    "cost-140": {
+     "src": "100-cost-140.mp3"
+    },
+    "cost-141": {
+     "src": "101-cost-141.mp3"
+    },
+    "cost-142": {
+     "src": "149-cost-142.mp3"
+    },
+    "cost-143": {
+     "src": "150-cost-143.mp3"
+    },
+    "cost-144": {
+     "src": "151-cost-144.mp3"
+    },
+    "cost-145": {
+     "src": "152-cost-145.mp3"
+    },
+    "cost-146": {
+     "src": "153-cost-146.mp3"
+    },
+    "cost-147": {
+     "src": "154-cost-147.mp3"
+    },
+    "cost-148": {
+     "src": "155-cost-148.mp3"
+    },
+    "cost-149": {
+     "src": "156-cost-149.mp3"
+    },
+    "cost-150": {
+     "src": "157-cost-150.mp3"
+    },
+    "cost-151": {
+     "src": "158-cost-151.mp3"
+    },
+    "cost-152": {
+     "src": "159-cost-152.mp3"
+    },
+    "cost-153": {
+     "src": "160-cost-153.mp3"
+    },
+    "cost-154": {
+     "src": "161-cost-154.mp3"
+    },
+    "cost-155": {
+     "src": "162-cost-155.mp3"
+    },
+    "cost-156": {
+     "src": "163-cost-156.mp3"
+    },
+    "cost-157": {
+     "src": "164-cost-157.mp3"
+    },
+    "cost-158": {
+     "src": "165-cost-158.mp3"
+    },
+    "cost-159": {
+     "src": "166-cost-159.mp3"
+    },
+    "cost-160": {
+     "src": "167-cost-160.mp3"
+    },
+    "cost-161": {
+     "src": "168-cost-161.mp3"
+    },
+    "cost-162": {
+     "src": "169-cost-162.mp3"
+    },
+    "cost-163": {
+     "src": "170-cost-163.mp3"
+    },
+    "cost-164": {
+     "src": "171-cost-164.mp3"
+    },
+    "cost-165": {
+     "src": "172-cost-165.mp3"
+    },
+    "cost-166": {
+     "src": "173-cost-166.mp3"
+    },
+    "cost-167": {
+     "src": "174-cost-167.mp3"
+    },
+    "cost-168": {
+     "src": "175-cost-168.mp3"
+    },
+    "cost-169": {
+     "src": "176-cost-169.mp3"
+    },
+    "cost-170": {
+     "src": "177-cost-170.mp3"
+    },
+    "cost-171": {
+     "src": "178-cost-171.mp3"
+    },
+    "cost-172": {
+     "src": "179-cost-172.mp3"
+    },
+    "cost-173": {
+     "src": "180-cost-173.mp3"
+    },
+    "cost-174": {
+     "src": "181-cost-174.mp3"
+    },
+    "cost-175": {
+     "src": "182-cost-175.mp3"
+    },
+    "cost-176": {
+     "src": "183-cost-176.mp3"
+    },
+    "cost-177": {
+     "src": "184-cost-177.mp3"
+    },
+    "cost-178": {
+     "src": "185-cost-178.mp3"
+    },
+    "cost-179": {
+     "src": "186-cost-179.mp3"
+    },
+    "cost-180": {
+     "src": "187-cost-180.mp3"
+    },
+    "cost-181": {
+     "src": "188-cost-181.mp3"
+    },
+    "cost-182": {
+     "src": "189-cost-182.mp3"
+    },
+    "cost-183": {
+     "src": "190-cost-183.mp3"
+    },
+    "cost-184": {
+     "src": "191-cost-184.mp3"
+    },
+    "cost-185": {
+     "src": "4-cost-185-v2.mp3"
+    },
+    "cost-186": {
+     "src": "16-cost-186-v2.mp3"
+    },
+    "cost-187": {
+     "src": "1-cost-187-v2.mp3"
+    },
+    "cost-188": {
+     "src": "195-cost-188.mp3"
     }
+   }
+  },
+  "cost-exams": {
+   "cards": {
+    "cost-exams-2019c-00": "5-cost-exams-2019c-00.mp3",
+    "cost-exams-m2-00": "6-cost-exams-m2-00.mp3",
+    "cost-exams-m2f-00": "7-cost-exams-m2f-00.mp3",
+    "cost-exams-m2f-52": "8-cost-exams-m2f-52.mp3",
+    "cost-exams-m2f-53": "9-cost-exams-m2f-53.mp3",
+    "cost-exams-m2f-54": "10-cost-exams-m2f-54.mp3",
+    "cost-exams-m2f-55": "11-cost-exams-m2f-55.mp3",
+    "cost-exams-m2f-56": "12-cost-exams-m2f-56.mp3",
+    "cost-exams-m2f-57": "13-cost-exams-m2f-57.mp3",
+    "cost-exams-m2w-00": "14-cost-exams-m2w-00.mp3",
+    "cost-exams-m2x-00": "15-cost-exams-m2x-00.mp3",
+    "cost-exams-m3-08": "16-cost-exams-m3-08.mp3",
+    "cost-exams-m3-36": "17-cost-exams-m3-36.mp3",
+    "cost-exams-m3tf-00": "18-cost-exams-m3tf-00.mp3",
+    "cost-exams-00": "cost-exams-00.mp3"
+   }
+  },
+  "monshaat": {
+   "cards": {
+    "specialized-entities-01": {
+     "src": "specialized-entities-01.mp3"
+    },
+    "specialized-entities-02": {
+     "src": "specialized-entities-02.mp3"
+    },
+    "specialized-entities-03": {
+     "src": "specialized-entities-03.mp3"
+    },
+    "specialized-entities-04": {
+     "src": "specialized-entities-04.mp3"
+    },
+    "specialized-entities-05": {
+     "src": "specialized-entities-05.mp3"
+    },
+    "specialized-entities-06": {
+     "src": "specialized-entities-06.mp3"
+    },
+    "specialized-entities-07": {
+     "src": "specialized-entities-07.mp3"
+    },
+    "specialized-entities-08": {
+     "src": "specialized-entities-08.mp3"
+    },
+    "specialized-entities-09": {
+     "src": "specialized-entities-09.mp3"
+    },
+    "specialized-entities-10": {
+     "src": "specialized-entities-10.mp3"
+    },
+    "specialized-entities-11": {
+     "src": "specialized-entities-11.mp3"
+    },
+    "specialized-entities-12": {
+     "src": "specialized-entities-12.mp3"
+    },
+    "specialized-entities-13": {
+     "src": "specialized-entities-13.mp3"
+    },
+    "specialized-entities-14": {
+     "src": "specialized-entities-14.mp3"
+    },
+    "specialized-entities-15": {
+     "src": "specialized-entities-15.mp3"
+    },
+    "specialized-entities-16": {
+     "src": "specialized-entities-16.mp3"
+    },
+    "specialized-entities-17": {
+     "src": "specialized-entities-17.mp3"
+    },
+    "specialized-entities-18": {
+     "src": "specialized-entities-18.mp3"
+    },
+    "specialized-entities-19": {
+     "src": "specialized-entities-19.mp3"
+    },
+    "specialized-entities-20": {
+     "src": "specialized-entities-20.mp3"
+    },
+    "specialized-entities-21": {
+     "src": "specialized-entities-21.mp3"
+    },
+    "specialized-entities-22": {
+     "src": "specialized-entities-22.mp3"
+    },
+    "specialized-entities-23": {
+     "src": "specialized-entities-23.mp3"
+    },
+    "specialized-entities-24": {
+     "src": "specialized-entities-24.mp3"
+    },
+    "specialized-entities-25": {
+     "src": "specialized-entities-25.mp3"
+    },
+    "specialized-entities-26": {
+     "src": "specialized-entities-26.mp3"
+    },
+    "specialized-entities-27": {
+     "src": "specialized-entities-27.mp3"
+    },
+    "specialized-entities-28": {
+     "src": "specialized-entities-28.mp3"
+    },
+    "specialized-entities-29": {
+     "src": "specialized-entities-29.mp3"
+    },
+    "specialized-entities-30": {
+     "src": "specialized-entities-30.mp3"
+    },
+    "specialized-entities-31": {
+     "src": "specialized-entities-31.mp3"
+    },
+    "specialized-entities-32": {
+     "src": "specialized-entities-32.mp3"
+    },
+    "specialized-entities-33": {
+     "src": "specialized-entities-33.mp3"
+    },
+    "specialized-entities-34": {
+     "src": "specialized-entities-34.mp3"
+    },
+    "specialized-entities-35": {
+     "src": "specialized-entities-35.mp3"
+    },
+    "specialized-entities-36": {
+     "src": "specialized-entities-36.mp3"
+    },
+    "specialized-entities-37": {
+     "src": "specialized-entities-37.mp3"
+    },
+    "specialized-entities-38": {
+     "src": "specialized-entities-38.mp3"
+    },
+    "specialized-entities-39": {
+     "src": "specialized-entities-39.mp3"
+    },
+    "specialized-entities-40": {
+     "src": "specialized-entities-40.mp3"
+    },
+    "specialized-entities-41": {
+     "src": "specialized-entities-41.mp3"
+    },
+    "specialized-entities-42": {
+     "src": "specialized-entities-42.mp3"
+    }
+   }
   }
+ }
 }
