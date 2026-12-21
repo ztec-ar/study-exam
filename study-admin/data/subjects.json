@@ -15,9 +15,17 @@
   "ready": true
  },
  {
+  "id": "auditing-complete",
+  "title": "مراجعة — كاملة",
+  "subtitle": "ملزمة MOGA · ٢٥ صفحة · ٦٢ كارت",
+  "exam": "مبادئ المراجعة",
+  "data": "data/auditing-complete.json",
+  "ready": true
+ },
+ {
   "id": "megahed-auditing",
   "title": "ملزمة مبادئ المراجعة — أسئلة مجاهد",
-  "exam": "أسئلة وإجابات · 23 صفحة",
+  "exam": "مبادئ المراجعة",
   "href": "../booklets/megahed-auditing/",
   "ready": true
  },
