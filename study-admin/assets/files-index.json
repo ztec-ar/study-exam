@@ -1,7 +1,7 @@
 {
  "items": {
   "specialized-entities": {
-   "bytes": 2849409,
+   "bytes": 5405025,
    "files": [
     [
      "/study-admin/assets/audio/specialized-entities/118-specialized-entities-01.mp3",
@@ -82,6 +82,70 @@
     [
      "/study-admin/assets/audio/specialized-entities/specialized-entities-19.mp3",
      232221
+    ],
+    [
+     "/study-admin/assets/audio/specialized-entities/specialized-entities-20.mp3",
+     203565
+    ],
+    [
+     "/study-admin/assets/audio/specialized-entities/specialized-entities-21.mp3",
+     141213
+    ],
+    [
+     "/study-admin/assets/audio/specialized-entities/specialized-entities-22.mp3",
+     123213
+    ],
+    [
+     "/study-admin/assets/audio/specialized-entities/specialized-entities-23.mp3",
+     168573
+    ],
+    [
+     "/study-admin/assets/audio/specialized-entities/specialized-entities-24.mp3",
+     129693
+    ],
+    [
+     "/study-admin/assets/audio/specialized-entities/specialized-entities-25.mp3",
+     134301
+    ],
+    [
+     "/study-admin/assets/audio/specialized-entities/specialized-entities-26.mp3",
+     113133
+    ],
+    [
+     "/study-admin/assets/audio/specialized-entities/specialized-entities-27.mp3",
+     164253
+    ],
+    [
+     "/study-admin/assets/audio/specialized-entities/specialized-entities-28.mp3",
+     125805
+    ],
+    [
+     "/study-admin/assets/audio/specialized-entities/specialized-entities-29.mp3",
+     159213
+    ],
+    [
+     "/study-admin/assets/audio/specialized-entities/specialized-entities-30.mp3",
+     157485
+    ],
+    [
+     "/study-admin/assets/audio/specialized-entities/specialized-entities-31.mp3",
+     172605
+    ],
+    [
+     "/study-admin/assets/audio/specialized-entities/specialized-entities-32.mp3",
+     229773
+    ],
+    [
+     "/study-admin/assets/audio/specialized-entities/specialized-entities-33.mp3",
+     222861
+    ],
+    [
+     "/study-admin/assets/audio/specialized-entities/specialized-entities-34.mp3",
+     138045
+    ],
+    [
+     "/study-admin/assets/audio/specialized-entities/specialized-entities-35.mp3",
+     171885
     ]
    ]
   },
