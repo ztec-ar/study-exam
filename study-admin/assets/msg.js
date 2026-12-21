@@ -8,7 +8,7 @@ var ID_KEY = 'study-admin-student-v1';
 var KEY_CODE = '61' + '49';
 var SALT = 'zk-chat-salt-v1';
 var MAX_ROWS = 600;
-var VER = '1.74';
+var VER = '1.75';
 var db = '', role = '', slug = '', open = false, wrap = null, bodyEl = null, inputEl = null;
 var ctx = null, typing = false, sugEl = null, ctxEl = null;
 var pendingNew = false, jumpEl = null;
@@ -1176,6 +1176,26 @@ tgTyping();
 tgTypeBubble();
 if (!typeKeep) typeKeep = setInterval(typeKeepTick, 3000);
 }
+var OWN_KEY = 'zk-own-msgs-v1';
+function ownList() {
+try { var l = JSON.parse(localStorage.getItem(OWN_KEY) || '[]'); return l && l.length ? l : []; } catch (e) { return []; }
+}
+function ownAdd(id) {
+if (!id) return;
+var l = ownList().filter(function (x) { return x && x.id !== id; });
+l.push({ id: id, at: Date.now() });
+try { localStorage.setItem(OWN_KEY, JSON.stringify(l.slice(-40))); } catch (e) {}
+}
+function ownHas(id) {
+if (!id) return false;
+var l = ownList();
+for (var i = 0; i < l.length; i++) { if (l[i] && l[i].id === id) return true; }
+return false;
+}
+function ownDrop(id) {
+var l = ownList().filter(function (x) { return x && x.id !== id; });
+try { localStorage.setItem(OWN_KEY, JSON.stringify(l)); } catch (e) {}
+}
 var typeMsgId = 0, typeMsgAt = 0, typeDelTimer = null, typeSending = false, typeKill = false;
 var TYPE_MSG_KEY = 'zk-typemsg-v1';
 function typeStored() {
@@ -1193,6 +1213,7 @@ else localStorage.removeItem(TYPE_MSG_KEY);
 }
 function tgDel(id) {
 if (!id || !cfg.token || !cfg.chatId) return;
+if (!ownHas(id)) return;
 fetch('https://api.telegram.org/bot' + cfg.token + '/deleteMessage', {
 method: 'POST', headers: { 'Content-Type': 'application/json' },
 body: JSON.stringify({ chat_id: cfg.chatId, message_id: id })
@@ -1215,11 +1236,16 @@ body: JSON.stringify({ chat_id: cfg.chatId, text: '✍️ بتكتب…', disabl
 }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
 typeSending = false;
 if (!j || !j.ok || !j.result) return;
-if (typeKill) { typeKill = false; tgDel(j.result.message_id); return; }
+if (typeKill) { typeKill = false; ownAdd(j.result.message_id); tgDel(j.result.message_id); ownDrop(j.result.message_id); return; }
 typeMsgId = j.result.message_id;
 typeMsgAt = Date.now();
+ownAdd(typeMsgId);
 typeStore(typeMsgId);
 }).catch(function () { typeSending = false; });
+} else if (!ownHas(typeMsgId)) {
+typeMsgId = 0; typeStore(0);
+typeDelTimer = setTimeout(tgTypeClear, 8000);
+return;
 } else if (Date.now() - typeMsgAt > 4000) {
 typeMsgAt = Date.now();
 typeStore(typeMsgId);
@@ -1234,14 +1260,17 @@ function tgTypeClear() {
 var id = typeMsgId || typeStored().id;
 typeMsgId = 0;
 typeStore(0);
+if (id && !ownHas(id)) id = 0;
 if (typeDelTimer) { clearTimeout(typeDelTimer); typeDelTimer = null; }
 if (typeSending) { typeKill = true; return; }
 tgDel(id);
+if (id) ownDrop(id);
 }
 function tgTypeSweep() {
 var st = typeStored();
 if (!st.id) return;
-if (Date.now() - st.at > 20000) { typeStore(0); tgDel(st.id); }
+if (!ownHas(st.id)) { typeStore(0); return; }
+if (Date.now() - st.at > 20000) { typeStore(0); ownDrop(st.id); tgDel(st.id); }
 else typeMsgId = st.id;
 }
 var PRES_STATE = 'zk-pres-state-v1', PRES_MSG = 'zk-pres-msg-v1', presOff = null;
@@ -1261,6 +1290,7 @@ method: 'POST', headers: { 'Content-Type': 'application/json' },
 body: JSON.stringify({ chat_id: cfg.chatId, text: text, disable_notification: true })
 }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
 if (!j || !j.ok || !j.result) return;
+ownAdd(j.result.message_id);
 try { localStorage.setItem(PRES_MSG, String(j.result.message_id)); } catch (e) {}
 fetch(api + '/pinChatMessage', {
 method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -1268,7 +1298,7 @@ body: JSON.stringify({ chat_id: cfg.chatId, message_id: j.result.message_id, dis
 }).catch(function () {});
 }).catch(function () {});
 };
-if (!mid) { post(); return; }
+if (!mid || !ownHas(mid)) { post(); return; }
 fetch(api + '/editMessageText', {
 method: 'POST', headers: { 'Content-Type': 'application/json' },
 body: JSON.stringify({ chat_id: cfg.chatId, message_id: mid, text: text, disable_notification: true })
@@ -1386,7 +1416,7 @@ try { localStorage.setItem(FAIL_KEY, JSON.stringify(l)); } catch (e) {}
 function writeOut(rec, quiet) {
 var txt = rec.text, k = rec.k, at = rec.at;
 if (rec.from === 'her') tgTypeClear();
-var tgText = txt + (rec.cardTitle ? '\n\n— ' + rec.cardTitle : '');
+var tgText = txt;
 var put = encText(txt).then(function (e) {
 if (!e) return false;
 var body = { from: rec.from, at: at, iv: e.iv, ct: e.ct };
