@@ -7,6 +7,14 @@
   "ready": true
  },
  {
+  "id": "auditing-revision",
+  "title": "مراجعة — المراجعة النهائية",
+  "subtitle": "المراجعة النهائية · 43 كارت",
+  "exam": "مبادئ المراجعة",
+  "data": "data/auditing-revision.json",
+  "ready": true
+ },
+ {
   "id": "auditing",
   "title": "مبادئ المراجعة",
   "exam": "الدرس الأول",
