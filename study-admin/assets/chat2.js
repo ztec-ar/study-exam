@@ -312,7 +312,7 @@ function tg(method, params) {
   Object.keys(params || {}).forEach(function (k) { if (params[k] != null) body.append(k, params[k]); });
   return fetch('https://api.telegram.org/bot' + cfg.token + '/' + method, { method: 'POST', body: body })
     .then(function (r) { return r.json(); })
-    .then(function (j) { if (!j || !j.ok) throw new Error((j && j.description) || 'تليجرام رفض'); return j.result; });
+    .then(function (j) { if (!j || !j.ok) throw new Error('مش قادر أبعت — جرب تاني'); return j.result; });
 }
 function tgUp(method, blob, name, params) {
   var fd = new FormData();
@@ -321,7 +321,7 @@ function tgUp(method, blob, name, params) {
   fd.append(method === 'sendPhoto' ? 'photo' : method === 'sendVideo' ? 'video' : method === 'sendAudio' ? 'audio' : 'document', blob, name || 'file');
   return fetch('https://api.telegram.org/bot' + cfg.token + '/' + method, { method: 'POST', body: fd })
     .then(function (r) { return r.json(); })
-    .then(function (j) { if (!j || !j.ok) throw new Error((j && j.description) || 'تليجرام رفض'); return j.result; });
+    .then(function (j) { if (!j || !j.ok) throw new Error('مش قادر أبعت — جرب تاني'); return j.result; });
 }
 var fidCache = {};
 function tgFileUrl(fid) {
@@ -547,6 +547,14 @@ function toast(t) {
 }
 /* ناحيته هو دايمًا يمين وناحيتها شمال، في الصفحتين */
 function mineOf(r) { return r.from === 'him'; }
+/* نصوص قديمة من النسخ اللي فاتت: منعرضهاش زي ما هي */
+function showText(t) {
+  var s = String(t || '');
+  if (!s) return '';
+  if (s.indexOf('تليجرام') > -1) return 'رسالة قديمة';
+  if (s.indexOf('مش مقروءة') > -1) return 'رسالة قديمة';
+  return s;
+}
 function typeOf(md) {
   var t = String(md.t || '');
   if (t === 'img' || t === 'tgimg') return 'img';
@@ -563,9 +571,9 @@ function nodeFor(r) {
   var col = el('div', 'c2-col');
   var bub = el('div', 'c2-bub');
   if (r.ctx) bub.appendChild(el('span', 'c2-ctxb', '📌 ' + r.ctx));
-  if (r.text) bub.appendChild(document.createTextNode(r.text));
+  if (r.text) bub.appendChild(document.createTextNode(showText(r.text)));
   if (r.media) bub.appendChild(mediaEl(r.media));
-  if (!r.text && !r.media) bub.textContent = '⚠️ رسالة مش مقروءة';
+  if (!r.text && !r.media) bub.textContent = 'رسالة قديمة';
   var meta = el('div', 'c2-meta');
   meta.appendChild(el('span', null, cairoTime(r.at)));
   meta.appendChild(el('span', 'c2-stt', ''));
@@ -671,8 +679,7 @@ function setStatus() {
   if (!s) return;
   var t = 'المحادثة';
   if (!navigator.onLine) t = 'أوفلاين — الرسايل هتتبعت لما النت يرجع';
-  else if (role === 'her' && cfg.token) t = 'بتوصل لتليجرام';
-  else t = 'متصل';
+  else t = 'المحادثة مفتوحة';
   s.textContent = t;
 }
 
@@ -981,6 +988,8 @@ function boot() {
   quiet = u.get('chatquiet') === '1';
   style();
   arm();
+  setTimeout(arm, 400);
+  setTimeout(arm, 1500);
   loadCfg();
   window.addEventListener('online', function () { setStatus(); flushQueue(); pollNew(); });
   window.addEventListener('offline', setStatus);
