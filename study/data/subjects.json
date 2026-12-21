@@ -55,5 +55,25 @@
   "exam": "مراجعة نهائية · ٢٥ صفحة",
   "data": "data/auditing-complete.json",
   "ready": true
+ },
+ {
+  "id": "auditing-full",
+  "title": "مراجعة — المنهج كامل",
+  "exam": "الدرس الأول + المراجعة النهائية",
+  "data": "data/auditing-full.json",
+  "ready": true
+ },
+ {
+  "id": "auditing-final-exam",
+  "title": "امتحان شامل — المنهج كامل",
+  "exam": "٦٥ سؤال · ٥٣ اختياري + ١٢ مقالي · على الملزمة كلها",
+  "href": "../exams/auditing-final.html",
+  "inline": true
+ },
+ {
+  "id": "megahed-auditing",
+  "title": "مراجعة — أسئلة ميجاهد",
+  "exam": "أسئلة وإجابات · 23 صفحة",
+  "href": "../booklets/megahed-auditing/"
  }
 ]
