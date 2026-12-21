@@ -52,7 +52,7 @@
         var tag = p.key ? '<span class="tag key">بمفتاح</span>' : '<span class="tag nokey">من غير مفتاح</span>';
         var href = p.href ? p.href : ('paper.html?p=' + encodeURIComponent(p.id));
         html += '<a class="item" href="' + href + '"><div><b>' + esc(p.title) + '</b>' + tag + '</div>'
-             +  '<div class="meta">' + esc(p.meta || '') + (p.count ? ' · ' + p.count + ' سؤال' : '') + '</div></a>';
+             +  '<div class="meta">' + esc(p.meta || '') + (p.count && String(p.meta || '').indexOf('سؤال') < 0 ? ' · ' + p.count + ' سؤال' : '') + '</div></a>';
       });
     });
     host.innerHTML = html || '<div class="intro">مفيش امتحانات لسه.</div>';
