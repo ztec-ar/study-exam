@@ -68,12 +68,14 @@
   "title": "امتحان شامل — المنهج كامل",
   "exam": "٦٥ سؤال · ٥٣ اختياري + ١٢ مقالي · على الملزمة كلها",
   "href": "../exams/auditing-final.html",
-  "inline": true
+  "inline": true,
+  "ready": true
  },
  {
   "id": "megahed-auditing",
   "title": "مراجعة — أسئلة ميجاهد",
   "exam": "أسئلة وإجابات · 23 صفحة",
-  "href": "../booklets/megahed-auditing/"
+  "href": "../booklets/megahed-auditing/",
+  "ready": true
  }
 ]
