@@ -8,6 +8,7 @@
   'use strict';
 
   var SIZE_KEY = 'ztec-off-size-v2';     // measured sizes, so we ask the server once
+  var SIG_KEY = 'ztec-off-size-sig-v1';  // which index those sizes came from
   var DL_KEY = 'ztec-off-dl-v1';         // what is downloaded: id -> {title, bytes, files, at}
   var SW_URL = '../sw.js';
   var BASE = new URL('../', location.href);   // /study-exam/
@@ -85,8 +86,31 @@
     }).catch(function () { return cached || { items: {} }; }).then(function (j) {
       INDEX = j || { items: {} };
       write('ztec-off-index-v1', INDEX);
+      /* The sizes below are measured from this index. When the index changes (a file
+         replaced, a card added) the stored numbers go stale, and the row keeps saying
+         «0 بايت» forever because measure() never asks again. So the sizes carry the
+         fingerprint of the index they came from: a changed index drops them and the
+         rows measure once more. */
+      var sig = indexSig(INDEX.items || {});
+      if (read(SIG_KEY, '') !== sig) {
+        sizes = {};
+        write(SIZE_KEY, sizes);
+        write(SIG_KEY, sig);
+      }
       return INDEX;
     });
+  }
+
+  function indexSig(items) {
+    var t = '';
+    Object.keys(items).sort().forEach(function (k) {
+      var r = items[k] || {};
+      var fl = (r.files || []).map(function (f) { return String((f && f[0]) || '') + ':' + String((f && f[1]) || ''); }).join(',');
+      t += k + ':' + (r.bytes || 0) + ':' + fl + '|';
+    });
+    var h = 5381;
+    for (var i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0;
+    return String(h) + '-' + t.length;
   }
 
   function filesFor(item) {
