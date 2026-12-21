@@ -2,10 +2,11 @@
  "build": "5ff0ce11d9",
  "files": {
   "public-relations": "00cfc0386b",
-  "subjects": "d45d40b24b",
+  "subjects": "79e1c23895",
   "public-finance": "325d8cdf9e",
   "auditing": "d6d64c5f44",
   "specialized-entities": "4c80a842b4",
-  "auditing-full": "d4cde4a092"
+  "auditing-full": "d4cde4a092",
+  "auditing-complete": "0f27a58b48"
  }
 }
