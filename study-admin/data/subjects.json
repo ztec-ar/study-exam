@@ -1,17 +1,16 @@
 [
  {
-  "id": "specialized-entities",
-  "title": "منشآت متخصصة",
-  "exam": "كراسة الشرح 2027 · أ/ أمجد كمال",
-  "data": "data/specialized-entities.json",
-  "ready": true,
-  "date": "2026-12-22"
- },
- {
   "id": "public-relations",
   "title": "علاقات عامة",
   "exam": "الدرس الأول",
   "data": "data/public-relations.json",
+  "ready": true
+ },
+ {
+  "id": "auditing",
+  "title": "مبادئ المراجعة",
+  "exam": "الدرس الأول",
+  "data": "data/auditing.json",
   "ready": true
  },
  {
@@ -23,38 +22,10 @@
   "date": "2027-01-05"
  },
  {
-  "id": "auditing-full",
-  "title": "مراجعة — المنهج كامل",
-  "exam": "الدرس الأول + المراجعة النهائية",
-  "data": "data/auditing-full.json",
-  "ready": true
- },
- {
-  "id": "auditing-complete",
-  "title": "مراجعة — كاملة",
-  "subtitle": "ملزمة MOGA · ٢٥ صفحة · كل كارت بصوته وسؤاله",
-  "exam": "مراجعة نهائية · ٢٥ صفحة",
-  "data": "data/auditing-complete.json",
-  "ready": true
- },
- {
-  "id": "auditing-final-exam",
-  "title": "امتحان شامل — المنهج كامل",
-  "exam": "٦٥ سؤال · ٥٣ اختياري + ١٢ مقالي · على الملزمة كلها",
-  "href": "../exams/auditing-final.html",
-  "inline": true
- },
- {
   "id": "moga-cost",
   "title": "محاسبة التكاليف — ملزمة MOGA",
   "exam": "مراجعة نهائية · 25 صفحة",
   "href": "../booklets/moga-cost/",
   "hidden": true
- },
- {
-  "id": "megahed-auditing",
-  "title": "مراجعة — أسئلة ميجاهد",
-  "exam": "أسئلة وإجابات · 23 صفحة",
-  "href": "../booklets/megahed-auditing/"
  }
 ]
