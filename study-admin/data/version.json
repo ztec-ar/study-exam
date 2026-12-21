@@ -1,10 +1,10 @@
 {
- "build": "1f39199b8a",
+ "build": "78b5187d81",
  "files": {
   "public-relations": "00cfc0386b",
   "public-finance": "325d8cdf9e",
-  "auditing": "d6d64c5f44",
   "auditing-revision": "0d85bb6a2e",
-  "subjects": "d95040432f"
+  "subjects": "47a617b418",
+  "auditing-principles": "d6d64c5f44"
  }
 }
