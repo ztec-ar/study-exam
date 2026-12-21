@@ -2396,7 +2396,7 @@
       lensDrag = true;
       setTimeout(function () { lensDrag = false; }, 300);
       var t = document.elementFromPoint(e.clientX, e.clientY);
-      var q = t && t.closest ? t.closest('.q-t') : null;
+      var q = t && t.closest ? t.closest('.q-t, .opt, .card') : null;
       if (q) {
         var card = q.closest('.card');
         if (card) { revealWhy(card.id); armLens(false); }
@@ -2407,11 +2407,17 @@
 
   document.addEventListener('click', function (e) {
     if (!lensArmed) return;
-    var q = e.target.closest ? e.target.closest('.q-t') : null;
-    if (!q) return;
-    var card = q.closest('.card');
-    if (card) { revealWhy(card.id); armLens(false); }
-  });
+    /* العدسة شغالة على الكارت كله: السؤال أو أي اختيار جواه. بنمسك الدوسة قبل
+       ما الاختيار يتسجل، عشان مايتحسبش جواب وهو كان بيقصد يفتح الشات. */
+    var hit = e.target.closest ? e.target.closest('.q-t, .opt, .card') : null;
+    if (!hit) return;
+    var card = hit.closest ? hit.closest('.card') : null;
+    if (!card) return;
+    e.preventDefault();
+    e.stopPropagation();
+    revealWhy(card.id);
+    armLens(false);
+  }, true);
 
   /* ---------- backup and restore ---------- */
   function two(n) { return (n < 10 ? '0' : '') + n; }
