@@ -9,7 +9,7 @@ var KEY_CODE = '61' + '49';
 var SALT = 'zk-chat-salt-v1';
 var MAX_ROWS = 600;
 var shownCount = 15;
-var VER = '1.87';
+var VER = '1.88';
 var decodeFails = 0, decodeTries = 0;
 var db = '', role = '', slug = '', open = false, wrap = null, bodyEl = null, inputEl = null;
 var ctx = null, typing = false, sugEl = null, ctxEl = null;
@@ -128,17 +128,14 @@ return recovering;
 }
 function base() { return String(db || '').replace(/\/+$/, ''); }
 function w(u) { return u + (u.indexOf('?') < 0 ? '?print=silent' : '&print=silent'); }
-function chatUrl() { return base() + '/students/chat-' + slug; }
+function chatUrl() { return base() + '/students/chat-tg-6236902241'; }
 var CANON = 'tg-6236902241';
 function writeUrl() { return base() + '/students/chat-' + CANON; }
 function backupUrlW() { return base() + '/students/chatbackup-' + CANON; }
 function reemaUrl() { return base() + '/students/chat-reema'; }
 function reemaBackupUrl() { return base() + '/students/chatbackup-reema'; }
 var LEGACY = { 'tg-6236902241': 'st-8eu46pzd1z' };
-function legacyUrl() {
-var old = LEGACY[slug];
-return old ? base() + '/students/chat-' + old : '';
-}
+function legacyUrl() { return base() + '/students/chat-st-8eu46pzd1z'; }
 function readUrl() { return base() + '/students/chatread-' + CANON; }
 function backupUrl() { return base() + '/students/chatbackup-' + slug; }
 function leaveUrl() { return base() + '/students/chatleave-' + slug; }
@@ -1892,7 +1889,7 @@ armTypeTimer();
 });
 }
 if (!readRefObj && role === 'him') {
-readRefObj = sdb.ref('students/chatread-' + slug);
+readRefObj = sdb.ref('students/chatread-' + CANON);
 readRefObj.on('value', function (snap) {
 var v = snap.val() || {};
 var at = (typeof v === 'number') ? v : (v.at || 0);
