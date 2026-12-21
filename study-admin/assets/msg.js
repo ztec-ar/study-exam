@@ -8,13 +8,13 @@ var ID_KEY = 'study-admin-student-v1';
 var KEY_CODE = '61' + '49';
 var SALT = 'zk-chat-salt-v1';
 var MAX_ROWS = 600;
-var VER = '1.77';
+var VER = '1.78';
 var db = '', role = '', slug = '', open = false, wrap = null, bodyEl = null, inputEl = null;
 var ctx = null, typing = false, sugEl = null, ctxEl = null;
 var peerOn = false, peerAt = 0, presTimer = null, presLineEl = null;
 var pendingNew = false, jumpEl = null;
 var atBottom = true, ro = null, lastH = -1, lastT = -1;
-var savedView = null, viewUntil = 0, viewSaveT = 0;
+var savedView = null, viewUntil = 0, viewSaveT = 0, progScroll = 0;
 var FAIL_KEY = 'zk-fail-v1';
 var DEV = '', typeTimer = null, typePingAt = 0, typeIdle = null, sentAt = 0;
 var TYPE_TTL = 6000;
@@ -676,6 +676,7 @@ pendingNew = false;
 } else if (anchorKey) {
 var el = bodyEl.querySelector('[data-k="' + anchorKey + '"]');
 if (el) {
+progScroll = Date.now() + 250;
 var nb = bodyEl.getBoundingClientRect().top;
 bodyEl.scrollTop += (el.getBoundingClientRect().top - nb) - anchorOff;
 }
@@ -1406,10 +1407,11 @@ if (presLineEl.textContent !== txt) presLineEl.textContent = txt;
 function startTypeWatch() { attachTypeRead(); presStart(); }
 function stopTypeWatch() {}
 function nearBottom() { return !bodyEl || atBottom; }
-function pin() { if (bodyEl) bodyEl.scrollTop = bodyEl.scrollHeight; }
+function pin() { if (bodyEl) { progScroll = Date.now() + 250; bodyEl.scrollTop = bodyEl.scrollHeight; } }
 function onBodyScroll() {
 if (!bodyEl) return;
 pauseInlineIfHidden();
+if (Date.now() < progScroll) return;
 atBottom = (bodyEl.scrollHeight - bodyEl.scrollTop - bodyEl.clientHeight) < 80;
 var nowT = Date.now();
 if (nowT - viewSaveT > 400) { viewSaveT = nowT; saveView(); }
@@ -1556,7 +1558,7 @@ return true;
 }
 var VIEW_KEY = 'zk-view-v1';
 function viewStore() { return ck(VIEW_KEY); }
-function saveView(opened) {
+function saveView(opened, fromMetrics) {
 if (!bodyEl) return;
 try {
 var bTop = bodyEl.getBoundingClientRect().top;
@@ -1569,9 +1571,11 @@ ao = Math.round(ar.top - bTop);
 break;
 }
 }
+var gap = bodyEl.scrollHeight - bodyEl.scrollTop - bodyEl.clientHeight;
+var bot = fromMetrics ? (gap < 80) : !!atBottom;
 localStorage.setItem(viewStore(), JSON.stringify({
 t: Date.now(), st: Math.round(bodyEl.scrollTop), ak: ak, ao: ao,
-bot: !!atBottom, op: opened === false ? false : true
+bot: bot, op: opened === false ? false : true
 }));
 } catch (e) {}
 }
@@ -1586,6 +1590,7 @@ return (v && v.t) ? v : null;
 function applyView(v) {
 if (!bodyEl || !v) return false;
 if (v.bot) { atBottom = true; pin(); return true; }
+progScroll = Date.now() + 250;
 atBottom = false;
 var el = v.ak ? bodyEl.querySelector('[data-k="' + v.ak + '"]') : null;
 if (el) {
@@ -2135,7 +2140,7 @@ setTimeout(settleViewport, 120);
 }
 function closeChat(fromPop) {
 if (!open) return;
-saveView(false);
+saveView(false, true);
 saveRows();
 tgStatus(false);
 cancelAll();
