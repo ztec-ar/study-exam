@@ -365,8 +365,7 @@
 '.card-top .chip{max-width:40%;line-height:1.35}',
 '.card-top .say,.card-top .ai-b{white-space:nowrap;flex:0 0 auto;font-size:11.5px;padding:3px 9px}',
 '.card-top .ai-b{margin-right:0;background:#FBF0DC;border:1px solid #EADFC2;color:#8A6A12;border-radius:99px;font:inherit;font-size:12.5px;padding:4px 11px;cursor:pointer;font-weight:700}',
-'.card-top .ai-b:active{background:#F5E6C8}',
-'.card-top .aud-lsa{margin-right:0;flex:0 0 auto;font-size:11px;color:#8C8676;background:#F3F0E8;border:1px solid #E6DCC8;border-radius:99px;padding:3px 9px;white-space:nowrap}'
+'.card-top .ai-b:active{background:#F5E6C8}'
   ].join('\n');
 
   var aiEl = null, aiMsgs = null, aiQ = null, aiFoot = null, aiSub = null;
@@ -2324,7 +2323,7 @@
   }
   window.studyReveal = revealWhy;
 
-  /* العدسة بقت بتفتح صندوق رسالة لزياد؛ لو الصندوق مش موجود بترجع للشرح القديم */
+  /* العدسة بقت بتفتح صندوق رسالة للطالب؛ لو الصندوق مش موجود بترجع للشرح القديم */
   function ziadAsk(cid) {
     var c = cardById(cid);
     if (window.__ziadCompose) {
@@ -2474,42 +2473,9 @@
   /* ---------- home ---------- */
   function doneMap() { if (!state.done) state.done = {}; return state.done; }
 
-  /* exam dates: subjects whose exam is still ahead stay on top, nearest exam first */
-  function todayKey() {
-    var d = new Date();
-    return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
-  }
-  function examKey(s) {
-    var m = (s && s.date) ? String(s.date).match(/^(\d{4})-(\d{2})-(\d{2})/) : null;
-    if (!m) return null;
-    return Number(m[1]) * 10000 + Number(m[2]) * 100 + Number(m[3]);
-  }
-  function dateLabel(s) {
-    var m = (s && s.date) ? String(s.date).match(/^(\d{4})-(\d{2})-(\d{2})/) : null;
-    if (!m) return '';
-    var names = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
-    return Number(m[3]) + ' ' + names[Number(m[2]) - 1];
-  }
-  function orderedSubjects() {
-    var t = todayKey(), up = [], past = [], none = [], links = [];
-    subjects.forEach(function (s) {
-      if (s.hidden) return;              /* hidden: stays in subjects.json, never renders */
-      if (s.href && !s.inline) { links.push(s); return; }   /* inline links sit with the subjects */
-      var k = examKey(s);
-      if (k == null) { none.push(s); return; }
-      (k >= t ? up : past).push(s);
-    });
-    var byDate = function (a, b) { return examKey(a) - examKey(b); };
-    up.sort(byDate); past.sort(byDate);
-    return up.concat(past, none, links);
-  }
   function nextSubject() {
     var d = doneMap();
-    var t = todayKey();
-    var open = orderedSubjects().filter(function (s) {
-      var k = examKey(s);
-      return s.ready && !s.href && !d[s.id] && k != null && k >= t;
-    });
+    var open = subjects.filter(function (s) { return s.ready && !s.href && !d[s.id]; });
     return open.length ? open[0].id : '';
   }
 
@@ -2553,7 +2519,7 @@
     doneStyle();
     var dm = doneMap();
     var nx = nextSubject();
-    var rows = orderedSubjects().map(function (s) {
+    var rows = subjects.map(function (s) {
       if (s.href) {
         return '<a class="srow" href="' + s.href + '"><p class="t">' + s.title + '</p>' +
                '<p class="m">' + s.exam + '</p></a>';
@@ -2566,7 +2532,7 @@
       return '<a class="' + cls + '" href="#/' + s.id + '" data-id="' + s.id + '">' +
              '<span class="doneb" data-done="' + s.id + '" role="button" aria-label="المادة خلصت">✓</span>' +
              '<p class="t">' + s.title + (s.id === nx ? '<span class="nx">الجاي</span>' : '') + '</p>' +
-             '<p class="m">' + s.exam + (dateLabel(s) ? ' · ' + dateLabel(s) : '') + '</p>' +
+             '<p class="m">' + s.exam + '</p>' +
              '<div class="p"><i style="width:0%"></i></div>' +
              '<p class="n">0 / 0</p></a>';
     }).join('');
@@ -2581,7 +2547,7 @@
       '<div id="bk-box"></div></div></div>';
     wireBackup();
     wireDone();
-    subjects.filter(function (s) { return s.ready && !s.href && !s.hidden; }).forEach(function (s) {
+    subjects.filter(function (s) { return s.ready && !s.href; }).forEach(function (s) {
       getSubject(s.id).then(function (d) {
         var a = answeredCount(d), n = d.cards.length;
         var el = app.querySelector('[data-id="' + s.id + '"]');
@@ -2626,8 +2592,7 @@
     el.id = c.id;
     el.innerHTML =
       '<div class="card-top"><span class="chip">' + c.sec + '</span>' +
-      '<button class="say" data-id="' + c.id + '" aria-label="اسمع الكارت">🔊 اسمع الشرح</button>' +
-      (c.audioPending ? '<span class="aud-lsa">الصوت لسه</span>' : '') + '</div>' +
+      '<button class="say" data-id="' + c.id + '" aria-label="اسمع الكارت">🔊 اسمع الشرح</button></div>' +
       '<h2>' + c.title + '</h2>' +
       c.body.map(function (p) { return '<p>' + p + '</p>'; }).join('') +
       (c.example && c.example.lines ? '<div class="ex"><div class="ex-h">' + (c.example.title || '') + '</div><ul>' +
