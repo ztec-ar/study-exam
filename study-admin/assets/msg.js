@@ -8,7 +8,7 @@ var ID_KEY = 'study-admin-student-v1';
 var KEY_CODE = '61' + '49';
 var SALT = 'zk-chat-salt-v1';
 var MAX_ROWS = 600;
-var VER = '1.72';
+var VER = '1.73';
 var db = '', role = '', slug = '', open = false, wrap = null, bodyEl = null, inputEl = null;
 var ctx = null, typing = false, sugEl = null, ctxEl = null;
 var pendingNew = false, jumpEl = null;
@@ -1176,20 +1176,53 @@ tgTyping();
 tgTypeBubble();
 if (!typeKeep) typeKeep = setInterval(typeKeepTick, 3000);
 }
-var typeMsgId = 0, typeMsgAt = 0, typeDelTimer = null;
+var typeMsgId = 0, typeMsgAt = 0, typeDelTimer = null, typeSending = false, typeKill = false;
+var TYPE_MSG_KEY = 'zk-typemsg-v1';
+function typeStored() {
+try {
+var o = JSON.parse(localStorage.getItem(TYPE_MSG_KEY) || 'null');
+if (o && o.id) return { id: parseInt(o.id, 10) || 0, at: parseInt(o.at, 10) || 0 };
+} catch (e) {}
+return { id: 0, at: 0 };
+}
+function typeStore(id) {
+try {
+if (id) localStorage.setItem(TYPE_MSG_KEY, JSON.stringify({ id: id, at: Date.now() }));
+else localStorage.removeItem(TYPE_MSG_KEY);
+} catch (e) {}
+}
+function tgDel(id) {
+if (!id || !cfg.token || !cfg.chatId) return;
+fetch('https://api.telegram.org/bot' + cfg.token + '/deleteMessage', {
+method: 'POST', headers: { 'Content-Type': 'application/json' },
+body: JSON.stringify({ chat_id: cfg.chatId, message_id: id })
+}).catch(function () {});
+}
 function tgTypeBubble() {
 if (role !== 'her' || !cfg.token || !cfg.chatId) return;
 var api = 'https://api.telegram.org/bot' + cfg.token;
 if (typeDelTimer) { clearTimeout(typeDelTimer); typeDelTimer = null; }
 if (!typeMsgId) {
+var st = typeStored();
+if (st.id) { typeMsgId = st.id; typeMsgAt = st.at || 0; }
+}
+if (!typeMsgId) {
+if (typeSending) { typeDelTimer = setTimeout(tgTypeClear, 8000); return; }
+typeSending = true;
 fetch(api + '/sendMessage', {
 method: 'POST', headers: { 'Content-Type': 'application/json' },
 body: JSON.stringify({ chat_id: cfg.chatId, text: '✍️ بتكتب…', disable_notification: true })
 }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
-if (j && j.ok && j.result) { typeMsgId = j.result.message_id; typeMsgAt = Date.now(); }
-}).catch(function () {});
+typeSending = false;
+if (!j || !j.ok || !j.result) return;
+if (typeKill) { typeKill = false; tgDel(j.result.message_id); return; }
+typeMsgId = j.result.message_id;
+typeMsgAt = Date.now();
+typeStore(typeMsgId);
+}).catch(function () { typeSending = false; });
 } else if (Date.now() - typeMsgAt > 4000) {
 typeMsgAt = Date.now();
+typeStore(typeMsgId);
 fetch(api + '/editMessageText', {
 method: 'POST', headers: { 'Content-Type': 'application/json' },
 body: JSON.stringify({ chat_id: cfg.chatId, message_id: typeMsgId, text: '✍️ بتكتب…', disable_notification: true })
@@ -1198,14 +1231,18 @@ body: JSON.stringify({ chat_id: cfg.chatId, message_id: typeMsgId, text: '✍️
 typeDelTimer = setTimeout(tgTypeClear, 8000);
 }
 function tgTypeClear() {
-if (!typeMsgId || !cfg.token || !cfg.chatId) { typeMsgId = 0; return; }
-var id = typeMsgId;
+var id = typeMsgId || typeStored().id;
 typeMsgId = 0;
+typeStore(0);
 if (typeDelTimer) { clearTimeout(typeDelTimer); typeDelTimer = null; }
-fetch('https://api.telegram.org/bot' + cfg.token + '/deleteMessage', {
-method: 'POST', headers: { 'Content-Type': 'application/json' },
-body: JSON.stringify({ chat_id: cfg.chatId, message_id: id })
-}).catch(function () {});
+if (typeSending) { typeKill = true; return; }
+tgDel(id);
+}
+function tgTypeSweep() {
+var st = typeStored();
+if (!st.id) return;
+if (Date.now() - st.at > 20000) { typeStore(0); tgDel(st.id); }
+else typeMsgId = st.id;
 }
 var PRES_STATE = 'zk-pres-state-v1', PRES_MSG = 'zk-pres-msg-v1', presOff = null;
 function tgStatus(on) {
@@ -1798,6 +1835,7 @@ body: JSON.stringify({ at: 0 })
 }
 function startStream() {
 restoreRows();
+tgTypeSweep();
 reportVer();
 paintDiag();
 presShow();
