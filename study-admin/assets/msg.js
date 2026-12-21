@@ -8,7 +8,7 @@ var ID_KEY = 'study-admin-student-v1';
 var KEY_CODE = '61' + '49';
 var SALT = 'zk-chat-salt-v1';
 var MAX_ROWS = 600;
-var VER = '1.73';
+var VER = '1.74';
 var db = '', role = '', slug = '', open = false, wrap = null, bodyEl = null, inputEl = null;
 var ctx = null, typing = false, sugEl = null, ctxEl = null;
 var pendingNew = false, jumpEl = null;
@@ -1403,6 +1403,7 @@ signal: pac ? pac.signal : undefined
 .catch(function () { if (pto) clearTimeout(pto); return false; });
 }).catch(function () { return false; });
 put.then(function (ok) {
+if (ok && reloadPending) { reloadPending = false; setTimeout(reloadNow, 900); }
 var row = rowByKey(k);
 if (row) row.state = ok ? 'sent' : 'failed';
 if (ok) failDrop(k);
@@ -1833,10 +1834,42 @@ body: JSON.stringify({ at: 0 })
 }).catch(function () {});
 } catch (e) {}
 }
+var updAt = 0, reloadPending = false;
+function reloadNow() {
+try {
+var u = new URL(location.href);
+u.searchParams.set('r', String(Date.now()));
+location.replace(u.toString());
+} catch (e) { try { location.reload(); } catch (e2) {} }
+}
+function checkVersion() {
+var now = Date.now();
+if (now - updAt < 60000) return;
+updAt = now;
+var dir = location.pathname.replace(/[^/]*$/, '');
+var urls = [dir + 'index.html?ts=' + now, '/study-exam/study-admin/index.html?ts=' + now];
+var get = function (i) {
+if (i >= urls.length) return Promise.resolve('');
+return fetch(urls[i], { cache: 'no-store' })
+.then(function (r) { return r.ok ? r.text() : get(i + 1); })
+.catch(function () { return get(i + 1); });
+};
+get(0)
+.then(function (t) {
+var m = /LATEST\s*=\s*'([0-9.]+)'/.exec(String(t || ''));
+if (!m) return;
+var latest = m[1];
+window.__zkLatest = latest;
+if (latest === VER) return;
+if (inputEl && String(inputEl.value || '').trim()) { reloadPending = true; return; }
+reloadNow();
+}).catch(function () {});
+}
 function startStream() {
 restoreRows();
 tgTypeSweep();
 reportVer();
+checkVersion();
 paintDiag();
 presShow();
 catchUp();
@@ -1854,12 +1887,13 @@ hideTimer = setTimeout(function () { hideTimer = null; goIdle('hidden180'); }, 1
 } else {
 if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
 presShow();
+checkVersion();
 wake('visible');
 }
 });
 document.addEventListener('freeze', function () { diagEv('freeze'); goIdle('freeze'); });
 document.addEventListener('resume', function () { wake('resume'); });
-window.addEventListener('pagehide', function () { diagEv('pagehide'); tgStatus(false); goIdle('pagehide'); });
+window.addEventListener('pagehide', function () { diagEv('pagehide'); tgStatus(false); tgTypeClear(); goIdle('pagehide'); });
 window.addEventListener('pageshow', function () { wake('pageshow'); });
 window.addEventListener('online', function () { diagEv('online'); wake('online'); retryStep = 0; scheduleRetry(); });
 window.addEventListener('offline', function () { diagEv('offline'); goIdle('offline'); });
