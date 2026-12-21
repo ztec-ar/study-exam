@@ -2333,12 +2333,13 @@
     return found;
   }
 
-  function revealWhy(cid) {
+  function revealWhy(cid, src) {
     var c = cardById(cid);
     if (!c) return;
     /* العدسة بتفتح الشات كمان على نفس الكارت — نفس اللي بيحصل في صفحة الإدارة،
        عشان مايبقاش فيه زرارين بيعملوا نفس الحاجة */
-    try { if (window.__ziadCompose) window.__ziadCompose({ card: cid, title: c.title || '' }); } catch (e) {}
+    var qtxt = src ? String(src.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 240) : '';
+    try { if (window.__ziadCompose) window.__ziadCompose({ card: cid, title: c.title || '', text: qtxt }); } catch (e) {}
     var fb = document.getElementById('fb-' + cid);
     if (!fb) return;
     fb.className = 'fb show lens';
@@ -2399,7 +2400,7 @@
       var q = t && t.closest ? t.closest('.q-t, .opt, .card') : null;
       if (q) {
         var card = q.closest('.card');
-        if (card) { revealWhy(card.id); armLens(false); }
+        if (card) { revealWhy(card.id, q); armLens(false); }
       }
     });
     lensEl.addEventListener('pointercancel', function () { lensStart = null; lensEl.classList.remove('dragging'); });
@@ -2415,7 +2416,7 @@
     if (!card) return;
     e.preventDefault();
     e.stopPropagation();
-    revealWhy(card.id);
+    revealWhy(card.id, hit);
     armLens(false);
   }, true);
 
