@@ -9,7 +9,7 @@ var KEY_CODE = '61' + '49';
 var SALT = 'zk-chat-salt-v1';
 var MAX_ROWS = 600;
 var shownCount = 15;
-var VER = '1.85';
+var VER = '1.86';
 var decodeFails = 0, decodeTries = 0;
 var db = '', role = '', slug = '', open = false, wrap = null, bodyEl = null, inputEl = null;
 var ctx = null, typing = false, sugEl = null, ctxEl = null;
@@ -2463,7 +2463,7 @@ if (!admEl || !admEl.classList.contains('show')) keepFocus();
 }
 function arm() {
 role = (window.__zkRole === 'him') ? 'him' : 'her';
-slug = studentSlug();
+slug = 'tg-6236902241';
 try {
 ['https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js',
 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js'].forEach(function (u) {
