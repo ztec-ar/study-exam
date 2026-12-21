@@ -1,7 +1,7 @@
 {
  "items": {
   "specialized-entities": {
-   "bytes": 5405025,
+   "bytes": 7006092,
    "files": [
     [
      "/study-admin/assets/audio/specialized-entities/118-specialized-entities-01.mp3",
@@ -146,6 +146,34 @@
     [
      "/study-admin/assets/audio/specialized-entities/specialized-entities-35.mp3",
      171885
+    ],
+    [
+     "/study-admin/assets/audio/specialized-entities/specialized-entities-36.mp3",
+     290973
+    ],
+    [
+     "/study-admin/assets/audio/specialized-entities/specialized-entities-37.mp3",
+     239853
+    ],
+    [
+     "/study-admin/assets/audio/specialized-entities/specialized-entities-38.mp3",
+     186141
+    ],
+    [
+     "/study-admin/assets/audio/specialized-entities/specialized-entities-39.mp3",
+     236253
+    ],
+    [
+     "/study-admin/assets/audio/specialized-entities/specialized-entities-40.mp3",
+     266061
+    ],
+    [
+     "/study-admin/assets/audio/specialized-entities/specialized-entities-41.mp3",
+     190893
+    ],
+    [
+     "/study-admin/assets/audio/specialized-entities/specialized-entities-42.mp3",
+     190893
     ]
    ]
   },
