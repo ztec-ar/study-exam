@@ -1068,7 +1068,7 @@
       '.au{position:fixed;left:0;right:0;bottom:0;z-index:70;background:#FFFCF3;border-top:1px solid #E6DCC8;box-shadow:0 -6px 24px rgba(22,50,79,.18);padding:0;display:none;flex-direction:column;max-height:calc(100vh - 84px);max-height:calc(100dvh - 84px)}',
       '.au.show{display:flex}',
       '.au-top{display:flex;align-items:center;gap:8px;margin:0;padding:7px 13px 6px;flex:0 0 auto;border-bottom:1px solid #F0E7D3}',
-      '.au-body{overflow-y:auto;-webkit-overflow-scrolling:touch;flex:1 1 auto;min-height:0;padding:8px 13px calc(10px + env(safe-area-inset-bottom))}',
+      '.au-body{overflow-y:auto;-webkit-overflow-scrolling:touch;flex:1 1 auto;min-height:0;padding:8px 13px calc(96px + env(safe-area-inset-bottom))}',
       '.au-n{font-size:11.5px;color:#8C8676;font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate}',
       '.au-x{margin-right:auto;font:inherit;font-size:12px;font-weight:700;border:1px solid #E6DCC8;background:#fff;color:#8C3A2B;border-radius:99px;padding:4px 11px;cursor:pointer}',
       '.au-q{font-size:14.5px;line-height:1.65;color:#16324F;margin:0 0 8px}',
@@ -1097,7 +1097,7 @@
       '.au-cardtxt{font-size:13px;line-height:1.75;color:#16324F}',
       '.au-note{margin:7px 0 0;padding:6px 8px;background:#FBF0DC;border:1px solid #EADFC2;border-radius:9px;font-size:12.5px;color:#8A6A12}',
       '.au-fix{margin:7px 0 0;font-size:13px;line-height:1.7}',
-      '.au-next{position:fixed;right:0;top:46%;transform:translateY(-50%);z-index:68;width:38px;height:74px;border:1px solid #E6DCC8;border-right:0;border-radius:14px 0 0 14px;background:#FBF0DC;color:#8A6A12;font:inherit;font-size:11px;font-weight:700;line-height:1.15;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;box-shadow:-3px 2px 12px rgba(22,50,79,.10)}',
+      '.au-next{position:fixed;right:0;top:auto;bottom:12px;transform:none;z-index:68;width:38px;height:74px;border:1px solid #E6DCC8;border-right:0;border-radius:14px 0 0 14px;background:#FBF0DC;color:#8A6A12;font:inherit;font-size:11px;font-weight:700;line-height:1.15;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;box-shadow:-3px 2px 12px rgba(22,50,79,.10)}',
       '.au-next:active{background:#F5E7C6}',
       '.au-next .ar{font-size:15px;line-height:1}',
       '.au-teach{position:fixed;left:6px;bottom:70px;z-index:69;width:46px;height:64px;pointer-events:none;opacity:0;transition:opacity .2s ease,transform .25s ease}',
@@ -1363,7 +1363,7 @@
       var stn = document.createElement('style');
       stn.id = 'au-next-style';
       stn.textContent = [
-        '.au-next{position:fixed;right:0;top:46%;transform:translateY(-50%);z-index:68;width:38px;height:74px;border:1px solid #E6DCC8;border-right:0;border-radius:14px 0 0 14px;background:#FBF0DC;color:#8A6A12;font:inherit;font-size:11px;font-weight:700;line-height:1.15;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;box-shadow:-3px 2px 12px rgba(22,50,79,.10);padding:0}',
+        '.au-next{position:fixed;right:0;top:auto;bottom:12px;transform:none;z-index:68;width:38px;height:74px;border:1px solid #E6DCC8;border-right:0;border-radius:14px 0 0 14px;background:#FBF0DC;color:#8A6A12;font:inherit;font-size:11px;font-weight:700;line-height:1.15;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;box-shadow:-3px 2px 12px rgba(22,50,79,.10);padding:0}',
         '.au-next:active{background:#F5E7C6}',
         '.au-next .ar{font-size:15px;line-height:1}'
       ].join('\n');
@@ -2616,11 +2616,11 @@
   function paintAnswer(c, k, scope) {
     var card = scope || document.getElementById(c.id);
     if (!card) return;
-    var fb = document.getElementById('fb-' + c.id);
+    var fb = scope ? scope.querySelector('.fb') : document.getElementById('fb-' + c.id);
     var opts = card.querySelectorAll('.opt');
     opts.forEach(function (b) { b.disabled = true; });
     if (c.q.correct == null) {
-      var sol = document.getElementById('sol-' + c.id);
+      var sol = scope ? scope.querySelector('.sol') : document.getElementById('sol-' + c.id);
       if (sol) sol.style.display = '';
       var sb = card.querySelector('.sol-b');
       if (sb) sb.style.display = 'none';
