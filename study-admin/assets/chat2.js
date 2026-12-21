@@ -220,6 +220,34 @@ function dims(file) {
     im.src = u;
   });
 }
+/* الملف بيتخزن مشفّر على فايربيز لما مفيش توكن في الصفحة (السيرفر بيبعته لتليجرام) */
+function storeInDb(f, kind, mime, name, wh, caption) {
+  return new Promise(function (res, rej) {
+    var fr = new FileReader();
+    fr.onload = function () { res(fr.result); };
+    fr.onerror = function () { rej(new Error('مش قادر أقرا الملف')); };
+    fr.readAsArrayBuffer(f);
+  }).then(function (buf) {
+    return encBuf(buf);
+  }).then(function (e) {
+    var str = b64(e.data), parts = [], i;
+    for (i = 0; i < str.length; i += CHUNK) parts.push(str.slice(i, i + CHUNK));
+    var id = 'm' + pad36(Date.now()) + rnd(4), n = 0;
+    function step() {
+      if (n >= parts.length) return Promise.resolve(true);
+      var body = {}, c = 0;
+      while (n < parts.length && c < BATCH) { body['f' + n] = parts[n]; n++; c++; }
+      return jpatch(strip(db) + '/students/media-tg-6236902241/' + id + '.json', body)
+        .then(function (ok) { if (!ok) throw new Error('مش قادر أرفع الملف'); return step(); });
+    }
+    return step().then(function () {
+      var md = { t: kind, id: id, iv: e.iv, n: parts.length, nf: parts.length, ivf: e.iv,
+                 mime: mime, name: name, size: f.size, w: wh.w || 0, h: wh.h || 0 };
+      if (caption) md.caption = caption;
+      return md;
+    });
+  });
+}
 function storeFile(file, caption) {
   if (file.size > MAX_UP) return Promise.reject(new Error('الملف أكبر من ' + sizeTxt(MAX_UP)));
   return shrink(file).then(function (f) {
@@ -227,7 +255,7 @@ function storeFile(file, caption) {
       var kind = kindOf(f.type, f.name);
       var mime = f.type || (kind === 'img' ? 'image/jpeg' : kind === 'vid' ? 'video/mp4' : kind === 'aud' ? 'audio/mpeg' : 'application/octet-stream');
       var name = f.name || (kind === 'img' ? 'photo.jpg' : kind === 'vid' ? 'video.mp4' : kind === 'aud' ? 'audio.mp3' : 'file');
-      if (!cfg.token || !cfg.chatId) return Promise.reject(new Error('مفتاح تليجرام مش موجود'));
+      if (!cfg.token || !cfg.chatId) return storeInDb(f, kind, mime, name, wh, caption);
       var doc = function () { return tgUp('sendDocument', f, name, { chat_id: cfg.chatId, caption: caption || '' }); };
       var up = kind === 'img' ? tgUp('sendPhoto', f, name, { chat_id: cfg.chatId, caption: caption || '' }).catch(doc)
         : kind === 'vid' ? tgUp('sendVideo', f, name, { chat_id: cfg.chatId, caption: caption || '' }).catch(doc)
