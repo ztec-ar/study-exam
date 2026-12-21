@@ -1132,8 +1132,12 @@
  ],
  "links": [
   {
-   "label": "الأقسام العشرة",
-   "href": "../exams/auditing-revision.html"
+   "label": "امتحان شامل",
+   "href": "../exams/auditing-final.html"
+  },
+  {
+   "label": "أسئلة ميجاهد",
+   "href": "../booklets/megahed-auditing/"
   }
  ]
 }
