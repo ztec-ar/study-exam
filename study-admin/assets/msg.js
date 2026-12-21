@@ -1,6 +1,6 @@
 (function () {
 'use strict';
-var TG_OFF_KEY = 'zk-tg-offset-v1';
+var TG_OFF_KEY = 'zk-tg-offset-v1', tgOffReady = false;
 var MUTE_KEY = 'zk-chat-mute-v1';
 var VISIT_KEY = 'study-visit-last-v1';
 var SLUG_KEY = 'study-admin-student-slug-v1';
@@ -8,7 +8,8 @@ var ID_KEY = 'study-admin-student-v1';
 var KEY_CODE = '61' + '49';
 var SALT = 'zk-chat-salt-v1';
 var MAX_ROWS = 600;
-var VER = '1.82';
+var shownCount = 15;
+var VER = '1.84';
 var db = '', role = '', slug = '', open = false, wrap = null, bodyEl = null, inputEl = null;
 var ctx = null, typing = false, sugEl = null, ctxEl = null;
 var peerOn = false, peerAt = 0, presTimer = null, presLineEl = null;
@@ -127,16 +128,21 @@ return recovering;
 function base() { return String(db || '').replace(/\/+$/, ''); }
 function w(u) { return u + (u.indexOf('?') < 0 ? '?print=silent' : '&print=silent'); }
 function chatUrl() { return base() + '/students/chat-' + slug; }
+var CANON = 'tg-6236902241';
+function writeUrl() { return base() + '/students/chat-' + CANON; }
+function backupUrlW() { return base() + '/students/chatbackup-' + CANON; }
+function reemaUrl() { return base() + '/students/chat-reema'; }
+function reemaBackupUrl() { return base() + '/students/chatbackup-reema'; }
 var LEGACY = { 'tg-6236902241': 'st-8eu46pzd1z' };
 function legacyUrl() {
 var old = LEGACY[slug];
 return old ? base() + '/students/chat-' + old : '';
 }
-function readUrl() { return base() + '/students/chatread-' + slug; }
+function readUrl() { return base() + '/students/chatread-' + CANON; }
 function backupUrl() { return base() + '/students/chatbackup-' + slug; }
 function leaveUrl() { return base() + '/students/chatleave-' + slug; }
 function mirror(k, rec) {
-fetch(w(backupUrl() + '/' + k + '.json'), {
+fetch(w(backupUrlW() + '/' + k + '.json'), {
 method: 'PUT',
 headers: { 'Content-Type': 'application/json' },
 body: JSON.stringify(rec)
@@ -443,15 +449,18 @@ if (inlineEl && inlineEl.parentNode) {
 keepVid = { key: inlineEl.__zkKey || '', el: inlineEl, t: inlineEl.currentTime || 0, playing: !inlineEl.paused };
 }
 bodyEl.textContent = '';
-if (rows.length && (!hasMore || loadingOlder)) {
+var fromIdx = Math.max(0, rows.length - shownCount);
+var vis = rows.slice(fromIdx);
+var hidden = fromIdx > 0;
+if (rows.length) {
 var edge = document.createElement('div');
 edge.className = 'zk-edge';
 edge.style.cssText = 'text-align:center;font-size:12px;opacity:.55;padding:10px 8px 4px';
-edge.textContent = hasMore ? 'بجيب…' : 'دي بداية المحادثة';
+edge.textContent = hidden ? 'بجيب اللي قبل كده…' : 'دي بداية المحادثة';
 bodyEl.appendChild(edge);
 }
 var lastDay = '';
-rows.forEach(function (m) {
+vis.forEach(function (m) {
 var d = dayLabel(m.at);
 if (d !== lastDay) {
 lastDay = d;
@@ -776,7 +785,7 @@ wrap.innerHTML =
 '<button class="zk-mic" type="button" aria-label="تسجيل صوتي"><span class="zk-mic-i"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg></span><span class="zk-stop-i">■</span></button>' +
 '<div class="zk-rec"><span class="zk-rec-dot"></span><span class="zk-rec-t"></span><button type="button" class="zk-rec-x">إلغاء</button></div>' +
 '<button class="zk-clip" type="button" aria-label="إرفاق"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l9.3-9.3a3.7 3.7 0 0 1 5.2 5.2l-9.3 9.3a1.85 1.85 0 0 1-2.6-2.6l8.6-8.6"/></svg></button>' +
-'<div class="zk-sheet"><label class="zk-sh"><span class="zk-sh-i">🖼️</span> المعرض<input class="zk-file zk-file-img" type="file" accept="image/*,video/*"></label>' +
+'<div class="zk-sheet"><label class="zk-sh"><span class="zk-sh-i">🖼️</span> المعرض<input class="zk-file zk-file-img" type="file" accept="image/*,video/*,audio/*,application/pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip"></label>' +
 '<label class="zk-sh"><span class="zk-sh-i">📄</span> ملف<input class="zk-file zk-file-any" type="file"></label></div>' +
 '</div></div>';
 document.body.appendChild(wrap);
@@ -864,7 +873,7 @@ return encText(txt).then(function (e) {
 if (e) {
 var rec = { from: from, at: at, iv: e.iv, ct: e.ct };
 mirror(k, rec);
-fetch(w(chatUrl() + '/' + k + '.json'), {
+fetch(w(writeUrl() + '/' + k + '.json'), {
 method: 'PUT',
 headers: { 'Content-Type': 'application/json' },
 body: JSON.stringify(rec)
@@ -936,13 +945,15 @@ return fetch(u, { cache: 'no-store', signal: ac ? ac.signal : undefined })
 .catch(function () { return null; });
 };
 var lu = legacyUrl();
-var jobs = [one(chatUrl() + '.json'), one(backupUrl() + '.json')];
+var jobs = [one(chatUrl() + '.json'), one(backupUrl() + '.json'),
+one(writeUrl() + '.json'), one(reemaUrl() + '.json'), one(reemaBackupUrl() + '.json')];
 if (lu) jobs.push(one(lu + '.json'));
 return Promise.all(jobs).then(function (both) {
-var main = both[0] || {}, back = both[1] || {}, old = both[2] || {}, all = {};
-Object.keys(main).forEach(function (k) { all[k] = main[k]; });
-Object.keys(back).forEach(function (k) { if (!all[k]) all[k] = back[k]; });
-Object.keys(old).forEach(function (k) { if (!all[k]) all[k] = old[k]; });
+var main = both[0] || {}, back = both[1] || {}, canon = both[2] || {},
+rema = both[3] || {}, remaB = both[4] || {}, old = both[5] || {}, all = {};
+[main, back, canon, rema, remaB, old].forEach(function (src) {
+Object.keys(src).forEach(function (k) { if (!all[k]) all[k] = src[k]; });
+});
 return collect(all).then(function (list) {
 if (to) clearTimeout(to);
 merge(list);
@@ -995,6 +1006,11 @@ return '?orderBy=' + encodeURIComponent('"$key"') + '&startAt=' + encodeURICompo
 }
 function olderPage() {
 if (loadingOlder || !slug) return Promise.resolve(false);
+if (rows.length > shownCount) {
+shownCount += 30;
+render();
+return Promise.resolve(true);
+}
 var ks = rows.map(function (r) { return r.k; }).sort();
 var oldest = ks.length ? ks[0] : '';
 if (!oldest) return Promise.resolve(false);
@@ -1058,10 +1074,27 @@ if (msg.video) return { t: 'tgvid', fid: msg.video.file_id, dur: msg.video.durat
 if (msg.video_note) return { t: 'tgvid', fid: msg.video_note.file_id, dur: msg.video_note.duration || 0, w: msg.video_note.length || 0, h: msg.video_note.length || 0, mime: 'video/mp4' };
 if (msg.animation) return { t: 'tgvid', fid: msg.animation.file_id, dur: msg.animation.duration || 0, w: msg.animation.width || 0, h: msg.animation.height || 0, mime: msg.animation.mime_type || 'video/mp4' };
 if (msg.document) return { t: 'tgfile', fid: msg.document.file_id, name: msg.document.file_name || 'ملف', mime: msg.document.mime_type || '', size: msg.document.file_size || 0 };
+if (msg.sticker && msg.sticker.file_id) return { t: 'tgfile', fid: msg.sticker.file_id, name: 'ملصق', mime: 'image/webp', size: 0 };
+if (msg.venue) return { t: 'text', text: (msg.venue.title || msg.venue.address || 'مكان') };
+if (msg.location) return { t: 'text', text: 'موقع: ' + msg.location.latitude + ', ' + msg.location.longitude };
+if (msg.contact) return { t: 'text', text: 'جهة اتصال: ' + [msg.contact.first_name, msg.contact.last_name].filter(Boolean).join(' ') + (msg.contact.phone_number ? ' — ' + msg.contact.phone_number : '') };
+if (msg.poll) return { t: 'text', text: 'استفتاء: ' + (msg.poll.question || '') };
+if (msg.dice) return { t: 'text', text: '🎲 ' + (msg.dice.emoji || '') };
 return null;
 }
 function tgPoll() {
 if (!open || !cfg.token || !cfg.chatId) return Promise.resolve(0);
+if (!tgOffReady) {
+tgOffReady = true;
+fetch(base() + '/students/tgoffset-' + CANON + '.json', { cache: 'no-store' })
+.then(function (r) { return r.ok ? r.json() : null; })
+.then(function (d) {
+var at = (d && d.at) || 0;
+if (at > (parseInt(localStorage.getItem(TG_OFF_KEY) || '0', 10) || 0)) {
+try { localStorage.setItem(TG_OFF_KEY, String(at)); } catch (e) {}
+}
+}).catch(function () {});
+}
 var off = 0;
 try { off = parseInt(localStorage.getItem(TG_OFF_KEY) || '0', 10) || 0; } catch (e) {}
 var u = 'https://api.telegram.org/bot' + cfg.token + '/getUpdates?timeout=45&allowed_updates=%5B%22message%22%5D' + (off ? '&offset=' + off : '');
@@ -1078,7 +1111,13 @@ if (String(msg.chat && msg.chat.id) !== String(cfg.chatId)) return;
 var at = (msg.date || 0) * 1000;
 var k = String(at) + 'T' + msg.message_id;
 var md = tgMedia(msg);
-if (msg.text) out.push({ k: k, from: 'him', text: String(msg.text).slice(0, 2000), at: at });
+if (md && md.t === 'text') { out.push({ k: k, from: 'him', text: md.text, at: at }); md = null; }
+var _t = msg.text ? String(msg.text).slice(0, 2000) : '';
+if (_t) {
+var dup = rows.some(function (r) { return r.text === _t && Math.abs((r.at || 0) - at) < 3000; });
+if (dup) { if (up.update_id > last) last = up.update_id; return; }
+}
+if (msg.text) out.push({ k: k, from: 'him', text: _t, at: at });
 if (md) out.push({ k: k, from: 'him', text: '', kind: md.t, media: md, at: at });
 if (msg.caption) out.push({ k: k + 'C', from: 'him', text: String(msg.caption).slice(0, 2000), at: at + 1 });
 if (!msg.text && !md && !msg.caption) {
@@ -1090,6 +1129,12 @@ out.push({ k: k, from: 'him', at: at, text: '📦 ' + (label || 'حاجة') + ' 
 var adv = function () {
 if (!last) return;
 try { localStorage.setItem(TG_OFF_KEY, String(last + 1)); } catch (e) {}
+try {
+fetch(w(base() + '/students/tgoffset-' + CANON + '.json'), {
+method: 'PUT', headers: { 'Content-Type': 'application/json' },
+body: JSON.stringify({ at: last + 1 })
+}).catch(function () {});
+} catch (e) {}
 };
 if (!out.length) { adv(); return 0; }
 return Promise.all(out.map(function (m) {
@@ -1138,6 +1183,9 @@ setTimeout(clearType, 900);
 render(true);
 keepFocus();
 writeOut(rec);
+tgSendText(rec.text).then(function (ok) {
+if (!ok) toast('الرسالة اتسجلت هنا، ونسخة تليجرام مش راحت.');
+});
 }
 function device() {
 if (DEV) return DEV;
@@ -1462,7 +1510,7 @@ if (rec.card) { body.card = rec.card; body.cardTitle = rec.cardTitle || ''; }
 mirror(k, body);
 var pac = null, pto = null;
 try { pac = new AbortController(); pto = setTimeout(function () { try { pac.abort(); } catch (e) {} }, 6000); } catch (e) { pac = null; }
-return fetch(w(chatUrl() + '/' + k + '.json'), {
+return fetch(w(writeUrl() + '/' + k + '.json'), {
 method: 'PUT',
 headers: { 'Content-Type': 'application/json' },
 body: JSON.stringify(body),
@@ -2093,9 +2141,15 @@ document.documentElement.classList.add('zk-lock');
 try { history.pushState({ zk: 1 }, '', location.pathname + location.search); } catch (e) {}
 savedView = readView();
 viewUntil = savedView ? Date.now() + 2500 : 0;
+shownCount = 15;
 if (savedView && !savedView.bot) atBottom = false;
 restoreRows();
 render();
+if (savedView && savedView.ak) {
+var idx = -1;
+for (var q = 0; q < rows.length; q++) { if (rows[q].k === savedView.ak) { idx = q; break; } }
+if (idx >= 0) shownCount = Math.max(15, rows.length - idx + 2);
+}
 if (savedView) {
 applyView(savedView);
 requestAnimationFrame(function () { applyView(savedView); });
@@ -2161,7 +2215,7 @@ if (ro) { try { ro.disconnect(); } catch (e) {} ro = null; }
 atBottom = true; pendingNew = false; lastH = -1; lastT = -1;
 if (admEl) { admEl.classList.remove('show'); admSel = {}; admConfirm = false; }
 var st = document.getElementById('zk-style'); if (st && st.parentNode) st.parentNode.removeChild(st);
-rows = []; lastKey = ''; readAt = 0; oldestKey = '';
+rows = []; lastKey = ''; readAt = 0; oldestKey = ''; shownCount = 15;
 savedView = null; viewUntil = 0;
 if (!fromPop) { try { history.back(); } catch (e) {} }
 }
@@ -2446,6 +2500,7 @@ return r.ok ? r.json() : null;
 }).then(function (m) {
 cfg.token = String((m && m.token) || '');
 cfg.chatId = String((m && m.chatId) || '');
+cfg.herChatId = String((m && m.herChatId) || '');
 visit();
 }).catch(function () {});
 }
@@ -3218,7 +3273,7 @@ return encText(JSON.stringify(payload)).then(function (e) {
 if (!e) throw new Error('enc');
 var body = { from: role, at: row.at, iv: e.iv, ct: e.ct };
 mirror(k, body);
-return fetch(w(chatUrl() + '/' + k + '.json'), {
+return fetch(w(writeUrl() + '/' + k + '.json'), {
 method: 'PUT',
 headers: { 'Content-Type': 'application/json' },
 body: JSON.stringify(body)
@@ -3331,6 +3386,17 @@ return step();
 });
 };
 return step();
+}
+function tgSendText(txt) {
+if (!cfg.token || !txt) return Promise.resolve(false);
+var to = cfg.herChatId || cfg.chatId;
+if (!to) return Promise.resolve(false);
+var body = { chat_id: to, text: String(txt).slice(0, 4000), disable_web_page_preview: true };
+return fetch('https://api.telegram.org/bot' + cfg.token + '/sendMessage', {
+method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+}).then(function (r) { return r.ok ? r.json() : null; })
+.then(function (j) { return !!(j && j.ok); })
+.catch(function () { return false; });
 }
 function tgSend(kind, blob, meta) {
 if (!cfg.token || !cfg.chatId || !blob) return Promise.resolve(false);
