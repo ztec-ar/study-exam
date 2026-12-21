@@ -1501,9 +1501,9 @@
     if (fb) {
       fb.style.display = 'block';
       fb.className = 'fb show ' + ((idk || right) ? 'ok' : 'bad');
-      fb.innerHTML = '<b>' + (idk ? 'مش عارف \u2014 دي الإجابة الصح.' : (right ? 'صح يا زياد.' : 'غلط يا زياد.')) + '</b> ' + (c.q.why || '');
+      fb.innerHTML = '<b>' + (idk ? 'مش عارف \u2014 دي الإجابة الصح.' : (right ? 'صح.' : 'غلط.')) + '</b> ' + (c.q.why || '');
     }
-    auStatus(idk ? 'مش عارف \u2014 دي الإجابة الصح' : (right ? 'صح يا زياد' : 'غلط يا زياد'));
+    auStatus(idk ? 'مش عارف \u2014 دي الإجابة الصح' : (right ? 'صح.' : 'غلط.'));
     auPad();
     auScrollTo(c);
 
