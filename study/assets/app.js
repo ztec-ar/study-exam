@@ -2336,6 +2336,9 @@
   function revealWhy(cid) {
     var c = cardById(cid);
     if (!c) return;
+    /* العدسة بتفتح الشات كمان على نفس الكارت — نفس اللي بيحصل في صفحة الإدارة،
+       عشان مايبقاش فيه زرارين بيعملوا نفس الحاجة */
+    try { if (window.__ziadCompose) window.__ziadCompose({ card: cid, title: c.title || '' }); } catch (e) {}
     var fb = document.getElementById('fb-' + cid);
     if (!fb) return;
     fb.className = 'fb show lens';
