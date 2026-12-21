@@ -2324,10 +2324,11 @@
   window.studyReveal = revealWhy;
 
   /* العدسة بقت بتفتح صندوق رسالة للطالب؛ لو الصندوق مش موجود بترجع للشرح القديم */
-  function ziadAsk(cid) {
+  function ziadAsk(cid, src) {
     var c = cardById(cid);
+    var qtxt = src ? String(src.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 240) : '';
     if (window.__ziadCompose) {
-      window.__ziadCompose({ card: cid, title: c ? c.title : '' });
+      window.__ziadCompose({ card: cid, title: c ? c.title : '', text: qtxt });
       return;
     }
     revealWhy(cid);
@@ -2380,7 +2381,7 @@
       var q = t && t.closest ? t.closest('.q-t, .opt, .card') : null;
       if (q) {
         var card = q.closest('.card');
-        if (card) { ziadAsk(card.id); armLens(false); }
+        if (card) { ziadAsk(card.id, q); armLens(false); }
       }
     });
     lensEl.addEventListener('pointercancel', function () { lensStart = null; lensEl.classList.remove('dragging'); });
@@ -2395,7 +2396,7 @@
     if (!card) return;
     e.preventDefault();
     e.stopPropagation();
-    ziadAsk(card.id);
+    ziadAsk(card.id, q);
     armLens(false);
   }, true);
 
