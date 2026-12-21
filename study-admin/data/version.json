@@ -1,11 +1,11 @@
 {
- "build": "78b5187d81",
- "files": {
-  "public-relations": "00cfc0386b",
-  "public-finance": "325d8cdf9e",
-  "auditing-revision": "1bdfbc656c",
-  "subjects": "ff3578780f",
-  "auditing-principles": "d6d64c5f44",
-  "auditing-complete": "0f27a58b48"
- }
+  "build": "78b5187d81",
+  "files": {
+    "public-relations": "00cfc0386b",
+    "public-finance": "325d8cdf9e",
+    "auditing-revision": "1bdfbc656c",
+    "subjects": "ff3578780f",
+    "auditing-principles": "1074ddb223",
+    "auditing-complete": "0f27a58b48"
+  }
 }
