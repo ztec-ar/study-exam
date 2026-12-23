@@ -11,7 +11,7 @@
   "title": "المحاسبة الحكومية",
   "exam": "السبت 26 ديسمبر",
   "data": "data/gov.json",
-  "ready": false
+  "ready": true
  },
  {
   "id": "stats",
