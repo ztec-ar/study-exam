@@ -32,14 +32,6 @@
   "examDate": "2027-01-05"
  },
  {
-  "id": "auditing-complete",
-  "title": "مراجعة — كاملة",
-  "subtitle": "ملزمة MOGA · 25 صفحة · كل كارت بصوته وسؤاله",
-  "exam": "مراجعة نهائية · 25 صفحة",
-  "data": "data/auditing-complete.json",
-  "ready": true
- },
- {
   "id": "auditing-full",
   "title": "مراجعة — المنهج كامل",
   "exam": "الدرس الأول + المراجعة النهائية",
@@ -51,23 +43,6 @@
   "title": "علاقات عامة",
   "exam": "الدرس الأول",
   "data": "data/public-relations.json",
-  "ready": true,
-  "section": "other"
- },
- {
-  "id": "auditing-principles",
-  "title": "مبادئ المراجعة",
-  "exam": "الدرس الأول",
-  "data": "data/auditing-principles.json",
-  "ready": true,
-  "section": "other"
- },
- {
-  "id": "auditing-revision",
-  "title": "مراجعة — المراجعة النهائية",
-  "subtitle": "المراجعة النهائية · 43 كارت",
-  "exam": "مبادئ المراجعة",
-  "data": "data/auditing-revision.json",
   "ready": true,
   "section": "other"
  },
