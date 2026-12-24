@@ -1,7 +1,7 @@
-/* Session + logout for the study pages.
+/* Session + «خروج» for the study pages.
    These pages have no password: the session is per device and opens on the first
-   visit. «خروج» closes it and shows the entry screen. Everything the reader has
-   answered stays in localStorage under its own keys, so progress is never lost. */
+   visit. «خروج» takes the reader back to the subject list. Everything the reader
+   has answered stays in localStorage under its own keys, so progress is never lost. */
 (function () {
   'use strict';
 
@@ -64,7 +64,7 @@
     var b = document.createElement('button');
     b.id = BTN_ID;
     b.type = 'button';
-    b.setAttribute('aria-label', 'تسجيل خروج');
+    b.setAttribute('aria-label', 'رجوع لقائمة المواد');
     b.innerHTML = '<span class="zx-ico" aria-hidden="true">⎋</span><span>خروج</span>';
     b.addEventListener('click', logout);
     document.body.appendChild(b);
@@ -75,11 +75,24 @@
     if (b && b.parentNode) b.parentNode.removeChild(b);
   }
 
+  function goHome() {
+    var d = document.getElementById(LOCK_ID);
+    if (d && d.parentNode) d.parentNode.removeChild(d);
+    try {
+      if (location.pathname.indexOf('/study/') >= 0) {
+        location.hash = '#/';
+        if (window.scrollTo) window.scrollTo(0, 0);
+        return;
+      }
+    } catch (e) {}
+    location.href = '/study-exam/study/';
+  }
+
   function logout() {
     lsDel(OPEN_KEY);
-    lsSet(CLOSED_KEY, '1');
+    lsDel(CLOSED_KEY);
     removeButton();
-    showLock();
+    goHome();
   }
 
   function showLock() {
@@ -112,7 +125,7 @@
 
   function init() {
     addStyle();
-    if (lsGet(CLOSED_KEY) === '1') { showLock(); return; }
+    lsDel(CLOSED_KEY);
     if (!hasSession()) openSession();
     addButton();
   }
