@@ -1601,6 +1601,8 @@
 
   var AU_CLIP = { audio: null, src: '' };
   var GOV_DLG = {"الجزء العملي · المحاضرة 4: إثبات المعاملات المالية الحكومية": ["gov-L04-p1.mp3", "gov-L04-p2.mp3", "gov-L04-p3.mp3"], "الجزء العملي · المحاضرة 5: النظام المحاسبي في الوحدات الحكومية": ["gov-L05-p1.mp3", "gov-L05-p2.mp3", "gov-L05-p3.mp3", "gov-L05-p4.mp3", "gov-L05-p5.mp3"], "الجزء العملي · المحاضرة 3: مقومات النظام المحاسبي الحكومي (الأجزاء المركّزة)": ["gov-L03-p1.mp3", "gov-L03-p2.mp3"], "المحاضرة ٥ — السلفة المستديمة (تكملة)": ["gov-L05-p1.mp3", "gov-L05-p2.mp3", "gov-L05-p3.mp3", "gov-L05-p4.mp3", "gov-L05-p5.mp3"], "المحاضرة ٥ — الأمانات (مكتب البريد)": ["gov-L05-p1.mp3", "gov-L05-p2.mp3", "gov-L05-p3.mp3", "gov-L05-p4.mp3", "gov-L05-p5.mp3"], "المحاضرة ٥ — الاعتمادات المستندية بالخارج": ["gov-L05-p1.mp3", "gov-L05-p2.mp3", "gov-L05-p3.mp3", "gov-L05-p4.mp3", "gov-L05-p5.mp3"], "المحاضرة ٦ — خريطة الباب الثاني": ["gov-L06-p1.mp3", "gov-L06-p2.mp3"], "المحاضرة ٦ — التأمينات المؤقتة والنهائية": ["gov-L06-p1.mp3", "gov-L06-p2.mp3"], "المحاضرة ٦ — تمارين محلولة": ["gov-L06-p1.mp3", "gov-L06-p2.mp3"], "المحاضرة ٦ — جاري المبالغ الدائنة تحت التسوية": ["gov-L06-p1.mp3", "gov-L06-p2.mp3"], "المحاضرة ٦ — حساب جاري المحجوزات": ["gov-L06-p1.mp3", "gov-L06-p2.mp3"], "المحاضرة ٧ — السلفة المؤقتة": ["gov-L07-p1.mp3"], "المحاضرة ٧ — تمارين محلولة": ["gov-L07-p1.mp3"], "المحاضرة ٧ — المبالغ المنصرفة بالخطأ": ["gov-L07-p1.mp3"], "المحاضرة ٧ — التمرين الشامل": ["gov-L07-p1.mp3"], "المحاضرة ٩ — الموازنة العامة للدولة": ["gov-L09-p1.mp3", "gov-L09-p2.mp3", "gov-L09-p3.mp3", "gov-L09-p4.mp3"], "المحاضرة ٩ — تمارين الموازنة المحلولة": ["gov-L09-p1.mp3", "gov-L09-p2.mp3", "gov-L09-p3.mp3", "gov-L09-p4.mp3"], "بنك أسئلة — الباب الأول": ["gov-LB01-p1.mp3"], "بنك أسئلة — الباب الثاني": ["gov-LB02-p1.mp3"], "بنك أسئلة — الباب الثالث": ["gov-LB03-p1.mp3"], "بنك أسئلة — الباب الرابع": ["gov-LB04-p1.mp3"], "بنك أسئلة — الباب الخامس": ["gov-LB05-p1.mp3"], "بنك أسئلة — الباب السادس": ["gov-LB06-p1.mp3"], "بنك أسئلة — الباب السابع": ["gov-LB07-p1.mp3"], "بنك أسئلة — الباب الثامن": ["gov-LB08-p1.mp3"]};
+  var SUBJ_DLG = {"public-relations": ["pr-L01-p1.mp3", "pr-L01-p2.mp3", "pr-L01-p3.mp3", "pr-L01-p4.mp3", "pr-L01-p5.mp3", "pr-L01-p6.mp3", "pr-L01-p7.mp3", "pr-L01-p8.mp3", "pr-L01-p9.mp3", "pr-L01-p10.mp3", "pr-L01-p11.mp3", "pr-L01-p12.mp3", "pr-L01-p13.mp3", "pr-L01-p14.mp3", "pr-L01-p15.mp3", "pr-L01-p16.mp3"], "stats": ["stats-L01-p1.mp3", "stats-L01-p2.mp3", "stats-L01-p3.mp3", "stats-L01-p4.mp3", "stats-L01-p5.mp3", "stats-L01-p6.mp3", "stats-L01-p7.mp3", "stats-L01-p8.mp3", "stats-L01-p9.mp3"]};
+  var DLG_DIR = { "public-relations": "pr-dialogue", "stats": "stats-dialogue", "gov": "gov-dialogue" };
   var AU_CARDCLIP = {};
 
   var DLG_P = { audio: null, btn: null, label: '', list: [], i: 0 };
@@ -1617,7 +1619,7 @@
   function dlgPlay(btn) {
     if (DLG_P.btn === btn) { dlgStop(); return; }
     var sec = btn.getAttribute('data-sec');
-    var files = GOV_DLG[sec];
+    var files = (sec === '__subject') ? SUBJ_DLG[currentId] : GOV_DLG[sec];
     if (!files || !files.length) return;
     dlgStop();
     DLG_P.btn = btn;
@@ -1628,7 +1630,8 @@
     btn.textContent = '⏹ وقّف الحوار';
     var next = function () {
       if (DLG_P.i >= DLG_P.list.length) { dlgStop(); return; }
-      var a = new Audio('assets/audio/gov-dialogue/' + DLG_P.list[DLG_P.i++]);
+      var folder = ((sec === '__subject' ? (DLG_DIR[currentId] || 'dialogue') : 'gov-dialogue')) + '/';
+      var a = new Audio('assets/audio/' + folder + DLG_P.list[DLG_P.i++]);
       DLG_P.audio = a;
       a.onended = next;
       a.onerror = next;
@@ -2659,7 +2662,7 @@
       c.q.steps.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ol>';
   }
 
-  function cardEl(c, firstOfSec) {
+  function cardEl(c, firstOfSec, isFirst) {
     var el = document.createElement('section');
     el.className = 'card';
     el.id = c.id;
@@ -2668,7 +2671,8 @@
       '<button class="ai-b" data-id="' + c.id + '" type="button" aria-label="اشرحلي بالذكاء الاصطناعي">✨ اشرحلي</button>' +
       '<button class="say" data-id="' + c.id + '" aria-label="اسمع الكارت">🔊 اسمع الشرح</button>' +
       ((firstOfSec && GOV_DLG[c.sec]) ? '<button class="dlg-b" type="button" data-sec="' +
-        String(c.sec).replace(/&/g, '&amp;').replace(/"/g, '&quot;') + '">🎧 الحوار الكامل</button>' : '') + '</div>' +
+        String(c.sec).replace(/&/g, '&amp;').replace(/"/g, '&quot;') + '">🎧 الحوار الكامل</button>' : '') +
+      ((isFirst && SUBJ_DLG[currentId]) ? '<button class="dlg-b" type="button" data-sec="__subject">🎧 الحوار الكامل</button>' : '') + '</div>' +
       '<h2>' + c.title + '</h2>' +
       c.body.map(function (p) { return '<p>' + p + '</p>'; }).join('') +
       (c.example && c.example.lines ? '<div class="ex"><div class="ex-h">' + (c.example.title || '') + '</div><ul>' +
@@ -2745,9 +2749,10 @@
         (d.foot || 'مبني على ملازم المادة وشرح المحاضرات.') + '</p></div>';
 
       var feed = document.getElementById('feed');
-      var lastSec = null;
+      var lastSec = null, firstDone = false;
       d.cards.forEach(function (c) {
-        feed.appendChild(cardEl(c, c.sec !== lastSec));
+        feed.appendChild(cardEl(c, c.sec !== lastSec, !firstDone));
+        firstDone = true;
         lastSec = c.sec;
       });
       paint();
