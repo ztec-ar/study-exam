@@ -1,8 +1,8 @@
 {
-  "versionCode": 14,
-  "versionName": "2.4",
+  "versionCode": 16,
+  "versionName": "2.6",
   "apkUrl": "https://ztec-ar.github.io/study-exam/app/study-app.apk",
-  "sha256": "1481c79a5cd792424c6af64e8247b378c33b9de37247e90684a3aa2685cb757f",
+  "sha256": "bf6405f660d61ebe2f87cc7a4f313a7717b4121b3eac54d4803a09049c14aa8d",
   "size": 14487301,
-  "notes": "اختيار الصور والكاميرا شغالين جوه النافذة + صلاحيات الوسائط وقت الحاجة"
+  "notes": "شاشة انستجرام تفضل حيّة في الخلفية (فتح فوري) وتتفضّى بعد 30 دقيقة"
 }
