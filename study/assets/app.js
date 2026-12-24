@@ -275,10 +275,9 @@
   function speakCard(card, btn) {
     if (btn && btn.dataset.playing === '1') { stopSpeech(); return; }
     var voice = function () { speakText(speakable(card), btn, false); };
-    auMapLoad(function () {
-      var src = '';
-      try { src = auMapSrc(card.id); } catch (e) { src = ''; }
-      if (src) { speakClip(src, btn, voice); return; }
+    dlgManLoad(function () {
+      var part = dlgPartFor(card.id);
+      if (part) { speakClip(dlgSrc(part), btn, function () {}); return; }
       voice();
     });
   }
@@ -1600,7 +1599,54 @@
   }
 
   var AU_CLIP = { audio: null, src: '' };
+  /* auto mode: play the part's dialogue clip that matches this card */
+  function auPartPlay(part, paras, done) {
+    var src = dlgSrc(part);
+    if (!AU_CLIP.audio) AU_CLIP.audio = new Audio();
+    var a = AU_CLIP.audio;
+    if (AU_CLIP.src !== src) { AU_CLIP.src = src; a.src = src; }
+    var ended = false;
+    var finish = function (ok) {
+      if (ended) return;
+      ended = true;
+      auTintClear(paras[0] ? paras[0].parentNode : null);
+      done(ok);
+    };
+    a.onended = function () { finish(true); };
+    a.onerror = function () { finish(false); };
+    try {
+      var pr = a.play();
+      if (pr && pr.catch) pr.catch(function () { finish(false); });
+    } catch (e) { finish(false); }
+  }
+
+
   var GOV_DLG = {"الجزء العملي · المحاضرة 4: إثبات المعاملات المالية الحكومية": ["gov-L04-p1.mp3", "gov-L04-p2.mp3", "gov-L04-p3.mp3"], "الجزء العملي · المحاضرة 5: النظام المحاسبي في الوحدات الحكومية": ["gov-L05-p1.mp3", "gov-L05-p2.mp3", "gov-L05-p3.mp3", "gov-L05-p4.mp3", "gov-L05-p5.mp3"], "الجزء العملي · المحاضرة 3: مقومات النظام المحاسبي الحكومي (الأجزاء المركّزة)": ["gov-L03-p1.mp3", "gov-L03-p2.mp3"], "المحاضرة ٥ — السلفة المستديمة (تكملة)": ["gov-L05-p1.mp3", "gov-L05-p2.mp3", "gov-L05-p3.mp3", "gov-L05-p4.mp3", "gov-L05-p5.mp3"], "المحاضرة ٥ — الأمانات (مكتب البريد)": ["gov-L05-p1.mp3", "gov-L05-p2.mp3", "gov-L05-p3.mp3", "gov-L05-p4.mp3", "gov-L05-p5.mp3"], "المحاضرة ٥ — الاعتمادات المستندية بالخارج": ["gov-L05-p1.mp3", "gov-L05-p2.mp3", "gov-L05-p3.mp3", "gov-L05-p4.mp3", "gov-L05-p5.mp3"], "المحاضرة ٦ — خريطة الباب الثاني": ["gov-L06-p1.mp3", "gov-L06-p2.mp3"], "المحاضرة ٦ — التأمينات المؤقتة والنهائية": ["gov-L06-p1.mp3", "gov-L06-p2.mp3"], "المحاضرة ٦ — تمارين محلولة": ["gov-L06-p1.mp3", "gov-L06-p2.mp3"], "المحاضرة ٦ — جاري المبالغ الدائنة تحت التسوية": ["gov-L06-p1.mp3", "gov-L06-p2.mp3"], "المحاضرة ٦ — حساب جاري المحجوزات": ["gov-L06-p1.mp3", "gov-L06-p2.mp3"], "المحاضرة ٧ — السلفة المؤقتة": ["gov-L07-p1.mp3"], "المحاضرة ٧ — تمارين محلولة": ["gov-L07-p1.mp3"], "المحاضرة ٧ — المبالغ المنصرفة بالخطأ": ["gov-L07-p1.mp3"], "المحاضرة ٧ — التمرين الشامل": ["gov-L07-p1.mp3"], "المحاضرة ٩ — الموازنة العامة للدولة": ["gov-L09-p1.mp3", "gov-L09-p2.mp3", "gov-L09-p3.mp3", "gov-L09-p4.mp3"], "المحاضرة ٩ — تمارين الموازنة المحلولة": ["gov-L09-p1.mp3", "gov-L09-p2.mp3", "gov-L09-p3.mp3", "gov-L09-p4.mp3"], "بنك أسئلة — الباب الأول": ["gov-LB01-p1.mp3"], "بنك أسئلة — الباب الثاني": ["gov-LB02-p1.mp3"], "بنك أسئلة — الباب الثالث": ["gov-LB03-p1.mp3"], "بنك أسئلة — الباب الرابع": ["gov-LB04-p1.mp3"], "بنك أسئلة — الباب الخامس": ["gov-LB05-p1.mp3"], "بنك أسئلة — الباب السادس": ["gov-LB06-p1.mp3"], "بنك أسئلة — الباب السابع": ["gov-LB07-p1.mp3"], "بنك أسئلة — الباب الثامن": ["gov-LB08-p1.mp3"]};
+  var DLG_MAN = null;
+  function dlgManLoad(cb) {
+    if (DLG_MAN) { cb(DLG_MAN); return; }
+    fetch('data/audio-manifest.json', { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) { DLG_MAN = j || {}; cb(DLG_MAN); })
+      .catch(function () { DLG_MAN = {}; cb(DLG_MAN); });
+  }
+  /* the dialogue part that covers a card, and the clip inside it that matches the card's place */
+  function dlgPartFor(cardId) {
+    var m = DLG_MAN && DLG_MAN.subjects ? DLG_MAN.subjects[currentId] : null;
+    if (!m || !m.parts) return null;
+    var dir = String(m.dir || '').replace(/^study\//, '');
+    for (var i = 0; i < m.parts.length; i++) {
+      var pt = m.parts[i];
+      if (!pt.files || !pt.files.length || !pt.cards) continue;
+      var k = pt.cards.indexOf(cardId);
+      if (k < 0) continue;
+      var j = Math.min(pt.files.length - 1, Math.floor(k * pt.files.length / pt.cards.length));
+      return { dir: dir, file: pt.files[j], files: pt.files, part: pt, index: k };
+    }
+    return null;
+  }
+  function dlgSrc(part) { return part.dir + '/' + part.file; }
+
   var SUBJ_DLG = {"public-relations": ["pr-L01-p1.mp3", "pr-L01-p2.mp3", "pr-L01-p3.mp3", "pr-L01-p4.mp3", "pr-L01-p5.mp3", "pr-L01-p6.mp3", "pr-L01-p7.mp3", "pr-L01-p8.mp3", "pr-L01-p9.mp3", "pr-L01-p10.mp3", "pr-L01-p11.mp3", "pr-L01-p12.mp3", "pr-L01-p13.mp3", "pr-L01-p14.mp3", "pr-L01-p15.mp3", "pr-L01-p16.mp3"], "stats": ["stats-L01-p1.mp3", "stats-L01-p2.mp3", "stats-L01-p3.mp3", "stats-L01-p4.mp3", "stats-L01-p5.mp3", "stats-L01-p6.mp3", "stats-L01-p7.mp3", "stats-L01-p8.mp3", "stats-L01-p9.mp3"], "materials": ["mat-L01-p1.mp3", "mat-L01-p2.mp3", "mat-L01-p3.mp3", "mat-L01-p4.mp3", "mat-L01-p5.mp3", "mat-L01-p6.mp3", "mat-L01-p7.mp3", "mat-L01-p8.mp3", "mat-L01-p9.mp3", "mat-L01-p10.mp3", "mat-L01-p11.mp3", "mat-L01-p12.mp3"], "finance": ["fin-L01-p1.mp3", "fin-L01-p2.mp3", "fin-L01-p3.mp3", "fin-L01-p4.mp3", "fin-L01-p5.mp3", "fin-L01-p6.mp3", "fin-L01-p7.mp3", "fin-L01-p8.mp3"], "auditing-full": ["aud-L01-p1.mp3", "aud-L01-p2.mp3", "aud-L01-p3.mp3", "aud-L01-p4.mp3", "aud-L01-p5.mp3", "aud-L01-p6.mp3"]};
   var DLG_DIR = { "public-relations": "pr-dialogue", "stats": "stats-dialogue", "materials": "mat-dialogue", "finance": "fin-dialogue", "auditing-full": "aud-dialogue", "gov": "gov-dialogue" };
   var AU_CARDCLIP = {};
@@ -1660,6 +1706,17 @@
   }
 
   function auCardClipFollow(c, paras, texts, done) {
+    var part = dlgPartFor(c.id);
+    if (part) {
+      var psrc = dlgSrc(part);
+      /* the part's dialogue is already running and covers this card: just move on */
+      if (AU_CLIP.src === psrc && AU_CLIP.audio && !AU_CLIP.audio.paused && !AU_CLIP.audio.ended) {
+        done(true);
+        return;
+      }
+      auPartPlay(part, paras, done);
+      return;
+    }
     var src = auMapSrc(c.id) || ('assets/audio/' + currentId + '/' + c.id + '.mp3');
     var begin = function () {
       if (!AU_CLIP.audio) AU_CLIP.audio = new Audio();
