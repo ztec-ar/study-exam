@@ -1,8 +1,8 @@
 {
-  "versionCode": 6,
-  "versionName": "1.6",
+  "versionCode": 7,
+  "versionName": "1.7",
   "apkUrl": "https://ztec-ar.github.io/study-exam/app/study-app.apk",
-  "sha256": "05ade5731ce45ae6fd1c015ead8cffd797c3621dc1c5f8753ad688e69983a718",
-  "size": 14495686,
-  "notes": "تحديث تلقائي من الموقع، بحث في الكروت، مشاركة الكارت كنص، حجم الخط، الوضع الليلي/النهاري"
+  "sha256": "0cce2d9f7b0b69ce4c5f3117d8b41612084cccf0db06346a7c40c43409902646",
+  "size": 14499852,
+  "notes": "إشعارات انستجرام تتحول لإشعارات مذاكرة + بحث + مشاركة الكارت + حجم الخط + الوضع الليلي"
 }
