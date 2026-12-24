@@ -1,8 +1,8 @@
 {
-  "versionCode": 17,
-  "versionName": "2.7",
+  "versionCode": 18,
+  "versionName": "2.8",
   "apkUrl": "https://ztec-ar.github.io/study-exam/app/study-app.apk",
-  "sha256": "5f265a7e13ca501d827b72b0761e07760e120cd741b4f53f0a5699496b5dd5d2",
+  "sha256": "fffa099a795f40bd63e9ff28aefff5669d656b77dd3f5c3b5f67040a4a58e095",
   "size": 14491397,
-  "notes": "صلاحيات المايك والكاميرا للصفحة + تسجيل فيديو + استكمال الطلب بعد الموافقة"
+  "notes": "الضغط على إشعار المذاكرة يفتح الكروت مباشرة"
 }
