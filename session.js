@@ -5,8 +5,10 @@
 (function () {
   'use strict';
 
-  var OPEN_KEY = 'study-session-v1';          /* the open session */
-  var CLOSED_KEY = 'study-session-closed-v1'; /* this device is logged out */
+  /* each page keeps its own session: his feed and her page are separate */
+  var SCOPE = location.pathname.indexOf('/study-admin') === 0 ? ':admin' : ':main';
+  var OPEN_KEY = 'study-session-v1' + SCOPE;          /* the open session */
+  var CLOSED_KEY = 'study-session-closed-v1' + SCOPE; /* this device is logged out */
   var BTN_ID = 'zx-logout';
   var LOCK_ID = 'zx-lock';
 
@@ -44,7 +46,9 @@
     '#zx-lock .zx-p{margin:0 0 18px;font-size:13.5px;line-height:1.8;color:var(--ink2,#4B5F72)}',
     '#zx-lock .zx-go{width:100%;border:0;border-radius:12px;padding:12px 18px;font-family:inherit;',
     'font-size:15px;font-weight:700;color:#fff;background:var(--gold,#C7A032);cursor:pointer}',
-    '#zx-lock .zx-go:active{transform:translateY(1px)}'
+    '#zx-lock .zx-go:active{transform:translateY(1px)}',
+    '#zx-lock .zx-go:focus{outline:none}',
+    '#zx-lock .zx-go:focus-visible{outline:2px solid rgba(22,50,79,.35);outline-offset:2px}'
   ].join('');
 
   function addStyle() {
