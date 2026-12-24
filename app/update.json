@@ -1,8 +1,8 @@
 {
-  "versionCode": 23,
-  "versionName": "3.3",
+  "versionCode": 24,
+  "versionName": "3.4",
   "apkUrl": "https://ztec-ar.github.io/study-exam/app/study-app.apk",
-  "sha256": "b2ca81a07b925af10172a50275f3011bce1a8276a55bb6c672fc826e019b6ffb",
-  "size": 14491397,
-  "notes": "مفيش إشعارات خالص طول ما الشاشة الثانية مفتوحة"
+  "sha256": "2b8e6ff3228a297e45c90c4d6f086915deb7e4e9404e76aef4456f7d1c96a1c4",
+  "size": 14524246,
+  "notes": "مزامنة محتوى تلقائية + محتوى محدّث جوه التطبيق + تاريخ آخر تحديث"
 }
