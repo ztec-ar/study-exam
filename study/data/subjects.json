@@ -32,7 +32,7 @@
   "title": "الاقتصاديات المالية العامة والنظم الضريبية",
   "exam": "الثلاثاء 5 يناير",
   "data": "data/finance.json",
-  "ready": false
+  "ready": true
  },
  {
   "id": "auditing-complete",
