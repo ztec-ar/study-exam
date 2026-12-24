@@ -2,12 +2,16 @@
  "build": "66eadfe1a9",
  "files": {
   "monshaat": "83f3c8aa69",
-  "subjects": "3caa192df1",
+  "subjects": "7d4b709e93",
   "auditing-complete": "4db97b6dee",
   "auditing-full": "f7acde1984",
   "gov": "ea74d696a9",
   "stats": "e2e4a8e12a",
   "materials": "75223c5282",
-  "finance": "b522f4eecd"
+  "finance": "b522f4eecd",
+  "public-relations": "7ee0deacf3",
+  "auditing-principles": "5628588c62",
+  "auditing-revision": "b5f7018f53",
+  "public-finance": "a42433ebe9"
  }
 }

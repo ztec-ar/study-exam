@@ -2542,13 +2542,19 @@
     doneStyle();
     var d = doneMap();
     var nx = nextSubject();
+    var grpDone = false;
     var rows = subjects.map(function (s) {
+      var head = '';
+      if (s.section === 'other' && !grpDone) {
+        grpDone = true;
+        head = '<p class="grp-h" style="margin:22px 4px 8px;font-weight:700;font-size:15px;color:#5b6b67">مواد تانية</p>';
+      }
       if (!s.ready) {
-        return '<div class="srow soon"><p class="t">' + s.title + '</p>' +
+        return head + '<div class="srow soon"><p class="t">' + s.title + '</p>' +
                '<p class="m">' + s.exam + ' · لسه</p></div>';
       }
       var cls = 'srow' + (d[s.id] ? ' done' : '') + (s.id === nx ? ' next' : '');
-      return '<a class="' + cls + '" href="#/' + s.id + '" data-id="' + s.id + '">' +
+      return head + '<a class="' + cls + '" href="#/' + s.id + '" data-id="' + s.id + '">' +
              '<span class="doneb" data-done="' + s.id + '" role="button" aria-label="المادة خلصت">✓</span>' +
              '<p class="t">' + s.title + (s.id === nx ? '<span class="nx">الجاي</span>' : '') + '</p>' +
              '<p class="m">' + s.exam + '</p>' +

@@ -48,5 +48,39 @@
   "exam": "الدرس الأول + المراجعة النهائية",
   "data": "data/auditing-full.json",
   "ready": true
+ },
+ {
+  "id": "public-relations",
+  "title": "علاقات عامة",
+  "exam": "الدرس الأول",
+  "data": "data/public-relations.json",
+  "ready": true,
+  "section": "other"
+ },
+ {
+  "id": "auditing-principles",
+  "title": "مبادئ المراجعة",
+  "exam": "الدرس الأول",
+  "data": "data/auditing-principles.json",
+  "ready": true,
+  "section": "other"
+ },
+ {
+  "id": "auditing-revision",
+  "title": "مراجعة — المراجعة النهائية",
+  "subtitle": "المراجعة النهائية · 43 كارت",
+  "exam": "مبادئ المراجعة",
+  "data": "data/auditing-revision.json",
+  "ready": true,
+  "section": "other"
+ },
+ {
+  "id": "public-finance",
+  "title": "مالية عامة",
+  "exam": "الدرس الأول",
+  "date": "2027-01-05",
+  "data": "data/public-finance.json",
+  "ready": true,
+  "section": "other"
  }
 ]
