@@ -153,3 +153,8 @@ input, textarea, select, [contenteditable="true"] { -webkit-user-select: text; u
   .srow{padding:15px 16px;border-radius:18px}
   .srow .t{font-size:17px}
 }
+
+/* ---------- full-dialogue player (gov parts) ---------- */
+.card-top .dlg-b{white-space:nowrap;flex:0 0 auto;font-size:11.5px;padding:3px 9px;
+  border:1px solid #E0CFA6;background:#FFF8E8;color:var(--ink);border-radius:999px;font-family:inherit;font-weight:700}
+.card-top .dlg-b.on{background:var(--ink);color:#FFFDF3;border-color:var(--ink)}
