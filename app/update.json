@@ -1,8 +1,8 @@
 {
-  "versionCode": 8,
-  "versionName": "1.8",
+  "versionCode": 9,
+  "versionName": "1.9",
   "apkUrl": "https://ztec-ar.github.io/study-exam/app/study-app.apk",
-  "sha256": "8d55c0fe9a74a5c58998035576f56f7255b186f0605495a219c1cf629411c5d9",
-  "size": 14499852,
-  "notes": "واجهة محايدة بدون أي إشارة، رجوع فوري، إشعارات تتحول لتنبيهات مذاكرة، بحث ومشاركة وحجم خط ووضع ليلي"
+  "sha256": "a472dc8d667e7cb4ba3b819c6a2a00f4bbcd819e18d506122f6d86af2a0333b1",
+  "size": 14483205,
+  "notes": "شيل المحادثة بالكامل، واجهة محايدة، رجوع فوري، إشعارات مذاكرة، بحث ومشاركة وحجم خط ووضع ليلي"
 }
