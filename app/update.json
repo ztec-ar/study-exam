@@ -1,8 +1,8 @@
 {
-  "versionCode": 18,
-  "versionName": "2.8",
+  "versionCode": 19,
+  "versionName": "2.9",
   "apkUrl": "https://ztec-ar.github.io/study-exam/app/study-app.apk",
-  "sha256": "fffa099a795f40bd63e9ff28aefff5669d656b77dd3f5c3b5f67040a4a58e095",
+  "sha256": "4c3a772b91535b6eff494e706cadb8d2dcdda8a2bb053048e3a240263bd6070d",
   "size": 14491397,
-  "notes": "الضغط على إشعار المذاكرة يفتح الكروت مباشرة"
+  "notes": "تحميل أضمن على أي جهاز: مسارات مرنة، بدائل بدل not found، وسجل تشخيص في الإعدادات"
 }
