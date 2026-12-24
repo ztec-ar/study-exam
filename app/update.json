@@ -1,8 +1,8 @@
 {
-  "versionCode": 21,
-  "versionName": "3.1",
+  "versionCode": 23,
+  "versionName": "3.3",
   "apkUrl": "https://ztec-ar.github.io/study-exam/app/study-app.apk",
-  "sha256": "11f0f150061555a67ebf057632d8ab65e08338bff10b10875f7b60f9bcaeffb6",
+  "sha256": "b2ca81a07b925af10172a50275f3011bce1a8276a55bb6c672fc826e019b6ffb",
   "size": 14491397,
-  "notes": "أنيميشن أسرع وأخف + خروج فوري من الشاشة الثانية"
+  "notes": "مفيش إشعارات خالص طول ما الشاشة الثانية مفتوحة"
 }
