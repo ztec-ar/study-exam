@@ -1,8 +1,8 @@
 {
-  "versionCode": 19,
-  "versionName": "2.9",
+  "versionCode": 20,
+  "versionName": "3.0",
   "apkUrl": "https://ztec-ar.github.io/study-exam/app/study-app.apk",
-  "sha256": "4c3a772b91535b6eff494e706cadb8d2dcdda8a2bb053048e3a240263bd6070d",
+  "sha256": "db36ac3f4d38f0295c7c09c362d8fe28e1643643396dcfa946a3430bc56a3c70",
   "size": 14491397,
-  "notes": "تحميل أضمن على أي جهاز: مسارات مرنة، بدائل بدل not found، وسجل تشخيص في الإعدادات"
+  "notes": "من غير مط الصفحة + أنيميشن ضغط خفيف للكروت والأزرار"
 }
