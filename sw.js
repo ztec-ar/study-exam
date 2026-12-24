@@ -1,5 +1,5 @@
 /* Offline layer for the study site.
-   Scope: /study-exam/ — so it covers study-admin/, exams/ and booklets/.
+   Scope: /study-exam/ — so it covers study/, exams/ and booklets/.
 
    Two kinds of storage:
    - shell cache: the pages and scripts as they are fetched online, network-first so a
@@ -13,15 +13,12 @@
 var SHELL = 'ztec-off-shell-v1';
 var ITEM = 'ztec-off-item-';
 var PRECACHE = [
-  './study-admin/',
-  './study-admin/index.html',
-  './study-admin/idx.html',
-  './study-admin/data/subjects.json',
-  './study-admin/assets/app.js',
-  './study-admin/assets/style.css',
-  './study-admin/assets/sync.js',
-  './study-admin/assets/audio-map.json',
-  './study-admin/assets/files-index.json'
+  './study/',
+  './study/index.html',
+  './study/data/subjects.json',
+  './study/data/version.json',
+  './study/assets/app.js',
+  './study/assets/style.css'
 ];
 
 self.addEventListener('install', function (e) {
@@ -84,7 +81,7 @@ self.addEventListener('fetch', function (e) {
         }).then(function (c) {
           if (c) return c;
           if (nav) {
-            return caches.match('./study-admin/index.html').then(function (home) {
+            return caches.match('./study/index.html').then(function (home) {
               if (home) return home;
               return new Response('<!doctype html><meta charset="utf-8"><title>بدون نت</title>' +
                 '<body style="font:16px/1.7 system-ui;padding:24px;direction:rtl">' +

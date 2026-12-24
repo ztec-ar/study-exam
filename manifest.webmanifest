@@ -4,7 +4,7 @@
   "description": "مواد الترم كروت كروت، مع امتحانات ومراجعة صوتية، تشتغل من غير نت بعد التنزيل.",
   "lang": "ar",
   "dir": "rtl",
-  "start_url": "/study-exam/study-admin/",
+  "start_url": "/study-exam/study/",
   "scope": "/study-exam/",
   "display": "standalone",
   "orientation": "portrait",

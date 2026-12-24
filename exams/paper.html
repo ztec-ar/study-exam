@@ -76,7 +76,7 @@
   var cnt = document.getElementById('cnt'), ttl = document.getElementById('ttl');
   var cfgEndpoint = '', studentSlug = 'unknown';
   try { studentSlug = localStorage.getItem('study-admin-student-slug-v1') || localStorage.getItem('study-admin-student-v1') || 'unknown'; } catch (e) {}
-  fetch('../study-admin/sync-config.json', { cache: 'no-store' })
+  fetch('../study/sync-config.json', { cache: 'no-store' })
     .then(function (r) { return r.json(); })
     .then(function (c) { cfgEndpoint = String((c && c.endpoint) || '').replace(/\/+$/, ''); })
     .catch(function () {});
