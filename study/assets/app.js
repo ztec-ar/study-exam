@@ -3027,6 +3027,7 @@
   aiStyle();
   auNextBuild();
   smartStyle();
+  dlgManLoad(function () {});
   fetchJSON('data/version.json').catch(function () { return { build: null, files: {} }; })
     .then(function (v) {
       versions = v || { build: null, files: {} };
