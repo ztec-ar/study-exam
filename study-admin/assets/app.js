@@ -2323,14 +2323,8 @@
   }
   window.studyReveal = revealWhy;
 
-  /* العدسة بقت بتفتح صندوق رسالة للطالب؛ لو الصندوق مش موجود بترجع للشرح القديم */
-  function ziadAsk(cid, src) {
-    var c = cardById(cid);
-    var qtxt = src ? String(src.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 240) : '';
-    if (window.__ziadCompose) {
-      window.__ziadCompose({ card: cid, title: c ? c.title : '', text: qtxt });
-      return;
-    }
+  /* العدسة بتفتح شرح الكارت */
+  function ziadAsk(cid) {
     revealWhy(cid);
   }
 

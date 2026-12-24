@@ -2336,10 +2336,7 @@
   function revealWhy(cid, src) {
     var c = cardById(cid);
     if (!c) return;
-    /* العدسة بتفتح الشات كمان على نفس الكارت — نفس اللي بيحصل في صفحة الإدارة،
-       عشان مايبقاش فيه زرارين بيعملوا نفس الحاجة */
     var qtxt = src ? String(src.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 240) : '';
-    try { if (window.__ziadCompose) window.__ziadCompose({ card: cid, title: c.title || '', text: qtxt }); } catch (e) {}
     var fb = document.getElementById('fb-' + cid);
     if (!fb) return;
     fb.className = 'fb show lens';
@@ -2409,7 +2406,7 @@
   document.addEventListener('click', function (e) {
     if (!lensArmed) return;
     /* العدسة شغالة على الكارت كله: السؤال أو أي اختيار جواه. بنمسك الدوسة قبل
-       ما الاختيار يتسجل، عشان مايتحسبش جواب وهو كان بيقصد يفتح الشات. */
+       ما الاختيار يتسجل. */
     var hit = e.target.closest ? e.target.closest('.q-t, .opt, .card') : null;
     if (!hit) return;
     var card = hit.closest ? hit.closest('.card') : null;

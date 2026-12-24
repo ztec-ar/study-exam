@@ -69,7 +69,6 @@
 <div class="wrap" id="app"></div>
 <script src="/study-exam/offline.js?v=1" defer></script>
 <script>window.__zkRole="him";</script>
-<script src="/study-exam/study-admin/assets/chat2.js?v=C2-1" defer></script>
 <script>
 (function () {
   var id = (location.search.match(/[?&]p=([^&]+)/) || [])[1];
@@ -102,22 +101,8 @@
                 at + '-' + Math.random().toString(36).slice(2, 7) + '.json';
       fetch(url, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(rec) })
         .catch(function () {});
-      tellZiad(correct, scored, pct);
     }
 
-    function tellZiad(correct, scored, pct) {
-      fetch('../study-admin/assets/msg-config.json', { cache: 'no-store' })
-        .then(function (r) { return r.json(); })
-        .then(function (c) {
-          if (!c || !c.token || !c.chatId) return;
-          var txt = 'خلصت امتحان «' + exam.title + '» بـ ' + correct + ' من ' + scored + ' (' + pct + '٪)';
-          return fetch('https://api.telegram.org/bot' + c.token + '/sendMessage', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ chat_id: c.chatId, text: txt, disable_web_page_preview: true })
-          });
-        }).catch(function () {});
-    }
 
     var host = document.createElement('div');
     app.appendChild(host);
@@ -194,7 +179,6 @@
 
     host.addEventListener('click', function (e) {
       if (e.target && e.target.id === 'ask') {
-        if (window.__ziadCompose) window.__ziadCompose({ card: '', title: exam.title || '' });
         return;
       }
       if (e.target && e.target.id === 'next') {
