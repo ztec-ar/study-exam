@@ -18,7 +18,7 @@
   "title": "الإحصاء التطبيقي",
   "exam": "الثلاثاء 29 ديسمبر",
   "data": "data/stats.json",
-  "ready": false
+  "ready": true
  },
  {
   "id": "materials",
