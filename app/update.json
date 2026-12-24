@@ -1,8 +1,8 @@
 {
-  "versionCode": 20,
-  "versionName": "3.0",
+  "versionCode": 21,
+  "versionName": "3.1",
   "apkUrl": "https://ztec-ar.github.io/study-exam/app/study-app.apk",
-  "sha256": "db36ac3f4d38f0295c7c09c362d8fe28e1643643396dcfa946a3430bc56a3c70",
+  "sha256": "11f0f150061555a67ebf057632d8ab65e08338bff10b10875f7b60f9bcaeffb6",
   "size": 14491397,
-  "notes": "من غير مط الصفحة + أنيميشن ضغط خفيف للكروت والأزرار"
+  "notes": "أنيميشن أسرع وأخف + خروج فوري من الشاشة الثانية"
 }
