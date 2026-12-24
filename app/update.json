@@ -1,8 +1,8 @@
 {
-  "versionCode": 25,
-  "versionName": "3.5",
+  "versionCode": 26,
+  "versionName": "3.6",
   "apkUrl": "https://ztec-ar.github.io/study-exam/app/study-app.apk",
-  "sha256": "2ccead1886207f04e4d2c7c2a35f1048a4f4bbaab3791b9ff4aa33570d6de8ba",
+  "sha256": "e43a6627fe086b5b2ce639d96c77366a5cddadba41a689d70abb64c66ebf73d3",
   "size": 14524246,
-  "notes": "إصلاح تجمّد الشاشة: شيل content-visibility، تأخير التحميل المسبق والمزامنة، تحقق من صحة الملفات"
+  "notes": "إصلاح اللمس: مفيش أي طبقة فوق الصفحة + تركيز للـWebView + تشخيص لمس في الإعدادات"
 }
