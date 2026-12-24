@@ -218,6 +218,22 @@
 
   function attach(row, item) {
     if (row.querySelector('.offb')) return;
+    /* A row that is just a link (its own page, not a file) gets no download control
+       unless the index really lists files for it. Otherwise it would offer
+       «نزّل 0 بايت» for something there is nothing to download. */
+    if (item.href) {
+      indexLoad().then(function (ix) {
+        var rec = ix.items[item.id];
+        if (!(rec && rec.files && rec.files.length)) { mark(row, item); return; }
+        addButton(row, item);
+      }).catch(function () {});
+      return;
+    }
+    addButton(row, item);
+  }
+
+  function addButton(row, item) {
+    if (row.querySelector('.offb')) return;
     var btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'offb';
