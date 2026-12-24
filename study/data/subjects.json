@@ -25,7 +25,7 @@
   "title": "إدارة المواد",
   "exam": "السبت 2 يناير",
   "data": "data/materials.json",
-  "ready": false
+  "ready": true
  },
  {
   "id": "finance",
