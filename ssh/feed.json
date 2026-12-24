@@ -1,6 +1,20 @@
 {
-  "updated": "2026-12-25T00:50:00+02:00",
+  "updated": "2026-12-25T00:52:00+02:00",
   "accounts": [
+    {
+      "provider": "sshkit",
+      "host": "ssh-nl1.sshkit.org",
+      "port": 443,
+      "user": "sshkit-6236902241",
+      "password": "K8E1VL#5dD6eBVw",
+      "ws_path": "/",
+      "host_header": "ssh-nl1.sshkit.org",
+      "sni": "ssh-nl1.sshkit.org",
+      "transport": "tls+ws",
+      "expiry": "2027-01-24T00:00:00+02:00",
+      "location": "Netherlands (ssh-nl1)",
+      "verified_egress_ip": "212.129.0.35"
+    },
     {
       "provider": "vpnjantit",
       "host": "it1.vpnjantit.com",
@@ -54,7 +68,7 @@
       "sni": "neth.ssponer.com",
       "transport": "tls+ws",
       "expiry": "2026-12-27T23:09:00+02:00",
-      "location": "Amsterdam, Netherlands (Netherlands 46, previous account)",
+      "location": "Amsterdam, Netherlands (46, previous account)",
       "verified_egress_ip": "172.233.43.118"
     }
   ]
