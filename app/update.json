@@ -1,8 +1,8 @@
 {
-  "versionCode": 16,
-  "versionName": "2.6",
+  "versionCode": 17,
+  "versionName": "2.7",
   "apkUrl": "https://ztec-ar.github.io/study-exam/app/study-app.apk",
-  "sha256": "bf6405f660d61ebe2f87cc7a4f313a7717b4121b3eac54d4803a09049c14aa8d",
-  "size": 14487301,
-  "notes": "شاشة انستجرام تفضل حيّة في الخلفية (فتح فوري) وتتفضّى بعد 30 دقيقة"
+  "sha256": "5f265a7e13ca501d827b72b0761e07760e120cd741b4f53f0a5699496b5dd5d2",
+  "size": 14491397,
+  "notes": "صلاحيات المايك والكاميرا للصفحة + تسجيل فيديو + استكمال الطلب بعد الموافقة"
 }
