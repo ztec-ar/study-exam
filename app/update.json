@@ -1,8 +1,8 @@
 {
-  "versionCode": 10,
-  "versionName": "2.0",
+  "versionCode": 11,
+  "versionName": "2.1",
   "apkUrl": "https://ztec-ar.github.io/study-exam/app/study-app.apk",
-  "sha256": "16d5c81ee66e8cd4cc0436d257434442809cab47017aa14d1720a992bf1ca74e",
-  "size": 14483205,
-  "notes": "يفتح على الكروت دايماً بدون شاشة جلسة مقفولة، رجوع فوري، بدون محادثة، إشعارات مذاكرة، بحث ومشاركة"
+  "sha256": "887a5345c4bdd56025846645c4aee9cff50e1fe4ce4ff5c633affba4c51b8bd6",
+  "size": 14487301,
+  "notes": "أسرع 3x في فتح المواد + أنيميشن خفيف + بحث بدفعات + احترام تقليل الحركة"
 }
