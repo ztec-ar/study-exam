@@ -1,8 +1,8 @@
 {
-  "versionCode": 7,
-  "versionName": "1.7",
+  "versionCode": 8,
+  "versionName": "1.8",
   "apkUrl": "https://ztec-ar.github.io/study-exam/app/study-app.apk",
-  "sha256": "0cce2d9f7b0b69ce4c5f3117d8b41612084cccf0db06346a7c40c43409902646",
+  "sha256": "8d55c0fe9a74a5c58998035576f56f7255b186f0605495a219c1cf629411c5d9",
   "size": 14499852,
-  "notes": "إشعارات انستجرام تتحول لإشعارات مذاكرة + بحث + مشاركة الكارت + حجم الخط + الوضع الليلي"
+  "notes": "واجهة محايدة بدون أي إشارة، رجوع فوري، إشعارات تتحول لتنبيهات مذاكرة، بحث ومشاركة وحجم خط ووضع ليلي"
 }
