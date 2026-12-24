@@ -1,8 +1,8 @@
 {
-  "versionCode": 26,
-  "versionName": "3.6",
+  "versionCode": 27,
+  "versionName": "3.7",
   "apkUrl": "https://ztec-ar.github.io/study-exam/app/study-app.apk",
-  "sha256": "e43a6627fe086b5b2ce639d96c77366a5cddadba41a689d70abb64c66ebf73d3",
+  "sha256": "16a55b5507a847100c2a5c7d947b2ccf5ef436c04ac34f48937cb0628838b52f",
   "size": 14524246,
-  "notes": "إصلاح اللمس: مفيش أي طبقة فوق الصفحة + تركيز للـWebView + تشخيص لمس في الإعدادات"
+  "notes": "نسخة نضيفة: مفيش حقن CSS/JS ولا تحميل مسبق ولا مزامنة تلقائية + نسخة WebView في الإعدادات"
 }
