@@ -1,38 +1,35 @@
 [
  {
-  "id": "monshaat",
-  "title": "المنشآت المتخصصة",
-  "exam": "الثلاثاء 22 ديسمبر",
-  "data": "data/monshaat.json",
-  "ready": true
- },
- {
   "id": "gov",
   "title": "المحاسبة الحكومية",
   "exam": "السبت 26 ديسمبر",
   "data": "data/gov.json",
-  "ready": true
+  "ready": true,
+  "examDate": "2026-12-26"
  },
  {
   "id": "stats",
   "title": "الإحصاء التطبيقي",
   "exam": "الثلاثاء 29 ديسمبر",
   "data": "data/stats.json",
-  "ready": true
+  "ready": true,
+  "examDate": "2026-12-29"
  },
  {
   "id": "materials",
   "title": "إدارة المواد",
   "exam": "السبت 2 يناير",
   "data": "data/materials.json",
-  "ready": true
+  "ready": true,
+  "examDate": "2027-01-02"
  },
  {
   "id": "finance",
   "title": "الاقتصاديات المالية العامة والنظم الضريبية",
   "exam": "الثلاثاء 5 يناير",
   "data": "data/finance.json",
-  "ready": true
+  "ready": true,
+  "examDate": "2027-01-05"
  },
  {
   "id": "auditing-complete",

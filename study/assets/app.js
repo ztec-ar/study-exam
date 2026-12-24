@@ -2496,9 +2496,20 @@
   /* ---------- home ---------- */
   function doneMap() { if (!state.done) state.done = {}; return state.done; }
 
+  function examPassed(s) {
+    if (!s || !s.examDate) return false;
+    var t = new Date(s.examDate + 'T23:59:59');
+    if (isNaN(t.getTime())) return false;
+    return t.getTime() < Date.now();
+  }
+
+  function liveSubjects() {
+    return subjects.filter(function (s) { return !examPassed(s); });
+  }
+
   function nextSubject() {
     var d = doneMap();
-    var open = subjects.filter(function (s) { return s.ready && !d[s.id]; });
+    var open = liveSubjects().filter(function (s) { return s.ready && !d[s.id]; });
     return open.length ? open[0].id : '';
   }
 
@@ -2543,7 +2554,7 @@
     var d = doneMap();
     var nx = nextSubject();
     var grpDone = false;
-    var rows = subjects.map(function (s) {
+    var rows = liveSubjects().map(function (s) {
       var head = '';
       if (s.section === 'other' && !grpDone) {
         grpDone = true;
@@ -2574,7 +2585,7 @@
       '<div id="bk-box"></div></div></div>';
     wireBackup();
     wireDone();
-    subjects.filter(function (s) { return s.ready; }).forEach(function (s) {
+    liveSubjects().filter(function (s) { return s.ready; }).forEach(function (s) {
       getSubject(s.id).then(function (d) {
         var a = answeredCount(d), n = d.cards.length;
         var el = app.querySelector('[data-id="' + s.id + '"]');

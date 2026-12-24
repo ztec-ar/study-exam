@@ -128,3 +128,28 @@ html,body{margin:0;padding:0;background:var(--cream);color:var(--ink);
 html, body, body * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 input, textarea, select, [contenteditable="true"] { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
 .zk-wrap, .zk-wrap * { -webkit-user-select: text; user-select: text; }
+
+/* ---------- home list refresh (UI pass) ---------- */
+.home{padding:24px 16px 72px;max-width:680px}
+.home h1{font-size:26px;letter-spacing:-.2px;margin-bottom:6px}
+.home .sub{font-size:14.5px;line-height:1.75;margin-bottom:20px}
+.grp-h{font-size:13px!important;letter-spacing:.2px;color:var(--muted)!important;
+  margin:26px 4px 10px!important;font-weight:700!important}
+.srow{border-radius:20px;padding:16px 18px;margin:0 0 12px;border:1px solid var(--line);
+  box-shadow:0 1px 2px rgba(22,50,79,.04),0 8px 20px rgba(22,50,79,.05);
+  transition:transform .12s ease,box-shadow .12s ease}
+.srow:active{transform:scale(.985);box-shadow:0 1px 2px rgba(22,50,79,.05)}
+.srow .t{font-size:17.5px;line-height:1.5;margin:0 0 5px}
+.srow .m{font-size:12.5px;margin:0 0 12px}
+.srow .p{height:6px;border-radius:99px}
+.srow .p i{background:linear-gradient(90deg,#C7A032,#E3C873);border-radius:99px;transition:width .35s ease}
+.srow .n{font-size:11.5px;margin-top:8px;display:inline-block;background:#F2EAD8;color:var(--ink2);
+  padding:2px 10px;border-radius:99px}
+.srow.next{border-color:#D9BE6B;background:#FFFDF6}
+.srow.done{opacity:.8}
+.srow.soon{opacity:.5}
+@media(max-width:430px){
+  .home{padding:20px 14px 68px}
+  .srow{padding:15px 16px;border-radius:18px}
+  .srow .t{font-size:17px}
+}
