@@ -1,12 +1,5 @@
 [
  {
-  "id": "qa-guard",
-  "title": "اختبار الحماية (مؤقت)",
-  "exam": "مؤقت",
-  "data": "data/qa-guard.json",
-  "ready": true
- },
- {
   "id": "gov",
   "title": "المحاسبة الحكومية",
   "exam": "السبت 26 ديسمبر",
