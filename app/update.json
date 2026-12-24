@@ -1,8 +1,8 @@
 {
-  "versionCode": 24,
-  "versionName": "3.4",
+  "versionCode": 25,
+  "versionName": "3.5",
   "apkUrl": "https://ztec-ar.github.io/study-exam/app/study-app.apk",
-  "sha256": "2b8e6ff3228a297e45c90c4d6f086915deb7e4e9404e76aef4456f7d1c96a1c4",
+  "sha256": "2ccead1886207f04e4d2c7c2a35f1048a4f4bbaab3791b9ff4aa33570d6de8ba",
   "size": 14524246,
-  "notes": "مزامنة محتوى تلقائية + محتوى محدّث جوه التطبيق + تاريخ آخر تحديث"
+  "notes": "إصلاح تجمّد الشاشة: شيل content-visibility، تأخير التحميل المسبق والمزامنة، تحقق من صحة الملفات"
 }
