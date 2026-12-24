@@ -59,7 +59,7 @@
   }
 
   function answeredCount(subject) {
-    return subject.cards.filter(function (c) { return state.answered[c.id] !== undefined; }).length;
+    return (subject.cards || []).filter(function (c) { return state.answered[c.id] !== undefined; }).length;
   }
 
   /* ---------- toast ---------- */
@@ -2720,6 +2720,9 @@
   }
 
   function cardEl(c, firstOfSec, isFirst) {
+    c = c || {};
+    if (!c.id) c.id = 'card-' + Math.random().toString(36).slice(2, 8);
+    var hasQ = !!(c.q && (c.q.text || (c.q.options && c.q.options.length)));
     var el = document.createElement('section');
     el.className = 'card';
     el.id = c.id;
@@ -2731,20 +2734,22 @@
         String(c.sec).replace(/&/g, '&amp;').replace(/"/g, '&quot;') + '">🎧 الحوار الكامل</button>' : '') +
       ((isFirst && SUBJ_DLG[currentId]) ? '<button class="dlg-b" type="button" data-sec="__subject">🎧 الحوار الكامل</button>' : '') + '</div>' +
       '<h2>' + c.title + '</h2>' +
-      c.body.map(function (p) { return '<p>' + p + '</p>'; }).join('') +
+      (c.body || []).map(function (p) { return '<p>' + p + '</p>'; }).join('') +
       (c.example && c.example.lines ? '<div class="ex"><div class="ex-h">' + (c.example.title || '') + '</div><ul>' +
       c.example.lines.map(function (l) { return '<li>' + l + '</li>'; }).join('') + '</ul></div>' : '') +
       lawBlock(c.law) +
-      '<div class="q"><div class="q-h">سؤال سريع</div>' + drillBlock(c) + '<div class="q-t">' + c.q.text + '</div>' +
+      (hasQ ? ('<div class="q"><div class="q-h">سؤال سريع</div>' + drillBlock(c) + '<div class="q-t">' + c.q.text + '</div>' +
       ((c.q.options && c.q.options.length) ? c.q.options.map(function (o, k) {
         return '<button class="opt" data-id="' + c.id + '" data-k="' + k + '">' + o + '</button>';
       }).join('') : solBlock(c)) +
-      '<p class="fb" id="fb-' + c.id + '"></p></div>';
+      '<p class="fb" id="fb-' + c.id + '"></p></div>')
+        : ('<div class="q"><div class="q-h">ملاحظة</div><p class="fb show">الكارت ده شرح من غير سؤال، تقدر تعدّيه.</p></div>'));
     if (state.answered[c.id] !== undefined) paintAnswer(c, state.answered[c.id], el);
     return el;
   }
 
   function paintAnswer(c, k, scope) {
+    if (!c || !c.q) return;
     var card = scope || document.getElementById(c.id);
     if (!card) return;
     var fb = scope ? scope.querySelector('.fb') : document.getElementById('fb-' + c.id);
@@ -2771,7 +2776,7 @@
     var d = cache[currentId];
     if (!d) return;
     var c = d.cards.filter(function (x) { return x.id === cid; })[0];
-    if (!c) return;
+    if (!c || !c.q) return;
     paintAnswer(c, k);
     state.answered[cid] = k;
     if (c.q.correct != null) histNote(cid, k, c.q.correct);
@@ -2808,9 +2813,18 @@
       var feed = document.getElementById('feed');
       var lastSec = null, firstDone = false;
       d.cards.forEach(function (c) {
-        feed.appendChild(cardEl(c, c.sec !== lastSec, !firstDone));
+        var el = null;
+        try { el = cardEl(c, c.sec !== lastSec, !firstDone); }
+        catch (e) {
+          el = document.createElement('section');
+          el.className = 'card';
+          el.id = (c && c.id) || ('card-' + Math.random().toString(36).slice(2, 8));
+          el.innerHTML = '<h2>' + ((c && c.title) || 'كارت') + '</h2>' +
+            '<p class="fb show">الكارت ده فيه مشكلة في بياناته، بس باقي المادة شغالة.</p>';
+        }
+        feed.appendChild(el);
         firstDone = true;
-        lastSec = c.sec;
+        lastSec = c && c.sec;
       });
       paint();
       /* ارجع لنفس المكان اللي كان فيه، واحفظه وهو بينزل */
