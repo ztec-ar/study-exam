@@ -1,0 +1,61 @@
+{
+  "updated": "2026-12-25T00:50:00+02:00",
+  "accounts": [
+    {
+      "provider": "vpnjantit",
+      "host": "it1.vpnjantit.com",
+      "port": 2096,
+      "user": "zadm162652-vpnjantit.com",
+      "password": "mzYGniRXLLU1",
+      "ws_path": "/",
+      "host_header": "it1.vpnjantit.com",
+      "sni": "ea.com",
+      "transport": "tls+ws",
+      "expiry": "2027-01-01T04:44:47+02:00",
+      "location": "Milan, Italy",
+      "verified_egress_ip": "147.45.51.42"
+    },
+    {
+      "provider": "litronssh",
+      "host": "ger.ssponer.com",
+      "port": 443,
+      "user": "litronssh-zadmde44",
+      "password": "RgNkl1*QEXBYX0",
+      "ws_path": "/",
+      "host_header": "ger.ssponer.com",
+      "sni": "ger.ssponer.com",
+      "transport": "tls+ws",
+      "expiry": "2026-12-28T00:47:00+02:00",
+      "location": "Frankfurt, Germany (Germany 44)",
+      "verified_egress_ip": "139.162.163.178"
+    },
+    {
+      "provider": "litronssh",
+      "host": "neth.ssponer.com",
+      "port": 443,
+      "user": "litronssh-ziadms0729",
+      "password": "VrrNpx*Yz0xutD",
+      "ws_path": "/",
+      "host_header": "neth.ssponer.com",
+      "sni": "neth.ssponer.com",
+      "transport": "tls+ws",
+      "expiry": "2026-12-28T00:46:00+02:00",
+      "location": "Amsterdam, Netherlands (Netherlands 46)",
+      "verified_egress_ip": "172.233.43.118"
+    },
+    {
+      "provider": "litronssh",
+      "host": "neth.ssponer.com",
+      "port": 443,
+      "user": "litronssh-ziadms07",
+      "password": "Zq7mK2vT*9pLx",
+      "ws_path": "/",
+      "host_header": "neth.ssponer.com",
+      "sni": "neth.ssponer.com",
+      "transport": "tls+ws",
+      "expiry": "2026-12-27T23:09:00+02:00",
+      "location": "Amsterdam, Netherlands (Netherlands 46, previous account)",
+      "verified_egress_ip": "172.233.43.118"
+    }
+  ]
+}
