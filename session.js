@@ -6,7 +6,7 @@
   'use strict';
 
   /* each page keeps its own session: his feed and her page are separate */
-  var SCOPE = location.pathname.indexOf('/study-admin') === 0 ? ':admin' : ':main';
+  var SCOPE = location.pathname.indexOf('/study-admin') >= 0 ? ':admin' : ':main';
   var OPEN_KEY = 'study-session-v1' + SCOPE;          /* the open session */
   var CLOSED_KEY = 'study-session-closed-v1' + SCOPE; /* this device is logged out */
   var BTN_ID = 'zx-logout';
