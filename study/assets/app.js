@@ -275,10 +275,20 @@
   function speakCard(card, btn) {
     if (btn && btn.dataset.playing === '1') { stopSpeech(); return; }
     var voice = function () { speakText(speakable(card), btn, false); };
-    dlgManLoad(function () {
-      var part = dlgPartFor(card.id);
-      if (part) { speakClip(dlgSrc(part), btn, function () {}); return; }
-      voice();
+    var part = function () {
+      dlgManLoad(function () {
+        var p = dlgPartFor(card.id);
+        if (p) { speakClip(dlgSrc(p), btn, function () {}); return; }
+        voice();
+      });
+    };
+    /* the card's own clip first: the shared lesson recording is only the fallback */
+    auMapLoad(function () {
+      var own = auMapSrc(card.id);
+      if (!own) { part(); return; }
+      fetch(own, { method: 'HEAD' }).then(function (r) {
+        if (r && r.ok) speakClip(own, btn, function () {}); else part();
+      }).catch(part);
     });
   }
 
@@ -1809,9 +1819,13 @@
   }
 
   function auCardClipFollow(c, paras, texts, done) {
-    var part = dlgPartFor(c.id);
-    if (part) { auSlicePlay(part, c, paras, texts, done); return; }
+    /* a card with a file of its own plays only that file; the shared lesson clip is the fallback */
     var src = auMapSrc(c.id) || ('assets/audio/' + currentId + '/' + c.id + '.mp3');
+    var fallback = function () {
+      var part = dlgPartFor(c.id);
+      if (part) { auSlicePlay(part, c, paras, texts, done); return; }
+      done(false);
+    };
     var begin = function () {
       if (!AU_CLIP.audio) AU_CLIP.audio = new Audio();
       var a = AU_CLIP.audio;
@@ -1856,12 +1870,12 @@
       if (a.readyState >= 1) go(); else a.addEventListener('loadedmetadata', function () { go(); }, { once: true });
     };
     if (AU_CARDCLIP[src] === true) { begin(); return; }
-    if (AU_CARDCLIP[src] === false) { done(false); return; }
+    if (AU_CARDCLIP[src] === false) { fallback(); return; }
     fetch(src, { method: 'HEAD' }).then(function (r) {
       var ok = !!(r && r.ok);
       AU_CARDCLIP[src] = ok;
-      if (ok) begin(); else done(false);
-    }).catch(function () { AU_CARDCLIP[src] = false; done(false); });
+      if (ok) begin(); else fallback();
+    }).catch(function () { AU_CARDCLIP[src] = false; fallback(); });
   }
 
   function auClipPlay(src, from, to, done) {
