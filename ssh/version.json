@@ -1,1 +1,1 @@
-{"version":"5","url":"https://ztec-ar.github.io/study-exam/ssh/TunnelPC.exe","sha256":"4c21267e7961d4f7374bb67d7b9ac81c328c75e7c50b4be1ef94156d5766da64","notes":"بدائل تلقائية + فحص اتصال مش بيقفل النفق"}
+{"version":"6","url":"https://ztec-ar.github.io/study-exam/ssh/TunnelPC.exe","sha256":"69673faa5ab664e4a66e846200e34d6b9e978b6a6f453956d46d1c398f052112","notes":"إعادة اتصال تلقائية + keepalive"}
