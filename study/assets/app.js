@@ -274,6 +274,8 @@
 
   function speakCard(card, btn) {
     if (btn && btn.dataset.playing === '1') { stopSpeech(); return; }
+    /* pressing اسمع الشرح sets where أوتو starts: this card, then on in order */
+    AU_START = card ? card.id : null;
     var voice = function () { speakText(speakable(card), btn, false); };
     var part = function () {
       dlgManLoad(function () {
@@ -1075,6 +1077,7 @@
 
   /* ---------- auto mode: one card at a time, question spoken, waits for him ---------- */
   var AU = { on: false, list: [], i: 0, card: null, busy: false, audio: null, url: null, stopped: false, phase: '', asked: false };
+  var AU_START = null;
 
   var AU_FIX_SYS = [
     'انت مدرس محاسبة في معهد فني مصري. الطالب اختار إجابة غلط في سؤال اختيار من متعدد.',
@@ -1201,11 +1204,15 @@
     AU.list = cache[currentId].cards.slice();
     AU.on = true;
     AU.stopped = false;
-    var first = 0;
+    var first = 0, picked = -1;
     for (var i = 0; i < AU.list.length; i++) {
       if (state.answered[AU.list[i].id] === undefined) { first = i; break; }
     }
-    AU.i = first;
+    if (AU_START) {
+      for (var j = 0; j < AU.list.length; j++) { if (AU.list[j].id === AU_START) { picked = j; break; } }
+    }
+    AU_START = null;
+    AU.i = picked >= 0 ? picked : first;
     auEl().classList.add('show');
     auStep();
     setTimeout(auPad, 60);
@@ -1937,7 +1944,7 @@
       auPad();
       var paras = auParas(c);
       var texts = paras.map(function (e) { return auTxt(e.textContent); });
-      if (!paras.length) { auAsk(c); return; }
+      if (!paras.length) { auDone(c); return; }
       auMapLoad(function (m) {
         var sub = (m && currentId) ? m[currentId] : null;
         var meta = (sub && sub.cards && sub.cards[c.id]) ? sub.cards[c.id] : null;
@@ -1945,7 +1952,7 @@
         var i = 0, triedCardClip = false;
         var step = function () {
           if (!AU.on || AU.card !== c || AU.phase !== 'explain') { auTintClear(c); return; }
-          if (i >= paras.length) { auTintClear(c); auAsk(c); return; }
+          if (i >= paras.length) { auTintClear(c); auDone(c); return; }
           var el = paras[i], t = texts[i];
           var drill = auCardEl(c) ? auCardEl(c).querySelector('.drill-img') : null;
           auTint(el, true);
@@ -1975,7 +1982,7 @@
             triedCardClip = true;
             auCardClipFollow(c, paras, texts, function (used) {
               /* the card clip carried the whole explanation: go on to the question */
-              if (used) { if (AU.on && AU.card === c && AU.phase === 'explain') auAsk(c); return; }
+              if (used) { if (AU.on && AU.card === c && AU.phase === 'explain') auDone(c); return; }
               if (!AU.on || AU.card !== c || AU.phase !== 'explain') { auTintClear(c); return; }
               step();
             });
@@ -2008,7 +2015,7 @@
       var parts = (data && data.candidates && data.candidates[0] && data.candidates[0].content &&
         data.candidates[0].content.parts) || [];
       var raw = parts.map(function (p) { return p.text || ''; }).join('');
-      if (!raw.trim()) { auAsk(c); return; }
+      if (!raw.trim()) { auDone(c); return; }
       var ans = aiParse(raw);
       aiCachePut(c, ans.g, ans.a, ans.s);
       go(ans.g, ans.a, ans.s);
@@ -2017,6 +2024,21 @@
       auStatus('مفيش نت — بمشي معاك في الكارت');
       go(null, auCardText(c), null);
     });
+  }
+
+  /* a card he already answered is never asked again: explain it, show the saved answer, move on */
+  function auDone(c) {
+    if (!AU.on || AU.card !== c || AU.phase !== 'explain') return;
+    if (state.answered[c.id] === undefined) { auAsk(c); return; }
+    AU.asked = true;
+    AU.phase = 'done';
+    auIdkBtn(c, false);
+    auArm(c, false);
+    auTintClear(c);
+    try { paintAnswer(c, state.answered[c.id], null); } catch (e) {}
+    auStatus('الكارت ده جاوبته قبل كده — بكمّل');
+    AU.i++;
+    setTimeout(function () { if (AU.on) auStep(); }, 1100);
   }
 
   function auAsk(c) {
