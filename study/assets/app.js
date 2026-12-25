@@ -1781,15 +1781,21 @@
       a.onplay = function () { auGuy(true); };
       a.onended = function () { finish(true); };
       a.onerror = function () { finish(false); };
-      var pr = a.play();
-      if (pr && pr.catch) pr.catch(function () {
-        /* an aborted play() still plays when something else paused the element mid-load;
-           only treat it as a failure when the clip really stays silent */
-        setTimeout(function () {
-          if (ended) return;
-          if (a.paused && (a.currentTime || 0) <= from + 0.05) finish(false);
-        }, 700);
-      });
+      var started = function () { return !a.paused || (a.currentTime || 0) > from + 0.05; };
+      var tryPlay = function (attempt) {
+        var pr = a.play();
+        if (!pr || !pr.catch) return;
+        pr.catch(function () {
+          /* a rejected play() often still starts once the clip has buffered; only a clip that
+             stays silent after a retry counts as no voice for this card */
+          setTimeout(function () {
+            if (ended || started()) return;
+            if (attempt < 2) { tryPlay(attempt + 1); return; }
+            finish(false);
+          }, 1400);
+        });
+      };
+      tryPlay(0);
       tick = setInterval(function () {
         if (!AU.on || AU.card !== c || AU.phase !== 'explain') { finish(false); return; }
         var t = a.currentTime || 0;
