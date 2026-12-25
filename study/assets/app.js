@@ -1173,7 +1173,14 @@
       a.muted = true;
       var p = a.play();
       if (p && p.catch) p.catch(function () {});
-      setTimeout(function () { try { a.pause(); a.muted = false; a.__unlocked = true; } catch (e) {} }, 60);
+      setTimeout(function () {
+        try {
+          /* only silence the throwaway unlock clip; a real clip may already be loading in it */
+          if (String(a.src).indexOf('data:audio') === 0) a.pause();
+          a.muted = false;
+          a.__unlocked = true;
+        } catch (e) {}
+      }, 60);
     } catch (e) {}
   }
 
@@ -1705,18 +1712,99 @@
     return s;
   }
 
+  /* A part's dialogue clip covers a run of cards, not one. Playing the whole file for every
+     card made auto replay the same lecture and never read the card itself, so each card now
+     plays only its own slice of the clip and the playhead only ever moves forward. */
+  var AU_PLAY = { played: {}, max: 45 };
+
+  function auBucket(part, k) {
+    var files = (part && part.files) ? part.files.length : 0;
+    var cards = (part && part.part && part.part.cards) ? part.part.cards.length : 0;
+    if (!files || !cards || k < 0) return null;
+    var j = Math.min(files - 1, Math.floor(k * files / cards));
+    var k0 = k, k1 = k, i, b;
+    for (i = k; i >= 0; i--) {
+      b = Math.min(files - 1, Math.floor(i * files / cards));
+      if (b !== j) break;
+      k0 = i;
+    }
+    for (i = k; i < cards; i++) {
+      b = Math.min(files - 1, Math.floor(i * files / cards));
+      if (b !== j) break;
+      k1 = i;
+    }
+    return { file: part.files[j], pos: k - k0, size: k1 - k0 + 1 };
+  }
+
+  function auSlicePlay(part, c, paras, texts, done) {
+    var b = auBucket(part, part.index);
+    if (!b || AU_PLAY.played[c.id]) { done(false); return; }
+    var src = part.dir + '/' + b.file;
+    if (!AU_CLIP.audio) AU_CLIP.audio = new Audio();
+    var a = AU_CLIP.audio;
+    if (AU_CLIP.src !== src) { AU_CLIP.src = src; a.src = src; }
+    var ended = false, tick = null, guard = null, cur = -1;
+    var finish = function (ok) {
+      if (ended) return;
+      ended = true;
+      if (tick) { clearInterval(tick); tick = null; }
+      if (guard) { clearTimeout(guard); guard = null; }
+      try { a.pause(); } catch (e) {}
+      auGuy(false);
+      auTeachHide();
+      auTintClear(c);
+      if (ok) AU_PLAY.played[c.id] = true;
+      done(ok);
+    };
+    var paint = function (f) {
+      if (!paras.length) return;
+      var k = Math.floor(f * paras.length);
+      if (k < 0) k = 0;
+      if (k >= paras.length) k = paras.length - 1;
+      if (k === cur) return;
+      if (cur >= 0 && paras[cur]) auTint(paras[cur], false);
+      cur = k;
+      if (paras[k]) { auTint(paras[k], true); auReveal(paras[k]); auTeachPoint(paras[k], true); }
+    };
+    var go = function () {
+      if (!AU.on || AU.card !== c || AU.phase !== 'explain') { finish(false); return; }
+      var dur = a.duration || 0;
+      if (!dur) { finish(false); return; }
+      var from = dur * b.pos / b.size;
+      var to = dur * (b.pos + 1) / b.size;
+      if (to - from > AU_PLAY.max) to = from + AU_PLAY.max;
+      var at = a.currentTime || 0;
+      /* this card's part of the clip has already gone by: read the text instead of rewinding */
+      if (at > to - 0.4) { finish(false); return; }
+      if (at < from) { try { a.currentTime = from; } catch (e) {} }
+      auStatus('بيشرح الكارت…');
+      a.onplay = function () { auGuy(true); };
+      a.onended = function () { finish(true); };
+      a.onerror = function () { finish(false); };
+      var pr = a.play();
+      if (pr && pr.catch) pr.catch(function () {
+        /* an aborted play() still plays when something else paused the element mid-load;
+           only treat it as a failure when the clip really stays silent */
+        setTimeout(function () {
+          if (ended) return;
+          if (a.paused && (a.currentTime || 0) <= from + 0.05) finish(false);
+        }, 700);
+      });
+      tick = setInterval(function () {
+        if (!AU.on || AU.card !== c || AU.phase !== 'explain') { finish(false); return; }
+        var t = a.currentTime || 0;
+        if (t >= to - 0.05) { finish(true); return; }
+        paint((t - from) / Math.max(0.1, to - from));
+      }, 200);
+      guard = setTimeout(function () { finish(true); }, Math.max(8000, (to - from + 10) * 1000));
+    };
+    if (a.readyState >= 1 && a.duration) go();
+    else a.addEventListener('loadedmetadata', function () { go(); }, { once: true });
+  }
+
   function auCardClipFollow(c, paras, texts, done) {
     var part = dlgPartFor(c.id);
-    if (part) {
-      var psrc = dlgSrc(part);
-      /* the part's dialogue is already running and covers this card: just move on */
-      if (AU_CLIP.src === psrc && AU_CLIP.audio && !AU_CLIP.audio.paused && !AU_CLIP.audio.ended) {
-        done(true);
-        return;
-      }
-      auPartPlay(part, paras, done);
-      return;
-    }
+    if (part) { auSlicePlay(part, c, paras, texts, done); return; }
     var src = auMapSrc(c.id) || ('assets/audio/' + currentId + '/' + c.id + '.mp3');
     var begin = function () {
       if (!AU_CLIP.audio) AU_CLIP.audio = new Audio();
@@ -1862,7 +1950,8 @@
             }
           }
           if (src) { auClipPlay(src, from, to, after); return; }
-          if (!triedCardClip) {
+          /* the lesson clip is only the voice when no AI voice is set up on this device */
+          if (!triedCardClip && !aiKey()) {
             triedCardClip = true;
             auCardClipFollow(c, paras, texts, function (used) {
               /* the card clip carried the whole explanation: go on to the question */
