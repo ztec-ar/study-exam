@@ -5072,6 +5072,10 @@
   {
    "label": "الإحصاء على الآلة",
    "href": "stats-calc.html"
+  },
+  {
+   "label": "مسائل بالآلة",
+   "href": "stats-calc-problems.html"
   }
  ],
  "subtitle": "الإحصاء التطبيقي"
