@@ -2803,6 +2803,10 @@
       rows +
       '<a class="srow" href="stats-calc.html"><p class="t">الإحصاء على الآلة</p>' +
       '<p class="m">كل باب على fx-570ES PLUS · قبل امتحان الإحصاء</p></a>' +
+      '<a class="srow" href="stats-solved-2027.html"><p class="t">حل امتحان الإحصاء ٢٠٢٧</p>' +
+      '<p class="m">٧ مسائل + ٢٠ صح/غلط · الفرقة الثالثة، جميع الشعب</p></a>' +
+      '<a class="srow" href="stats-summary-2027.html"><p class="t">شرح شامل للإحصاء</p>' +
+      '<p class="m">ملخص من الصفر: العينات، التقدير، الاختبارات، الارتباط والانحدار</p></a>' +
       '<a class="srow" href="../exams/"><p class="t">امتحانات إلكترونية</p>' +
       '<p class="m">امتحانات سابقة تتحل على الشاشة · درجة في الآخر</p></a>' +
       '<div class="bk"><p class="bk-h">تقدمك محفوظ على الجهاز ده</p>' +

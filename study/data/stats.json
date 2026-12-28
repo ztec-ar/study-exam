@@ -5076,6 +5076,14 @@
   {
    "label": "مسائل بالآلة",
    "href": "stats-calc-problems.html"
+  },
+  {
+   "label": "حل امتحان ٢٠٢٧",
+   "href": "stats-solved-2027.html"
+  },
+  {
+   "label": "شرح شامل ٢٠٢٧",
+   "href": "stats-summary-2027.html"
   }
  ],
  "subtitle": "الإحصاء التطبيقي"
