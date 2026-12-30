@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-30T19:48:00+02:00",
+ "updated": "2026-12-30T19:52:00+02:00",
  "accounts": [
   {
    "provider": "litronssh",
@@ -54,6 +54,24 @@
    "sni_note": "tested with SNI ea.com",
    "session_note": "tested 30 Dec 19:39 - 23 MB in 4 s, ~39 Mbps with SNI ea.com, no drop",
    "limits": "3-day account; one device per account"
+  },
+  {
+   "provider": "sshkit",
+   "host": "ssh-nl1.sshkit.org",
+   "port": 443,
+   "user": "sshkit-6236902241",
+   "password": "K8E1VL#5dD6eBVw",
+   "ws_path": "/",
+   "host_header": "ssh-nl1.sshkit.org",
+   "sni": "ea.com",
+   "transport": "tls+ws",
+   "expiry": "2027-01-24T00:00:00+02:00",
+   "location": "Netherlands (ssh-nl1)",
+   "verified_egress_ip": "212.129.0.35",
+   "sni_tested_with": "ea.com",
+   "sni_note": "tested with SNI ea.com",
+   "session_note": "tested 30 Dec 19:49 - 23 MB in 4 s, ~33 Mbps with SNI ea.com, no drop; it was refusing connections 10 minutes earlier, so this host has short outages",
+   "limits": "30-day account; multiple simultaneous logins cause disconnects"
   },
   {
    "provider": "litronssh",
