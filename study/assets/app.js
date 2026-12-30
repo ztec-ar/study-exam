@@ -2820,6 +2820,36 @@
     });
   }
 
+  /* ---------- video ---------- */
+  function closeVideo() {
+    var o = document.getElementById('zk-video');
+    if (!o) return;
+    var v = o.querySelector('video');
+    if (v) { try { v.pause(); } catch (e) {} v.removeAttribute('src'); try { v.load(); } catch (e) {} }
+    if (o.parentNode) o.parentNode.removeChild(o);
+  }
+  function openVideo(src, poster) {
+    closeVideo();
+    var d = document.createElement('div');
+    d.id = 'zk-video';
+    d.setAttribute('role', 'dialog');
+    d.style.cssText = 'position:fixed;inset:0;z-index:9600;background:#0b1f1c;display:flex;align-items:center;' +
+      'justify-content:center;padding:0;margin:0';
+    var v = document.createElement('video');
+    v.controls = true; v.playsInline = true; v.preload = 'metadata'; v.setAttribute('playsinline', '');
+    v.src = src;
+    if (poster) v.poster = poster;
+    v.style.cssText = 'width:100%;max-height:100%;background:#000';
+    var x = document.createElement('button');
+    x.type = 'button'; x.textContent = '✕';
+    x.style.cssText = 'position:fixed;top:calc(10px + env(safe-area-inset-top));left:12px;z-index:9601;' +
+      'width:42px;height:42px;border-radius:50%;border:0;background:rgba(255,255,255,.16);color:#fff;font-size:20px';
+    x.onclick = closeVideo;
+    d.appendChild(v); d.appendChild(x);
+    document.body.appendChild(d);
+    try { v.play(); } catch (e) {}
+  }
+
   /* ---------- card ---------- */
   function lawBlock(law) {
     if (!law) return '';
@@ -2933,12 +2963,19 @@
         '<button class="auto-b" id="auto-b" type="button">▶ أوتو</button>' +
         '<a class="laws-link" href="#/' + id + '/weak">نقاط ضعفي</a>' +
         '<a class="laws-link" href="#/' + id + '/laws">القوانين</a>' +
-        (d.links || []).map(function (l) { return '<a class="laws-link" href="' + l.href + '">' + l.label + '</a>'; }).join('') +
+        (d.links || []).map(function (l) {
+          if (l.video) return '<button class="laws-link vid-b" type="button" data-video="' + l.video + '"' +
+            (l.poster ? ' data-poster="' + l.poster + '"' : '') + '>' + l.label + '</button>';
+          return '<a class="laws-link" href="' + l.href + '">' + l.label + '</a>';
+        }).join('') +
         '</div><div class="track"><div class="fill" id="fill"></div></div></div>' +
         '<div class="wrap" id="feed"></div>' +
         '<div class="wrap" style="padding-top:0"><p class="foot">' +
         (d.foot || 'مبني على ملازم المادة وشرح المحاضرات.') + '</p></div>';
 
+      app.querySelectorAll('.vid-b').forEach(function (b) {
+        b.onclick = function () { openVideo(b.getAttribute('data-video'), b.getAttribute('data-poster')); };
+      });
       var feed = document.getElementById('feed');
       var lastSec = null, firstDone = false;
       d.cards.forEach(function (c) {

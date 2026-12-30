@@ -10,7 +10,7 @@
    Nothing is downloaded ahead of time: an item is stored only when the page asks for it. */
 'use strict';
 
-var SHELL = 'ztec-off-shell-v2';
+var SHELL = 'ztec-off-shell-v3';
 var ITEM = 'ztec-off-item-';
 var PRECACHE = [
   './study/',
