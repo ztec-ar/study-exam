@@ -5068,23 +5068,6 @@
    }
   }
  ],
- "links": [
-  {
-   "label": "الإحصاء على الآلة",
-   "href": "stats-calc.html"
-  },
-  {
-   "label": "مسائل بالآلة",
-   "href": "stats-calc-problems.html"
-  },
-  {
-   "label": "حل امتحان ٢٠٢٧",
-   "href": "stats-solved-2027.html"
-  },
-  {
-   "label": "شرح شامل ٢٠٢٧",
-   "href": "stats-summary-2027.html"
-  }
- ],
+ "links": [],
  "subtitle": "الإحصاء التطبيقي"
 }
